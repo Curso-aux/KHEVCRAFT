@@ -23,10 +23,16 @@ export function getSupabaseEnv() {
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
     "";
 
+  // Server-only token for token-protected admin write RPCs
+  // (admin_save_portfolio / admin_save_photo). Never expose to the browser.
+  const supabaseAdminWriteToken =
+    process.env.SUPABASE_ADMIN_WRITE_TOKEN?.trim() || "";
+
   return {
     supabaseUrl,
     supabasePublishableKey,
     supabaseSecretKey,
+    supabaseAdminWriteToken,
   };
 }
 

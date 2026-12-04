@@ -10,6 +10,7 @@ import type { Json } from "@/lib/database.types";
 import {
   getSupabaseAdminClient,
   getSupabaseReadClient,
+  getSupabaseTokenWriter,
   isSupabaseConfigured,
 } from "@/lib/supabase";
 import type {
@@ -212,9 +213,9 @@ function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
 async function readPortfolioFromSupabase(
   includeDrafts: boolean
 ): Promise<PortfolioData | null> {
-  const supabase = includeDrafts
-    ? getSupabaseAdminClient() ?? getSupabaseReadClient()
-    : getSupabaseReadClient();
+  const supabaseAdmin = includeDrafts ? getSupabaseAdminClient() : null;
+  const tokenWriter = includeDrafts && !supabaseAdmin ? getSupabaseTokenWriter() : null;
+  const supabase = supabaseAdmin ?? getSupabaseReadClient();
 
   if (!supabase) return null;
 
@@ -239,6 +240,7 @@ async function readPortfolioFromSupabase(
       projectsRes,
       stackRes,
       galleryRes,
+      adminProjectsRes,
     ] = await Promise.all([
       supabase
         .from("site_settings")
@@ -279,6 +281,11 @@ async function readPortfolioFromSupabase(
         .from("project_gallery")
         .select("project_id, image_url, sort_order")
         .order("sort_order", { ascending: true }),
+      tokenWriter
+        ? tokenWriter.client.rpc("admin_get_projects", {
+            p_token: tokenWriter.token,
+          })
+        : Promise.resolve({ data: null, error: null }),
     ]);
 
     const firstError =
@@ -289,16 +296,20 @@ async function readPortfolioFromSupabase(
       skillsRes.error ||
       projectsRes.error ||
       stackRes.error ||
-      galleryRes.error;
+      galleryRes.error ||
+      adminProjectsRes.error;
 
     if (firstError) {
       throw firstError;
     }
 
     const profileRow = profileRes.data;
+    const adminProjects = Array.isArray(adminProjectsRes.data)
+      ? (adminProjectsRes.data as unknown as Project[])
+      : null;
     const projectRows = projectsRes.data ?? [];
 
-    if (!profileRow || projectRows.length === 0) {
+    if (!profileRow || (adminProjects ? adminProjects.length === 0 : projectRows.length === 0)) {
       return null;
     }
 
@@ -346,21 +357,23 @@ async function readPortfolioFromSupabase(
       })),
     };
 
-    const projects: Project[] = projectRows.map((row) => ({
-      slug: row.slug,
-      title: row.title,
-      tagline: row.tagline,
-      description: row.description,
-      role: row.role,
-      year: row.year,
-      stack: stackByProject.get(row.id) ?? [],
-      cover: row.cover_url,
-      gallery: galleryByProject.get(row.id) ?? [row.cover_url],
-      accent: row.accent_color,
-      liveUrl: row.live_url || undefined,
-      repoUrl: row.repo_url || undefined,
-      published: row.published,
-    }));
+    const projects: Project[] =
+      adminProjects ??
+      projectRows.map((row) => ({
+        slug: row.slug,
+        title: row.title,
+        tagline: row.tagline,
+        description: row.description,
+        role: row.role,
+        year: row.year,
+        stack: stackByProject.get(row.id) ?? [],
+        cover: row.cover_url,
+        gallery: galleryByProject.get(row.id) ?? [row.cover_url],
+        accent: row.accent_color,
+        liveUrl: row.live_url || undefined,
+        repoUrl: row.repo_url || undefined,
+        published: row.published,
+      }));
 
     const site: SiteSettings | undefined = siteRes.data
       ? {
@@ -472,21 +485,29 @@ export async function writePortfolioData(
   const normalized = normalizePortfolioData(input);
 
   if (isSupabaseConfigured()) {
-    const supabaseAdmin = getSupabaseAdminClient();
-    if (!supabaseAdmin) {
-      throw new StorageUnavailableError(
-        "Supabase write access requires SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) in your server environment variables."
-      );
-    }
-
     const payload = {
       profile: normalized.profile,
       projects: normalized.projects,
     } as unknown as Json;
 
-    const { error } = await supabaseAdmin.rpc("replace_portfolio_data", {
-      payload,
-    });
+    const supabaseAdmin = getSupabaseAdminClient();
+    const tokenWriter = getSupabaseTokenWriter();
+
+    let error: { message: string } | null = null;
+    if (supabaseAdmin) {
+      ({ error } = await supabaseAdmin.rpc("replace_portfolio_data", {
+        payload,
+      }));
+    } else if (tokenWriter) {
+      ({ error } = await tokenWriter.client.rpc("admin_save_portfolio", {
+        p_token: tokenWriter.token,
+        payload,
+      }));
+    } else {
+      throw new StorageUnavailableError(
+        "Supabase write access requires SUPABASE_ADMIN_WRITE_TOKEN or SUPABASE_SECRET_KEY in your server environment variables."
+      );
+    }
 
     if (error) {
       throw new Error(`Supabase save failed: ${error.message}`);

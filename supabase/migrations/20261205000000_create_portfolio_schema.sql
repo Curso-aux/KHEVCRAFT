@@ -351,7 +351,7 @@ begin
       sort_order = excluded.sort_order;
   end loop;
 
-  delete from public.projects;
+  delete from public.projects where id > 0;
   for v_proj in select * from jsonb_array_elements(v_projects) loop
     v_proj_idx := v_proj_idx + 1;
 

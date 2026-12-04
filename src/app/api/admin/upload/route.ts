@@ -7,6 +7,7 @@ import { getUploadsBucket } from "@/lib/cloudflare-bindings";
 import { UPLOADS_DIR } from "@/lib/portfolio-store";
 import {
   getSupabaseAdminClient,
+  getSupabaseTokenWriter,
   isSupabaseConfigured,
   SUPABASE_MEDIA_BUCKET,
 } from "@/lib/supabase";
@@ -109,73 +110,114 @@ export async function POST(request: Request) {
   const id = crypto.randomBytes(6).toString("hex");
   const filename = `${Date.now()}-${id}-${baseName}.${ext}`;
   const publicUrl = `/api/uploads/${filename}`;
+  const altText = baseName.replaceAll("-", " ");
 
   if (isSupabaseConfigured()) {
     const supabaseAdmin = getSupabaseAdminClient();
-    if (!supabaseAdmin) {
-      return NextResponse.json(
-        {
-          error:
-            "Supabase upload requires SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) in your server environment variables.",
-        },
-        { status: 503 }
-      );
-    }
+    const tokenWriter = getSupabaseTokenWriter();
 
-    const storagePath = `uploads/${filename}`;
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from(SUPABASE_MEDIA_BUCKET)
-      .upload(storagePath, buffer, {
-        contentType: file.type,
-        cacheControl: "31536000",
-        upsert: true,
+    if (supabaseAdmin) {
+      const storagePath = `uploads/${filename}`;
+      const { error: uploadError } = await supabaseAdmin.storage
+        .from(SUPABASE_MEDIA_BUCKET)
+        .upload(storagePath, buffer, {
+          contentType: file.type,
+          cacheControl: "31536000",
+          upsert: true,
+        });
+
+      if (uploadError) {
+        console.error(
+          JSON.stringify({
+            message: "Failed to upload photo to Supabase Storage",
+            filename,
+            error: uploadError.message,
+          })
+        );
+        return NextResponse.json(
+          { error: "Could not upload image to Supabase Storage." },
+          { status: 500 }
+        );
+      }
+
+      const { error: dbError } = await supabaseAdmin.from("photos").insert({
+        filename,
+        kind: "upload",
+        alt_text: altText,
+        mime_type: file.type,
+        size_bytes: buffer.length,
+        storage_bucket: SUPABASE_MEDIA_BUCKET,
+        storage_path: storagePath,
+        public_url: publicUrl,
+        content_base64: null,
       });
 
-    if (uploadError) {
-      console.error(
-        JSON.stringify({
-          message: "Failed to upload photo to Supabase Storage",
-          filename,
-          error: uploadError.message,
-        })
-      );
-      return NextResponse.json(
-        { error: "Could not upload image to Supabase Storage." },
-        { status: 500 }
-      );
+      if (dbError) {
+        console.error(
+          JSON.stringify({
+            message: "Failed to record uploaded photo in Supabase photos table",
+            filename,
+            error: dbError.message,
+          })
+        );
+        return NextResponse.json(
+          {
+            error:
+              "Image uploaded, but failed to save photo metadata in database.",
+          },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        ok: true,
+        url: publicUrl,
+        filename,
+      });
     }
 
-    const { error: dbError } = await supabaseAdmin.from("photos").insert({
-      filename,
-      kind: "upload",
-      alt_text: baseName.replaceAll("-", " "),
-      mime_type: file.type,
-      size_bytes: buffer.length,
-      storage_bucket: SUPABASE_MEDIA_BUCKET,
-      storage_path: storagePath,
-      public_url: publicUrl,
-      content_base64: null,
-    });
+    if (tokenWriter) {
+      const { data: savedUrl, error: rpcError } = await tokenWriter.client.rpc(
+        "admin_save_photo",
+        {
+          p_token: tokenWriter.token,
+          p_filename: filename,
+          p_kind: "upload",
+          p_alt_text: altText,
+          p_mime_type: file.type,
+          p_size_bytes: buffer.length,
+          p_content_base64: buffer.toString("base64"),
+        }
+      );
 
-    if (dbError) {
-      console.error(
-        JSON.stringify({
-          message: "Failed to record uploaded photo in Supabase photos table",
-          filename,
-          error: dbError.message,
-        })
-      );
-      return NextResponse.json(
-        { error: "Image uploaded, but failed to save photo metadata in database." },
-        { status: 500 }
-      );
+      if (rpcError) {
+        console.error(
+          JSON.stringify({
+            message: "Failed to save uploaded photo via Supabase RPC",
+            filename,
+            error: rpcError.message,
+          })
+        );
+        return NextResponse.json(
+          { error: "Could not save uploaded image to Supabase." },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json({
+        ok: true,
+        url: savedUrl || publicUrl,
+        filename,
+      });
     }
 
-    return NextResponse.json({
-      ok: true,
-      url: publicUrl,
-      filename,
-    });
+    return NextResponse.json(
+      {
+        error:
+          "Supabase upload requires SUPABASE_ADMIN_WRITE_TOKEN or SUPABASE_SECRET_KEY in your server environment variables.",
+      },
+      { status: 503 }
+    );
   }
 
   const bucket = await getUploadsBucket();
@@ -195,7 +237,7 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "Image upload storage is not configured yet. Configure Supabase (SUPABASE_URL + SUPABASE_SECRET_KEY) or bind an R2 bucket named UPLOADS_BUCKET.",
+            "Image upload storage is not configured yet. Configure Supabase (SUPABASE_URL + SUPABASE_ADMIN_WRITE_TOKEN / SUPABASE_SECRET_KEY) or bind an R2 bucket named UPLOADS_BUCKET.",
         },
         { status: 503 }
       );

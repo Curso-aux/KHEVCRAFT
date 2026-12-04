@@ -431,6 +431,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_get_projects: { Args: { p_token: string }; Returns: Json }
+      admin_save_photo: {
+        Args: {
+          p_alt_text: string
+          p_content_base64: string
+          p_filename: string
+          p_kind: string
+          p_mime_type: string
+          p_size_bytes: number
+          p_token: string
+        }
+        Returns: string
+      }
+      admin_save_portfolio: {
+        Args: { p_token: string; payload: Json }
+        Returns: undefined
+      }
       replace_portfolio_data: { Args: { payload: Json }; Returns: undefined }
     }
     Enums: {

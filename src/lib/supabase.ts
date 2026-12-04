@@ -38,3 +38,18 @@ export function getSupabaseAdminClient(): SupabaseClient<Database> | null {
     SERVER_CLIENT_OPTIONS
   );
 }
+
+/**
+ * Token-protected write access via SECURITY DEFINER RPCs
+ * (`admin_save_portfolio`, `admin_save_photo`). Used when no Supabase
+ * secret key is configured. The token is server-only.
+ */
+export function getSupabaseTokenWriter(): {
+  client: SupabaseClient<Database>;
+  token: string;
+} | null {
+  const { supabaseAdminWriteToken } = getSupabaseEnv();
+  const client = getSupabaseReadClient();
+  if (!client || !supabaseAdminWriteToken) return null;
+  return { client, token: supabaseAdminWriteToken };
+}
