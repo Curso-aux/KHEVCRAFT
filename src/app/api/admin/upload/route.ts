@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
-import { isAdminAuthenticated } from "@/lib/auth";
+import { assertSameOrigin, isAdminAuthenticated } from "@/lib/auth";
 import { UPLOADS_DIR } from "@/lib/portfolio-store";
 
 const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
@@ -14,7 +14,41 @@ const MIME_TO_EXT: Record<string, string> = {
   "image/svg+xml": "svg",
 };
 
+function hasValidMagicBytes(ext: string, buf: Buffer): boolean {
+  if (ext === "png") {
+    return (
+      buf.length >= 8 &&
+      buf[0] === 0x89 &&
+      buf[1] === 0x50 &&
+      buf[2] === 0x4e &&
+      buf[3] === 0x47
+    );
+  }
+  if (ext === "jpg") {
+    return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (ext === "webp") {
+    return (
+      buf.length >= 12 &&
+      buf.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buf.subarray(8, 12).toString("ascii") === "WEBP"
+    );
+  }
+  if (ext === "svg") {
+    const text = buf.toString("utf8");
+    const looksSvg = /<svg[\s>]/i.test(text);
+    const hasActiveScript =
+      /<script[\s>]|javascript:|on[a-z]+\s*=/i.test(text);
+    return looksSvg && !hasActiveScript;
+  }
+  return false;
+}
+
 export async function POST(request: Request) {
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
+  }
+
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -49,18 +83,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const baseName = file.name
-    .replace(/\.[^.]+$/, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 32) || "upload";
+  const buffer = Buffer.from(await file.arrayBuffer());
+  if (!hasValidMagicBytes(ext, buffer)) {
+    return NextResponse.json(
+      { error: "File contents do not match a valid, safe image." },
+      { status: 400 }
+    );
+  }
+
+  const baseName =
+    file.name
+      .replace(/\.[^.]+$/, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 32) || "upload";
 
   const id = crypto.randomBytes(6).toString("hex");
   const filename = `${Date.now()}-${id}-${baseName}.${ext}`;
 
   await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  const buffer = Buffer.from(await file.arrayBuffer());
   await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
 
   return NextResponse.json({

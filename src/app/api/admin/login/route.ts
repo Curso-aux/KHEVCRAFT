@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   ADMIN_COOKIE_NAME,
+  assertSameOrigin,
   checkRateLimit,
   clearFailedAttempts,
   createSessionToken,
@@ -16,6 +17,13 @@ function getClientKey(request: Request): string {
 }
 
 export async function POST(request: Request) {
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden origin." },
+      { status: 403 }
+    );
+  }
+
   const clientKey = getClientKey(request);
   const limit = checkRateLimit(clientKey);
 
