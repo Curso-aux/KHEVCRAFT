@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="Arial, Helvetica, sans-serif">
+  
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1440" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B0B0D" />
+      <stop offset="60%" stop-color="#111116" />
+      <stop offset="100%" stop-color="#09090B" />
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#F59E0B" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.35" />
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#bgGrad)" />
+  <rect width="1440" height="900" fill="url(#glow)" />
+  
+  <rect x="0" y="0" width="1440" height="112" fill="#0E0E11" fill-opacity="0.88" />
+  <line x1="0" y1="112" x2="1440" y2="112" stroke="#222228" stroke-width="1" />
+  <circle cx="84" cy="66" r="10" fill="#F59E0B" />
+  <text x="108" y="73" font-size="22" font-weight="800" letter-spacing="2" fill="#F5F5F5">BREW &amp; CO</text>
+  <text x="840" y="72" font-size="16" font-weight="500" fill="#F5F5F5">Origins</text>
+<text x="958" y="72" font-size="16" font-weight="500" fill="#8A8A8F">Roasts</text>
+<text x="1076" y="72" font-size="16" font-weight="500" fill="#8A8A8F">Subscriptions</text>
+<text x="1194" y="72" font-size="16" font-weight="500" fill="#8A8A8F">Journal</text>
+  <rect x="1280" y="45" width="104" height="40" rx="20" fill="#F59E0B" />
+  <text x="1332" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">Explore</text>
+  <text x="80" y="182" font-size="15" font-weight="700" letter-spacing="2" fill="#F59E0B">MODULAR CATALOG</text>
+  <text x="80" y="230" font-size="44" font-weight="800" fill="#F5F5F5">BREW &amp; CO · Core Experience</text>
+  
+    <rect x="80" y="266" width="406" height="256" rx="18" fill="#141419" stroke="#25252E" stroke-width="1.5" />
+    <rect x="104" y="290" width="358" height="120" rx="12" fill="#1D1D24" />
+    <circle cx="144" cy="350" r="24" fill="#F59E0B" fill-opacity="0.3" />
+    <rect x="186" y="334" width="160" height="12" rx="6" fill="#32323D" />
+    <rect x="186" y="358" width="108" height="10" rx="5" fill="#26262F" />
+    <text x="104" y="450" font-size="22" font-weight="700" fill="#F5F5F5">Module 01</text>
+    <text x="104" y="482" font-size="15" fill="#8A8A8F">Origins · Interactive workflow</text>
+
+    <rect x="514" y="266" width="406" height="256" rx="18" fill="#141419" stroke="#F59E0B" stroke-width="2" />
+    <rect x="538" y="290" width="358" height="120" rx="12" fill="#1D1D24" />
+    <circle cx="578" cy="350" r="24" fill="#F59E0B" fill-opacity="0.4" />
+    <rect x="620" y="334" width="160" height="12" rx="6" fill="#32323D" />
+    <rect x="620" y="358" width="108" height="10" rx="5" fill="#26262F" />
+    <text x="538" y="450" font-size="22" font-weight="700" fill="#F5F5F5">Module 02</text>
+    <text x="538" y="482" font-size="15" fill="#8A8A8F">Roasts · Interactive workflow</text>
+
+    <rect x="948" y="266" width="406" height="256" rx="18" fill="#141419" stroke="#25252E" stroke-width="1.5" />
+    <rect x="972" y="290" width="358" height="120" rx="12" fill="#1D1D24" />
+    <circle cx="1012" cy="350" r="24" fill="#F59E0B" fill-opacity="0.5" />
+    <rect x="1054" y="334" width="160" height="12" rx="6" fill="#32323D" />
+    <rect x="1054" y="358" width="108" height="10" rx="5" fill="#26262F" />
+    <text x="972" y="450" font-size="22" font-weight="700" fill="#F5F5F5">Module 03</text>
+    <text x="972" y="482" font-size="15" fill="#8A8A8F">Subscriptions · Interactive workflow</text>
+
+    <rect x="80" y="550" width="406" height="256" rx="18" fill="#141419" stroke="#25252E" stroke-width="1.5" />
+    <rect x="104" y="574" width="358" height="120" rx="12" fill="#1D1D24" />
+    <circle cx="144" cy="634" r="24" fill="#F59E0B" fill-opacity="0.6000000000000001" />
+    <rect x="186" y="618" width="160" height="12" rx="6" fill="#32323D" />
+    <rect x="186" y="642" width="108" height="10" rx="5" fill="#26262F" />
+    <text x="104" y="734" font-size="22" font-weight="700" fill="#F5F5F5">Module 04</text>
+    <text x="104" y="766" font-size="15" fill="#8A8A8F">Journal · Interactive workflow</text>
+
+    <rect x="514" y="550" width="406" height="256" rx="18" fill="#141419" stroke="#25252E" stroke-width="1.5" />
+    <rect x="538" y="574" width="358" height="120" rx="12" fill="#1D1D24" />
+    <circle cx="578" cy="634" r="24" fill="#F59E0B" fill-opacity="0.7" />
+    <rect x="620" y="618" width="160" height="12" rx="6" fill="#32323D" />
+    <rect x="620" y="642" width="108" height="10" rx="5" fill="#26262F" />
+    <text x="538" y="734" font-size="22" font-weight="700" fill="#F5F5F5">Module 05</text>
+    <text x="538" y="766" font-size="15" fill="#8A8A8F">Origins · Interactive workflow</text>
+
+    <rect x="948" y="550" width="406" height="256" rx="18" fill="#141419" stroke="#25252E" stroke-width="1.5" />
+    <rect x="972" y="574" width="358" height="120" rx="12" fill="#1D1D24" />
+    <circle cx="1012" cy="634" r="24" fill="#F59E0B" fill-opacity="0.8" />
+    <rect x="1054" y="618" width="160" height="12" rx="6" fill="#32323D" />
+    <rect x="1054" y="642" width="108" height="10" rx="5" fill="#26262F" />
+    <text x="972" y="734" font-size="22" font-weight="700" fill="#F5F5F5">Module 06</text>
+    <text x="972" y="766" font-size="15" fill="#8A8A8F">Roasts · Interactive workflow</text>
+</svg>

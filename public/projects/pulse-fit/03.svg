@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900" font-family="Arial, Helvetica, sans-serif">
+  
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1440" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B0B0D" />
+      <stop offset="60%" stop-color="#111116" />
+      <stop offset="100%" stop-color="#09090B" />
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.34" />
+      <stop offset="55%" stop-color="#22C55E" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#22C55E" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="accentBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22C55E" />
+      <stop offset="100%" stop-color="#22C55E" stop-opacity="0.35" />
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="900" fill="url(#bgGrad)" />
+  <rect width="1440" height="900" fill="url(#glow)" />
+  
+  <rect x="0" y="0" width="1440" height="112" fill="#0E0E11" fill-opacity="0.88" />
+  <line x1="0" y1="112" x2="1440" y2="112" stroke="#222228" stroke-width="1" />
+  <circle cx="84" cy="66" r="10" fill="#22C55E" />
+  <text x="108" y="73" font-size="22" font-weight="800" letter-spacing="2" fill="#F5F5F5">PULSE FIT</text>
+  <text x="840" y="72" font-size="16" font-weight="500" fill="#F5F5F5">Readiness</text>
+<text x="958" y="72" font-size="16" font-weight="500" fill="#8A8A8F">Sessions</text>
+<text x="1076" y="72" font-size="16" font-weight="500" fill="#8A8A8F">Strain</text>
+<text x="1194" y="72" font-size="16" font-weight="500" fill="#8A8A8F">Devices</text>
+  <rect x="1280" y="45" width="104" height="40" rx="20" fill="#22C55E" />
+  <text x="1332" y="70" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">Plans</text>
+  <text x="80" y="182" font-size="15" font-weight="700" letter-spacing="2" fill="#22C55E">TRANSPARENT SCALING</text>
+  <text x="80" y="234" font-size="48" font-weight="800" fill="#F5F5F5">PULSE FIT · Plans &amp; Capabilities</text>
+  
+      <rect x="80" y="290" width="406" height="510" rx="22" fill="#121216" stroke="#25252E" stroke-width="1.5" />
+      <text x="116" y="352" font-size="22" font-weight="700" fill="#F5F5F5">Starter</text>
+      <text x="116" y="428" font-size="60" font-weight="900" fill="#F5F5F5">$29</text>
+      <text x="116" y="468" font-size="16" fill="#8A8A8F">For solo builders & prototypes</text>
+      <line x1="116" y1="504" x2="450" y2="504" stroke="#26262F" stroke-width="1" />
+      <circle cx="126" cy="552" r="6" fill="#22C55E" />
+      <text x="148" y="558" font-size="17" fill="#D4D4D8">94% Readiness</text>
+      <circle cx="126" cy="602" r="6" fill="#22C55E" />
+      <text x="148" y="608" font-size="17" fill="#D4D4D8">168 BPM Peak</text>
+      <circle cx="126" cy="652" r="6" fill="#22C55E" />
+      <text x="148" y="658" font-size="17" fill="#D4D4D8">8h 12m Sleep</text>
+      <rect x="116" y="712" width="334" height="52" rx="26" fill="#202028" />
+      <text x="283" y="744" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">Select Starter</text>
+
+      <rect x="514" y="290" width="406" height="510" rx="22" fill="#17171F" stroke="#22C55E" stroke-width="2.5" />
+      <text x="550" y="352" font-size="22" font-weight="700" fill="#22C55E">Pro Studio</text>
+      <text x="550" y="428" font-size="60" font-weight="900" fill="#F5F5F5">$89</text>
+      <text x="550" y="468" font-size="16" fill="#8A8A8F">Full stack velocity for growing teams</text>
+      <line x1="550" y1="504" x2="884" y2="504" stroke="#26262F" stroke-width="1" />
+      <circle cx="560" cy="552" r="6" fill="#22C55E" />
+      <text x="582" y="558" font-size="17" fill="#D4D4D8">94% Readiness</text>
+      <circle cx="560" cy="602" r="6" fill="#22C55E" />
+      <text x="582" y="608" font-size="17" fill="#D4D4D8">168 BPM Peak</text>
+      <circle cx="560" cy="652" r="6" fill="#22C55E" />
+      <text x="582" y="658" font-size="17" fill="#D4D4D8">8h 12m Sleep</text>
+      <rect x="550" y="712" width="334" height="52" rx="26" fill="#22C55E" />
+      <text x="717" y="744" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">Select Pro Studio</text>
+
+      <rect x="948" y="290" width="406" height="510" rx="22" fill="#121216" stroke="#25252E" stroke-width="1.5" />
+      <text x="984" y="352" font-size="22" font-weight="700" fill="#F5F5F5">Enterprise</text>
+      <text x="984" y="428" font-size="60" font-weight="900" fill="#F5F5F5">Custom</text>
+      <text x="984" y="468" font-size="16" fill="#8A8A8F">Dedicated infrastructure & SLA</text>
+      <line x1="984" y1="504" x2="1318" y2="504" stroke="#26262F" stroke-width="1" />
+      <circle cx="994" cy="552" r="6" fill="#22C55E" />
+      <text x="1016" y="558" font-size="17" fill="#D4D4D8">94% Readiness</text>
+      <circle cx="994" cy="602" r="6" fill="#22C55E" />
+      <text x="1016" y="608" font-size="17" fill="#D4D4D8">168 BPM Peak</text>
+      <circle cx="994" cy="652" r="6" fill="#22C55E" />
+      <text x="1016" y="658" font-size="17" fill="#D4D4D8">8h 12m Sleep</text>
+      <rect x="984" y="712" width="334" height="52" rx="26" fill="#202028" />
+      <text x="1151" y="744" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">Select Enterprise</text>
+</svg>

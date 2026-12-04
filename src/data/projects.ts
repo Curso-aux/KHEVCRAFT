@@ -1,0 +1,118 @@
+import type { Project } from "@/lib/types";
+
+export const projects: Project[] = [
+  {
+    slug: "nova-bank",
+    title: "NOVA BANK",
+    tagline: "Next-gen treasury and multi-currency banking dashboard for modern teams.",
+    description:
+      "Designed and engineered a real-time fintech platform featuring instant FX settlements, programmable spend controls, and high-frequency cashflow visualizations built for zero-latency responsiveness.",
+    role: "Full-stack Developer",
+    year: 2026,
+    stack: ["Next.js", "TypeScript", "Tailwind", "Recharts", "PostgreSQL"],
+    cover: "/projects/nova-bank/cover.svg",
+    gallery: [
+      "/projects/nova-bank/01.svg",
+      "/projects/nova-bank/02.svg",
+      "/projects/nova-bank/03.svg",
+    ],
+    accent: "#E8173A",
+    liveUrl: "#",
+    repoUrl: "#",
+  },
+  {
+    slug: "brew-co",
+    title: "BREW & CO",
+    tagline: "Specialty coffee roastery storefront with interactive roast profiling.",
+    description:
+      "An editorial e-commerce experience pairing tactile storytelling with a custom subscription builder, dynamic flavor-wheel filters, and seamless Stripe checkout.",
+    role: "Frontend Architect",
+    year: 2025,
+    stack: ["Next.js", "Framer Motion", "Three.js", "Stripe", "Sanity"],
+    cover: "/projects/brew-co/cover.svg",
+    gallery: [
+      "/projects/brew-co/01.svg",
+      "/projects/brew-co/02.svg",
+      "/projects/brew-co/03.svg",
+    ],
+    accent: "#F59E0B",
+    liveUrl: "#",
+    repoUrl: "#",
+  },
+  {
+    slug: "pulse-fit",
+    title: "PULSE FIT",
+    tagline: "Biometric training companion with live telemetry and recovery scoring.",
+    description:
+      "Built a progressive web dashboard syncing wearable heart-rate variability, adaptive workout blocks, and spatial progress heatmaps with offline-first persistence.",
+    role: "Lead UI Engineer",
+    year: 2025,
+    stack: ["React", "TypeScript", "WebSockets", "Tailwind", "Supabase"],
+    cover: "/projects/pulse-fit/cover.svg",
+    gallery: [
+      "/projects/pulse-fit/01.svg",
+      "/projects/pulse-fit/02.svg",
+      "/projects/pulse-fit/03.svg",
+    ],
+    accent: "#22C55E",
+    liveUrl: "#",
+    repoUrl: "#",
+  },
+  {
+    slug: "atlas-travel",
+    title: "ATLAS TRAVEL",
+    tagline: "Curated architectural stays and bespoke multi-stop itinerary planner.",
+    description:
+      "Interactive map-first booking platform combining custom Mapbox vector styles, real-time availability calendars, and collaborative trip boards.",
+    role: "Full-stack Developer",
+    year: 2025,
+    stack: ["Next.js", "Mapbox GL", "Prisma", "PostgreSQL", "Zustand"],
+    cover: "/projects/atlas-travel/cover.svg",
+    gallery: [
+      "/projects/atlas-travel/01.svg",
+      "/projects/atlas-travel/02.svg",
+      "/projects/atlas-travel/03.svg",
+    ],
+    accent: "#3B82F6",
+    liveUrl: "#",
+    repoUrl: "#",
+  },
+  {
+    slug: "lumen-studio",
+    title: "LUMEN STUDIO",
+    tagline: "WebGL creative direction agency showcase with kinetic typography.",
+    description:
+      "A bespoke studio portfolio driven by custom GLSL shader transitions, smooth inertia scrolling, and a headless case-study composer.",
+    role: "Creative Technologist",
+    year: 2024,
+    stack: ["React Three Fiber", "GLSL", "GSAP", "Next.js", "Tailwind"],
+    cover: "/projects/lumen-studio/cover.svg",
+    gallery: [
+      "/projects/lumen-studio/01.svg",
+      "/projects/lumen-studio/02.svg",
+      "/projects/lumen-studio/03.svg",
+    ],
+    accent: "#A855F7",
+    liveUrl: "#",
+    repoUrl: "#",
+  },
+  {
+    slug: "orbit-crm",
+    title: "ORBIT CRM",
+    tagline: "Pipeline intelligence and automated deal rooms for B2B revenue teams.",
+    description:
+      "Keyboard-first CRM workspace featuring command-palette navigation, live revenue forecasting, and collaborative customer portals.",
+    role: "Full-stack Developer",
+    year: 2024,
+    stack: ["TypeScript", "Next.js", "tRPC", "Redis", "PostgreSQL"],
+    cover: "/projects/orbit-crm/cover.svg",
+    gallery: [
+      "/projects/orbit-crm/01.svg",
+      "/projects/orbit-crm/02.svg",
+      "/projects/orbit-crm/03.svg",
+    ],
+    accent: "#06B6D4",
+    liveUrl: "#",
+    repoUrl: "#",
+  },
+];

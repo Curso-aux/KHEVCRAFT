@@ -1,0 +1,154 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
+import { useCarouselStore } from "@/store/useCarouselStore";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+
+export function CustomCursor() {
+  const pathname = usePathname();
+  const isAdminRoute = pathname?.startsWith("/admin") ?? false;
+  const isFinePointer = useMediaQuery("(pointer: fine)");
+  const cursor = useCarouselStore((s) => s.cursor);
+  const accent = useCarouselStore((s) => s.activeAccent);
+  const [visible, setVisible] = useState(false);
+  const [pressed, setPressed] = useState(false);
+
+  const enabled = isFinePointer && !isAdminRoute;
+
+  const mouseX = useMotionValue(-100);
+  const mouseY = useMotionValue(-100);
+
+  const ringX = useSpring(mouseX, { stiffness: 680, damping: 38, mass: 0.35 });
+  const ringY = useSpring(mouseY, { stiffness: 680, damping: 38, mass: 0.35 });
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("custom-cursor-active", enabled);
+    return () => {
+      document.documentElement.classList.remove("custom-cursor-active");
+    };
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    const handleMove = (e: MouseEvent) => {
+      mouseX.set(e.clientX);
+      mouseY.set(e.clientY);
+      setVisible(true);
+    };
+
+    const handleDown = () => setPressed(true);
+    const handleUp = () => setPressed(false);
+    const handleLeave = () => {
+      setVisible(false);
+      setPressed(false);
+    };
+
+    window.addEventListener("mousemove", handleMove, { passive: true });
+    window.addEventListener("mousedown", handleDown);
+    window.addEventListener("mouseup", handleUp);
+    document.addEventListener("mouseleave", handleLeave);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMove);
+      window.removeEventListener("mousedown", handleDown);
+      window.removeEventListener("mouseup", handleUp);
+      document.removeEventListener("mouseleave", handleLeave);
+    };
+  }, [enabled, mouseX, mouseY]);
+
+  if (!enabled || !visible) return null;
+
+  const ringSize =
+    cursor === "view" ? 34 : cursor === "link" ? 34 : cursor === "scroll" ? 30 : 26;
+
+  return (
+    <>
+      {/* Layer 1: Zero-lag precision pointer dot */}
+      <motion.div
+        aria-hidden="true"
+        className="fixed top-0 left-0 pointer-events-none z-[72] rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
+        style={{
+          x: mouseX,
+          y: mouseY,
+          translateX: "-50%",
+          translateY: "-50%",
+        }}
+        animate={{
+          width: pressed ? 5 : 6,
+          height: pressed ? 5 : 6,
+          backgroundColor: cursor === "view" || cursor === "link" ? accent : "#ffffff",
+        }}
+        transition={{ duration: 0.12 }}
+      />
+
+      {/* Layer 2: Snappy trailing ring + contextual compact pill */}
+      <motion.div
+        aria-hidden="true"
+        className="fixed top-0 left-0 pointer-events-none z-[70]"
+        style={{
+          x: ringX,
+          y: ringY,
+        }}
+      >
+        <motion.div
+          className="rounded-full"
+          style={{
+            translateX: "-50%",
+            translateY: "-50%",
+          }}
+          animate={{
+            width: ringSize,
+            height: ringSize,
+            scale: pressed ? 0.86 : 1,
+            borderWidth: cursor === "link" || cursor === "view" ? 1.5 : 1,
+            borderColor:
+              cursor === "link" || cursor === "view"
+                ? accent
+                : cursor === "scroll"
+                  ? "rgba(255, 255, 255, 0.45)"
+                  : "rgba(255, 255, 255, 0.3)",
+            backgroundColor:
+              cursor === "link" || cursor === "view"
+                ? `${accent}1f`
+                : "rgba(255, 255, 255, 0)",
+          }}
+          transition={{ type: "spring", stiffness: 520, damping: 32 }}
+        />
+
+        <AnimatePresence mode="wait">
+          {cursor === "view" && (
+            <motion.div
+              key="cursor-view-pill"
+              initial={{ opacity: 0, scale: 0.85, y: 4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.85, y: 4 }}
+              transition={{ duration: 0.14 }}
+              style={{ backgroundColor: accent }}
+              className="absolute left-5 top-5 flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white shadow-lg whitespace-nowrap"
+            >
+              <span>Open</span>
+              <span>↗</span>
+            </motion.div>
+          )}
+
+          {cursor === "scroll" && (
+            <motion.div
+              key="cursor-scroll-pill"
+              initial={{ opacity: 0, scale: 0.85, y: 4 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.85, y: 4 }}
+              transition={{ duration: 0.14 }}
+              className="absolute left-5 top-5 flex items-center gap-1 rounded-full border border-line bg-[#111113]/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-fg/90 shadow-lg backdrop-blur-md whitespace-nowrap"
+            >
+              <span>↕</span>
+              <span>Scroll</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </>
+  );
+}

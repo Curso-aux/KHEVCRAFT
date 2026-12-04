@@ -1,0 +1,298 @@
+"use client";
+
+import { useRef, useState } from "react";
+import Image from "next/image";
+import type { ProfileData, SkillCategory } from "@/lib/types";
+
+type ResumeEditorProps = {
+  profile: ProfileData;
+  onChange: (next: ProfileData) => void;
+  onUploadFile: (file: File) => Promise<string | null>;
+};
+
+export function ResumeEditor({
+  profile,
+  onChange,
+  onUploadFile,
+}: ResumeEditorProps) {
+  const [skillName, setSkillName] = useState("");
+  const [skillCategory, setSkillCategory] =
+    useState<SkillCategory>("Front-End");
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const update = (patch: Partial<ProfileData>) => {
+    onChange({ ...profile, ...patch });
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploadingPhoto(true);
+    try {
+      const url = await onUploadFile(file);
+      if (url) update({ photo: url });
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const handleAddSkill = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = skillName.trim();
+    if (!trimmed) return;
+    if (
+      profile.skills.some(
+        (s) =>
+          s.name.toLowerCase() === trimmed.toLowerCase() &&
+          s.category === skillCategory
+      )
+    ) {
+      setSkillName("");
+      return;
+    }
+    update({
+      skills: [...profile.skills, { name: trimmed, category: skillCategory }],
+    });
+    setSkillName("");
+  };
+
+  const removeSkill = (index: number) => {
+    update({
+      skills: profile.skills.filter((_, i) => i !== index),
+    });
+  };
+
+  const categories: SkillCategory[] = ["Front-End", "Back-End & Database"];
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[270px_1fr] items-start">
+      {/* Left: Portrait Card */}
+      <div className="rounded-2xl border border-line bg-[#111113] p-5 space-y-4">
+        <p className="font-mono text-[11px] uppercase tracking-widest text-muted">
+          Profile Portrait
+        </p>
+
+        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-line bg-bg">
+          <Image
+            src={profile.photo}
+            alt={profile.name}
+            fill
+            unoptimized
+            sizes="300px"
+            className="object-cover object-[44%_26%] scale-[1.06]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#111113] to-transparent"
+          />
+        </div>
+
+        <button
+          type="button"
+          disabled={uploadingPhoto}
+          onClick={() => photoInputRef.current?.click()}
+          className="w-full rounded-full border border-line bg-bg px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+        >
+          {uploadingPhoto ? "Uploading..." : "Upload New Photo"}
+        </button>
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          onChange={handlePhotoUpload}
+          className="hidden"
+        />
+
+        <div>
+          <label className="block font-mono text-[10px] uppercase tracking-widest text-muted mb-1">
+            Photo Path / URL
+          </label>
+          <input
+            type="text"
+            value={profile.photo}
+            onChange={(e) => update({ photo: e.target.value })}
+            className="w-full rounded-xl border border-line bg-bg px-3 py-2 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Right: Profile Fields & Skills */}
+      <div className="space-y-6">
+        <div className="rounded-2xl border border-line bg-[#111113] p-6 sm:p-8 space-y-5">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
+            Personal &amp; Academic Details
+          </p>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
+                Brand Name (Navbar &amp; Intro)
+              </label>
+              <input
+                type="text"
+                value={profile.brand}
+                onChange={(e) => update({ brand: e.target.value })}
+                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
+                Full Name
+              </label>
+              <input
+                type="text"
+                value={profile.name}
+                onChange={(e) => update({ name: e.target.value })}
+                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
+                Age
+              </label>
+              <input
+                type="number"
+                value={profile.age}
+                onChange={(e) => update({ age: Number(e.target.value) || 20 })}
+                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-fg focus:border-fg/60 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
+                Address
+              </label>
+              <input
+                type="text"
+                value={profile.address}
+                onChange={(e) => update({ address: e.target.value })}
+                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
+                Current Year
+              </label>
+              <input
+                type="text"
+                value={profile.currentYear}
+                onChange={(e) => update({ currentYear: e.target.value })}
+                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
+                Studying At
+              </label>
+              <input
+                type="text"
+                value={profile.school}
+                onChange={(e) => update({ school: e.target.value })}
+                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
+              Current Program
+            </label>
+            <input
+              type="text"
+              value={profile.program}
+              onChange={(e) => update({ program: e.target.value })}
+              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
+              Objective / About Me
+            </label>
+            <textarea
+              rows={4}
+              value={profile.objective}
+              onChange={(e) => update({ objective: e.target.value })}
+              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg leading-relaxed focus:border-fg/60 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        {/* Skills Manager */}
+        <div className="rounded-2xl border border-line bg-[#111113] p-6 sm:p-8 space-y-6">
+          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
+            Programming Languages &amp; Technologies ({profile.skills.length})
+          </p>
+
+          <form
+            onSubmit={handleAddSkill}
+            className="flex flex-col sm:flex-row gap-2.5"
+          >
+            <input
+              type="text"
+              value={skillName}
+              onChange={(e) => setSkillName(e.target.value)}
+              placeholder="Add skill (e.g. Next.js, Flutter, PostgreSQL)"
+              className="flex-1 rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
+            />
+            <select
+              value={skillCategory}
+              onChange={(e) => setSkillCategory(e.target.value as SkillCategory)}
+              className="rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
+            >
+              <option value="Front-End">Front-End</option>
+              <option value="Back-End & Database">Back-End &amp; Database</option>
+            </select>
+            <button
+              type="submit"
+              className="rounded-xl bg-accent px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-white hover:opacity-90"
+            >
+              + Add Skill
+            </button>
+          </form>
+
+          <div className="space-y-5">
+            {categories.map((cat) => {
+              const items = profile.skills
+                .map((skill, index) => ({ skill, index }))
+                .filter(({ skill }) => skill.category === cat);
+
+              return (
+                <div key={cat}>
+                  <p className="font-mono text-[11px] uppercase tracking-widest text-muted mb-2.5">
+                    {cat} ({items.length})
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {items.map(({ skill, index }) => (
+                      <span
+                        key={`${skill.name}-${index}`}
+                        className="inline-flex items-center gap-2 rounded-full border border-line bg-bg px-3.5 py-1.5 font-mono text-xs text-fg"
+                      >
+                        <span>{skill.name}</span>
+                        <button
+                          type="button"
+                          aria-label={`Remove ${skill.name}`}
+                          onClick={() => removeSkill(index)}
+                          className="text-muted hover:text-red-400"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
