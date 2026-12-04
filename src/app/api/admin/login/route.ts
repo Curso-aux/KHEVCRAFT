@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   ADMIN_COOKIE_NAME,
+  assertSameOrigin,
   checkRateLimit,
   clearFailedAttempts,
   createSessionToken,
@@ -19,6 +20,7 @@ function getClientKey(request: Request): string {
 }
 
 export async function POST(request: Request) {
+<<<<<<< HEAD
   if (!isAdminPasswordConfigured()) {
     return NextResponse.json(
       {
@@ -27,6 +29,12 @@ export async function POST(request: Request) {
           "Admin portal is not configured yet. Set ADMIN_PASSWORD in your Cloudflare Worker Variables & Secrets.",
       },
       { status: 503 }
+=======
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden origin." },
+      { status: 403 }
+>>>>>>> 7bdfe2c36c9f982c76743ed7c620f791d61be4b7
     );
   }
 

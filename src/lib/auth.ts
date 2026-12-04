@@ -1,5 +1,7 @@
+import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import { getServerEnv } from "@/lib/env";
 
 export const ADMIN_COOKIE_NAME = "khevcraft_admin_session";
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
@@ -14,6 +16,7 @@ type AttemptRecord = {
 
 const failedAttempts = new Map<string, AttemptRecord>();
 
+<<<<<<< HEAD
 function getAdminPassword(): string {
   return process.env.ADMIN_PASSWORD ?? "";
 }
@@ -33,26 +36,53 @@ function getSessionSecret(): string {
     .digest("hex");
 }
 
+=======
+>>>>>>> 7bdfe2c36c9f982c76743ed7c620f791d61be4b7
 function sha256(value: string): Buffer {
   return crypto.createHash("sha256").update(value, "utf8").digest();
 }
 
+function verifyScryptHash(candidate: string, storedHash: string): boolean {
+  const parts = storedHash.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+
+  try {
+    const expectedBuf = Buffer.from(expectedHex, "hex");
+    if (expectedBuf.length === 0) return false;
+    const derived = crypto.scryptSync(candidate, salt, expectedBuf.length);
+    return crypto.timingSafeEqual(derived, expectedBuf);
+  } catch {
+    return false;
+  }
+}
+
 export function verifyAdminPassword(candidate: string): boolean {
-  const expected = getAdminPassword();
-  if (!expected || !candidate) return false;
-  return crypto.timingSafeEqual(sha256(candidate), sha256(expected));
+  if (!candidate) return false;
+  const { adminPasswordHash, adminPassword } = getServerEnv();
+
+  // Prefer salted scrypt hash (no plaintext password stored on disk)
+  if (adminPasswordHash) {
+    return verifyScryptHash(candidate, adminPasswordHash);
+  }
+
+  // Fallback for plain ADMIN_PASSWORD if hash isn't configured yet
+  if (!adminPassword) return false;
+  return crypto.timingSafeEqual(sha256(candidate), sha256(adminPassword));
 }
 
 function signPayload(payload: string): string {
+  const { adminSessionSecret } = getServerEnv();
   return crypto
-    .createHmac("sha256", getSessionSecret())
+    .createHmac("sha256", adminSessionSecret)
     .update(payload)
     .digest("base64url");
 }
 
 export function createSessionToken(): string {
   const expiresAt = Date.now() + SESSION_TTL_MS;
-  const nonce = crypto.randomBytes(12).toString("base64url");
+  const nonce = crypto.randomBytes(16).toString("base64url");
   const payload = `owner.${expiresAt}.${nonce}`;
   const sig = signPayload(payload);
   return `${payload}.${sig}`;
@@ -85,7 +115,9 @@ export async function isAdminAuthenticated(): Promise<boolean> {
   return verifySessionToken(token);
 }
 
-export function getSessionCookieOptions(maxAge = Math.floor(SESSION_TTL_MS / 1000)) {
+export function getSessionCookieOptions(
+  maxAge = Math.floor(SESSION_TTL_MS / 1000)
+) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
@@ -93,6 +125,35 @@ export function getSessionCookieOptions(maxAge = Math.floor(SESSION_TTL_MS / 100
     secure: process.env.NODE_ENV === "production",
     maxAge,
   };
+}
+
+/**
+ * Basic CSRF defense: ensure mutating admin requests originate from the same host.
+ */
+export function assertSameOrigin(request: Request): boolean {
+  const host =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (!host) return false;
+
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      return new URL(origin).host === host;
+    } catch {
+      return false;
+    }
+  }
+
+  const referer = request.headers.get("referer");
+  if (referer) {
+    try {
+      return new URL(referer).host === host;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
 }
 
 export function checkRateLimit(clientKey: string): {

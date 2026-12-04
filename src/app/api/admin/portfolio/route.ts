@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
+<<<<<<< HEAD
 import { isAdminAuthenticated } from "@/lib/auth";
 import {
   readPortfolioData,
   StorageUnavailableError,
   writePortfolioData,
 } from "@/lib/portfolio-store";
+=======
+import { assertSameOrigin, isAdminAuthenticated } from "@/lib/auth";
+import { readPortfolioData, writePortfolioData } from "@/lib/portfolio-store";
+>>>>>>> 7bdfe2c36c9f982c76743ed7c620f791d61be4b7
 import type { PortfolioData } from "@/lib/types";
 
 export async function GET() {
@@ -19,6 +24,10 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
+  }
+
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
