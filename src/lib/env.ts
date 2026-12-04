@@ -2,12 +2,41 @@ import "server-only";
 import crypto from "node:crypto";
 
 /**
+ * Server-only Supabase environment accessor.
+ * Kept separate from `getServerEnv()` so public SSR reads and asset routes
+ * do not require `ADMIN_SESSION_SECRET` to be configured.
+ */
+export function getSupabaseEnv() {
+  const supabaseUrl =
+    process.env.SUPABASE_URL?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+    "";
+
+  const supabasePublishableKey =
+    process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.SUPABASE_ANON_KEY?.trim() ||
+    "";
+
+  const supabaseSecretKey =
+    process.env.SUPABASE_SECRET_KEY?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    "";
+
+  return {
+    supabaseUrl,
+    supabasePublishableKey,
+    supabaseSecretKey,
+  };
+}
+
+/**
  * Centralized server-only environment accessor.
  *
  * Importing this file from a Client Component fails the Next.js build
  * immediately via `server-only`, guaranteeing secrets never enter browser JS.
  *
- * Add future private API keys (Supabase service key, Resend, OpenAI, etc.) here
+ * Add future private API keys (Supabase secret key, Resend, OpenAI, etc.) here
  * and NEVER prefix them with `NEXT_PUBLIC_`.
  */
 export function getServerEnv() {
@@ -31,13 +60,16 @@ export function getServerEnv() {
       .digest("hex");
   }
 
+  const supabase = getSupabaseEnv();
+
   return {
     adminPasswordHash,
     adminPassword,
     adminSessionSecret,
-    // Future optional server-only integrations (leave empty until needed):
-    supabaseUrl: process.env.SUPABASE_URL?.trim() ?? "",
-    supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? "",
+    supabaseUrl: supabase.supabaseUrl,
+    supabasePublishableKey: supabase.supabasePublishableKey,
+    supabaseSecretKey: supabase.supabaseSecretKey,
+    supabaseServiceRoleKey: supabase.supabaseSecretKey,
     resendApiKey: process.env.RESEND_API_KEY?.trim() ?? "",
   };
 }

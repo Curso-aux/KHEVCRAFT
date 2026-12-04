@@ -45,7 +45,23 @@ export type ProfileData = {
   skills: SkillItem[];
 };
 
+export type SiteSettings = {
+  brand: string;
+  siteTitle: string;
+  siteDescription: string;
+  heroEyebrow: string;
+  contactHeading: string;
+  copyrightYear: number;
+};
+
+export type NavigationLink = {
+  label: string;
+  href: string;
+};
+
 export type PortfolioData = {
   profile: ProfileData;
   projects: Project[];
+  site?: SiteSettings;
+  navigation?: NavigationLink[];
 };

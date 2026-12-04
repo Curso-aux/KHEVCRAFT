@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { CustomCursor } from "@/components/ui/CustomCursor";
+import { readSiteSettings } from "@/lib/portfolio-store";
 
 const geistSans = localFont({
   src: "./fonts/geist-sans.woff2",
@@ -24,11 +25,13 @@ const anton = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "KHEVCRAFT — King Khevin L. Curso | Developer Portfolio & Resume",
-  description:
-    "Interactive 3D web developer portfolio and resume of King Khevin L. Curso, BSIT in Business Analytics student at Laguna University.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await readSiteSettings();
+  return {
+    title: site.siteTitle,
+    description: site.siteDescription,
+  };
+}
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

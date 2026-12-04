@@ -17,6 +17,6 @@ export default async function AdminPage() {
     redirect("/");
   }
 
-  const data = await readPortfolioData();
+  const data = await readPortfolioData({ includeDrafts: true });
   return <AdminDashboard initialData={data} />;
 }

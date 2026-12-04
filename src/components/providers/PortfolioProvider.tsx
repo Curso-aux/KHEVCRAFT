@@ -32,6 +32,8 @@ export function PortfolioProvider({
     return {
       profile: data.profile,
       projects: safeProjects,
+      site: data.site,
+      navigation: data.navigation,
     };
   }, [data]);
 

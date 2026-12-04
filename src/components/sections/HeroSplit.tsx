@@ -16,7 +16,7 @@ const Scene = dynamic(() => import("@/components/three/Scene"), {
 });
 
 export function HeroSplit() {
-  const { profile, projects } = usePortfolio();
+  const { profile, projects, site } = usePortfolio();
   const activeIndex = useCarouselStore((s) => s.activeIndex);
   const setIntroDone = useCarouselStore((s) => s.setIntroDone);
   const setCursor = useCarouselStore((s) => s.setCursor);
@@ -173,7 +173,7 @@ export function HeroSplit() {
             style={{ backgroundColor: activeAccent }}
           />
           <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">
-            Selected Projects
+            {site?.heroEyebrow ?? "Selected Projects"}
           </span>
         </div>
         <KineticTitle />

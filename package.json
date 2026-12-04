@@ -7,23 +7,21 @@
     "build": "opennextjs-cloudflare build",
     "build:next": "next build",
     "start": "next start",
-<<<<<<< HEAD
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "lint": "eslint"
-=======
     "lint": "eslint",
     "check-secrets": "node scripts/secret-scan.mjs --all",
     "hash-password": "node scripts/hash-password.mjs",
+    "sync-supabase-media": "node scripts/sync-supabase-media.mjs",
     "prepare": "node -e \"try{require('child_process').execSync('git config core.hooksPath .githooks',{stdio:'ignore'})}catch{}\""
->>>>>>> 7bdfe2c36c9f982c76743ed7c620f791d61be4b7
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.20",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
+    "@supabase/supabase-js": "2.120.0",
     "embla-carousel-react": "^8.6.0",
     "framer-motion": "^14.14.0",
     "maath": "^0.10.8",

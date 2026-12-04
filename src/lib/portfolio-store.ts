@@ -1,5 +1,4 @@
 import "server-only";
-import "server-only";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
@@ -7,12 +6,41 @@ import bundledPortfolio from "../../data/portfolio.json";
 import { projects as seedProjects } from "@/data/projects";
 import { profile as seedProfile } from "@/data/profile";
 import { getPortfolioKV } from "@/lib/cloudflare-bindings";
-import type { PortfolioData, ProfileData, Project, SkillItem } from "@/lib/types";
+import type { Json } from "@/lib/database.types";
+import {
+  getSupabaseAdminClient,
+  getSupabaseReadClient,
+  isSupabaseConfigured,
+} from "@/lib/supabase";
+import type {
+  NavigationLink,
+  PortfolioData,
+  ProfileData,
+  Project,
+  SiteSettings,
+  SkillItem,
+} from "@/lib/types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "portfolio.json");
 export const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
 const KV_PORTFOLIO_KEY = "portfolio:v1";
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  brand: "KHEVCRAFT",
+  siteTitle: "KHEVCRAFT — King Khevin L. Curso | Developer Portfolio & Resume",
+  siteDescription:
+    "Interactive 3D web developer portfolio and resume of King Khevin L. Curso, BSIT in Business Analytics student at Laguna University.",
+  heroEyebrow: "Selected Projects",
+  contactHeading: "Let's build something memorable.",
+  copyrightYear: 2026,
+};
+
+export const DEFAULT_NAVIGATION: NavigationLink[] = [
+  { label: "Work", href: "#work" },
+  { label: "Resume", href: "#resume" },
+  { label: "Contact", href: "#contact" },
+];
 
 export class StorageUnavailableError extends Error {
   constructor(message: string) {
@@ -28,6 +56,8 @@ function getFallbackSeedData(): PortfolioData {
       ...p,
       published: p.published ?? true,
     })),
+    site: { ...DEFAULT_SITE_SETTINGS },
+    navigation: DEFAULT_NAVIGATION.map((link) => ({ ...link })),
   };
 }
 
@@ -113,7 +143,7 @@ function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
     usedSlugs.add(slug);
 
     const cover =
-      String(p.cover || "").trim() || "/projects/nova-bank/cover.svg";
+      String(p.cover || "").trim() || "/api/uploads/nova-bank-cover.svg";
     const gallery = Array.isArray(p.gallery)
       ? p.gallery.map((g) => String(g).trim()).filter(Boolean)
       : [];
@@ -141,10 +171,270 @@ function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
     };
   });
 
-  return { profile, projects };
+  const inSite = input.site;
+  const site: SiteSettings = {
+    brand: String(inSite?.brand || profile.brand || DEFAULT_SITE_SETTINGS.brand).trim(),
+    siteTitle: String(inSite?.siteTitle || DEFAULT_SITE_SETTINGS.siteTitle).trim(),
+    siteDescription: String(
+      inSite?.siteDescription || DEFAULT_SITE_SETTINGS.siteDescription
+    ).trim(),
+    heroEyebrow: String(
+      inSite?.heroEyebrow || DEFAULT_SITE_SETTINGS.heroEyebrow
+    ).trim(),
+    contactHeading: String(
+      inSite?.contactHeading || DEFAULT_SITE_SETTINGS.contactHeading
+    ).trim(),
+    copyrightYear: Number.isFinite(Number(inSite?.copyrightYear))
+      ? Math.round(Number(inSite?.copyrightYear))
+      : DEFAULT_SITE_SETTINGS.copyrightYear,
+  };
+
+  const navigation: NavigationLink[] =
+    Array.isArray(input.navigation) && input.navigation.length > 0
+      ? input.navigation
+          .filter(
+            (n): n is NavigationLink =>
+              Boolean(n) &&
+              typeof n.label === "string" &&
+              n.label.trim().length > 0 &&
+              typeof n.href === "string" &&
+              n.href.trim().length > 0
+          )
+          .map((n) => ({
+            label: n.label.trim(),
+            href: n.href.trim(),
+          }))
+      : DEFAULT_NAVIGATION.map((link) => ({ ...link }));
+
+  return { profile, projects, site, navigation };
 }
 
-export async function readPortfolioData(): Promise<PortfolioData> {
+async function readPortfolioFromSupabase(
+  includeDrafts: boolean
+): Promise<PortfolioData | null> {
+  const supabase = includeDrafts
+    ? getSupabaseAdminClient() ?? getSupabaseReadClient()
+    : getSupabaseReadClient();
+
+  if (!supabase) return null;
+
+  try {
+    const projectsQuery = supabase
+      .from("projects")
+      .select(
+        "id, slug, title, tagline, description, role, year, accent_color, cover_url, live_url, repo_url, published, sort_order"
+      )
+      .order("sort_order", { ascending: true });
+
+    if (!includeDrafts) {
+      projectsQuery.eq("published", true);
+    }
+
+    const [
+      siteRes,
+      navRes,
+      profileRes,
+      contactRes,
+      skillsRes,
+      projectsRes,
+      stackRes,
+      galleryRes,
+    ] = await Promise.all([
+      supabase
+        .from("site_settings")
+        .select(
+          "brand, site_title, site_description, hero_eyebrow, contact_heading, copyright_year"
+        )
+        .eq("slug", "default")
+        .maybeSingle(),
+      supabase
+        .from("navigation_links")
+        .select("label, href, sort_order")
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("profiles")
+        .select(
+          "id, brand, full_name, short_name, age, address, current_year, school, program, objective, photo_url"
+        )
+        .eq("slug", "owner")
+        .maybeSingle(),
+      supabase
+        .from("contact_info")
+        .select(
+          "profile_id, email, phone, facebook_name, facebook_url, github_url, linkedin_url"
+        )
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("skills")
+        .select("profile_id, name, category, sort_order")
+        .order("sort_order", { ascending: true }),
+      projectsQuery,
+      supabase
+        .from("project_tech_stack")
+        .select("project_id, technology, sort_order")
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("project_gallery")
+        .select("project_id, image_url, sort_order")
+        .order("sort_order", { ascending: true }),
+    ]);
+
+    const firstError =
+      siteRes.error ||
+      navRes.error ||
+      profileRes.error ||
+      contactRes.error ||
+      skillsRes.error ||
+      projectsRes.error ||
+      stackRes.error ||
+      galleryRes.error;
+
+    if (firstError) {
+      throw firstError;
+    }
+
+    const profileRow = profileRes.data;
+    const projectRows = projectsRes.data ?? [];
+
+    if (!profileRow || projectRows.length === 0) {
+      return null;
+    }
+
+    const contactRow = contactRes.data;
+    const skillRows = (skillsRes.data ?? []).filter(
+      (s) => s.profile_id === profileRow.id
+    );
+
+    const stackByProject = new Map<number, string[]>();
+    for (const row of stackRes.data ?? []) {
+      const list = stackByProject.get(row.project_id) ?? [];
+      list.push(row.technology);
+      stackByProject.set(row.project_id, list);
+    }
+
+    const galleryByProject = new Map<number, string[]>();
+    for (const row of galleryRes.data ?? []) {
+      const list = galleryByProject.get(row.project_id) ?? [];
+      list.push(row.image_url);
+      galleryByProject.set(row.project_id, list);
+    }
+
+    const profile: ProfileData = {
+      brand: profileRow.brand,
+      name: profileRow.full_name,
+      shortName: profileRow.short_name,
+      age: profileRow.age,
+      address: profileRow.address,
+      currentYear: profileRow.current_year,
+      school: profileRow.school,
+      program: profileRow.program,
+      photo: profileRow.photo_url,
+      objective: profileRow.objective,
+      contact: {
+        email: contactRow?.email ?? "",
+        phone: contactRow?.phone ?? "",
+        facebook: contactRow?.facebook_name ?? "",
+        facebookUrl: contactRow?.facebook_url ?? "",
+        githubUrl: contactRow?.github_url ?? "",
+        linkedinUrl: contactRow?.linkedin_url ?? "",
+      },
+      skills: skillRows.map((s) => ({
+        name: s.name,
+        category: s.category as SkillItem["category"],
+      })),
+    };
+
+    const projects: Project[] = projectRows.map((row) => ({
+      slug: row.slug,
+      title: row.title,
+      tagline: row.tagline,
+      description: row.description,
+      role: row.role,
+      year: row.year,
+      stack: stackByProject.get(row.id) ?? [],
+      cover: row.cover_url,
+      gallery: galleryByProject.get(row.id) ?? [row.cover_url],
+      accent: row.accent_color,
+      liveUrl: row.live_url || undefined,
+      repoUrl: row.repo_url || undefined,
+      published: row.published,
+    }));
+
+    const site: SiteSettings | undefined = siteRes.data
+      ? {
+          brand: siteRes.data.brand,
+          siteTitle: siteRes.data.site_title,
+          siteDescription: siteRes.data.site_description,
+          heroEyebrow: siteRes.data.hero_eyebrow,
+          contactHeading: siteRes.data.contact_heading,
+          copyrightYear: siteRes.data.copyright_year,
+        }
+      : undefined;
+
+    const navigation: NavigationLink[] | undefined =
+      navRes.data && navRes.data.length > 0
+        ? navRes.data.map((n) => ({ label: n.label, href: n.href }))
+        : undefined;
+
+    return normalizePortfolioData({ profile, projects, site, navigation });
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: "Failed to read portfolio data from Supabase",
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+    return null;
+  }
+}
+
+export async function readSiteSettings(): Promise<SiteSettings> {
+  const supabase = getSupabaseReadClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select(
+          "brand, site_title, site_description, hero_eyebrow, contact_heading, copyright_year"
+        )
+        .eq("slug", "default")
+        .maybeSingle();
+
+      if (!error && data) {
+        return {
+          brand: data.brand,
+          siteTitle: data.site_title,
+          siteDescription: data.site_description,
+          heroEyebrow: data.hero_eyebrow,
+          contactHeading: data.contact_heading,
+          copyrightYear: data.copyright_year,
+        };
+      }
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          message: "Failed to read site_settings from Supabase",
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+    }
+  }
+
+  return { ...DEFAULT_SITE_SETTINGS };
+}
+
+export async function readPortfolioData(options?: {
+  includeDrafts?: boolean;
+}): Promise<PortfolioData> {
+  const includeDrafts = options?.includeDrafts === true;
+
+  const fromSupabase = await readPortfolioFromSupabase(includeDrafts);
+  if (fromSupabase) {
+    return fromSupabase;
+  }
+
   const kv = await getPortfolioKV();
   if (kv) {
     try {
@@ -180,7 +470,44 @@ export async function writePortfolioData(
   input: Partial<PortfolioData>
 ): Promise<PortfolioData> {
   const normalized = normalizePortfolioData(input);
-  const serialized = JSON.stringify(normalized, null, 2);
+
+  if (isSupabaseConfigured()) {
+    const supabaseAdmin = getSupabaseAdminClient();
+    if (!supabaseAdmin) {
+      throw new StorageUnavailableError(
+        "Supabase write access requires SUPABASE_SECRET_KEY (or SUPABASE_SERVICE_ROLE_KEY) in your server environment variables."
+      );
+    }
+
+    const payload = {
+      profile: normalized.profile,
+      projects: normalized.projects,
+    } as unknown as Json;
+
+    const { error } = await supabaseAdmin.rpc("replace_portfolio_data", {
+      payload,
+    });
+
+    if (error) {
+      throw new Error(`Supabase save failed: ${error.message}`);
+    }
+
+    try {
+      revalidatePath("/");
+      revalidatePath("/admin");
+    } catch {
+      // Ignore revalidation errors outside request cache context
+    }
+
+    const refreshed = await readPortfolioFromSupabase(true);
+    return refreshed ?? normalized;
+  }
+
+  const serialized = JSON.stringify(
+    { profile: normalized.profile, projects: normalized.projects },
+    null,
+    2
+  );
 
   const kv = await getPortfolioKV();
   if (kv) {
@@ -200,7 +527,7 @@ export async function writePortfolioData(
     await fs.rename(tmpPath, DATA_FILE);
   } catch {
     throw new StorageUnavailableError(
-      "Persistent storage is not configured on Cloudflare yet. Bind a KV namespace named PORTFOLIO_KV to this Worker to save /admin edits live."
+      "Persistent storage is not configured yet. Set SUPABASE_URL + SUPABASE_SECRET_KEY (or bind PORTFOLIO_KV on Cloudflare) to save /admin edits live."
     );
   }
 

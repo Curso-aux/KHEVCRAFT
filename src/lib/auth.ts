@@ -16,28 +16,12 @@ type AttemptRecord = {
 
 const failedAttempts = new Map<string, AttemptRecord>();
 
-<<<<<<< HEAD
-function getAdminPassword(): string {
-  return process.env.ADMIN_PASSWORD ?? "";
-}
-
 export function isAdminPasswordConfigured(): boolean {
-  return getAdminPassword().length > 0;
+  const hash = process.env.ADMIN_PASSWORD_HASH?.trim() ?? "";
+  const plain = process.env.ADMIN_PASSWORD?.trim() ?? "";
+  return hash.length > 0 || plain.length > 0;
 }
 
-function getSessionSecret(): string {
-  const secret = process.env.ADMIN_SESSION_SECRET;
-  if (secret && secret.length >= 16) return secret;
-  // Deterministic fallback derived from password if secret isn't set
-  const pwd = getAdminPassword();
-  return crypto
-    .createHash("sha256")
-    .update(`khevcraft-fallback-secret:${pwd}`)
-    .digest("hex");
-}
-
-=======
->>>>>>> 7bdfe2c36c9f982c76743ed7c620f791d61be4b7
 function sha256(value: string): Buffer {
   return crypto.createHash("sha256").update(value, "utf8").digest();
 }

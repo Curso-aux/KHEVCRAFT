@@ -8,7 +8,7 @@ import { useCarouselStore } from "@/store/useCarouselStore";
 type ContactKey = "email" | "facebook" | "phone";
 
 export function ContactSection() {
-  const { profile, projects } = usePortfolio();
+  const { profile, projects, site } = usePortfolio();
   const activeIndex = useCarouselStore((s) => s.activeIndex);
   const setCursor = useCarouselStore((s) => s.setCursor);
   const prefersReducedMotion = useReducedMotion();
@@ -145,7 +145,7 @@ export function ContactSection() {
               </span>
             </div>
             <h2 className="font-display text-5xl sm:text-6xl uppercase leading-[0.92] tracking-tight text-fg">
-              Let&apos;s build something memorable.
+              {site?.contactHeading ?? "Let's build something memorable."}
             </h2>
           </div>
 
@@ -279,7 +279,7 @@ export function ContactSection() {
         {/* Minimal Footer */}
         <footer className="mt-16 pt-6 border-t border-line/70 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] uppercase tracking-widest text-muted">
           <p>
-            © 2026 {profile.brand} · {profile.name}
+            © {site?.copyrightYear ?? 2026} {profile.brand} · {profile.name}
           </p>
           <a
             href="#work"

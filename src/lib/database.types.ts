@@ -1,0 +1,567 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      contact_info: {
+        Row: {
+          created_at: string
+          email: string
+          facebook_name: string
+          facebook_url: string
+          github_url: string
+          id: number
+          linkedin_url: string
+          phone: string
+          profile_id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          facebook_name: string
+          facebook_url?: string
+          github_url?: string
+          id?: never
+          linkedin_url?: string
+          phone: string
+          profile_id: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          facebook_name?: string
+          facebook_url?: string
+          github_url?: string
+          id?: never
+          linkedin_url?: string
+          phone?: string
+          profile_id?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_info_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      navigation_links: {
+        Row: {
+          created_at: string
+          href: string
+          id: number
+          is_active: boolean
+          label: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          href: string
+          id?: never
+          is_active?: boolean
+          label: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          href?: string
+          id?: never
+          is_active?: boolean
+          label?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      photos: {
+        Row: {
+          alt_text: string
+          content_base64: string | null
+          created_at: string
+          filename: string
+          id: number
+          kind: string
+          mime_type: string
+          public_url: string
+          size_bytes: number
+          storage_bucket: string | null
+          storage_path: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          alt_text?: string
+          content_base64?: string | null
+          created_at?: string
+          filename: string
+          id?: never
+          kind: string
+          mime_type: string
+          public_url: string
+          size_bytes: number
+          storage_bucket?: string | null
+          storage_path?: string | null
+          updated_at?: string
+        }
+        Update: {
+          alt_text?: string
+          content_base64?: string | null
+          created_at?: string
+          filename?: string
+          id?: never
+          kind?: string
+          mime_type?: string
+          public_url?: string
+          size_bytes?: number
+          storage_bucket?: string | null
+          storage_path?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          address: string
+          age: number
+          brand: string
+          created_at: string
+          current_year: string
+          full_name: string
+          id: number
+          objective: string
+          photo_id: number | null
+          photo_url: string
+          program: string
+          school: string
+          short_name: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          age: number
+          brand: string
+          created_at?: string
+          current_year: string
+          full_name: string
+          id?: never
+          objective: string
+          photo_id?: number | null
+          photo_url: string
+          program: string
+          school: string
+          short_name: string
+          slug?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string
+          age?: number
+          brand?: string
+          created_at?: string
+          current_year?: string
+          full_name?: string
+          id?: never
+          objective?: string
+          photo_id?: number | null
+          photo_url?: string
+          program?: string
+          school?: string
+          short_name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_gallery: {
+        Row: {
+          caption: string
+          created_at: string
+          id: number
+          image_url: string
+          photo_id: number | null
+          project_id: number
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          created_at?: string
+          id?: never
+          image_url: string
+          photo_id?: number | null
+          project_id: number
+          sort_order?: number
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          id?: never
+          image_url?: string
+          photo_id?: number | null
+          project_id?: number
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_gallery_photo_id_fkey"
+            columns: ["photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_gallery_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_tech_stack: {
+        Row: {
+          created_at: string
+          id: number
+          project_id: number
+          sort_order: number
+          technology: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          project_id: number
+          sort_order?: number
+          technology: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          project_id?: number
+          sort_order?: number
+          technology?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_tech_stack_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      projects: {
+        Row: {
+          accent_color: string
+          cover_photo_id: number | null
+          cover_url: string
+          created_at: string
+          description: string
+          id: number
+          live_url: string
+          published: boolean
+          repo_url: string
+          role: string
+          slug: string
+          sort_order: number
+          tagline: string
+          title: string
+          updated_at: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          accent_color?: string
+          cover_photo_id?: number | null
+          cover_url: string
+          created_at?: string
+          description?: string
+          id?: never
+          live_url?: string
+          published?: boolean
+          repo_url?: string
+          role?: string
+          slug: string
+          sort_order?: number
+          tagline?: string
+          title: string
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          accent_color?: string
+          cover_photo_id?: number | null
+          cover_url?: string
+          created_at?: string
+          description?: string
+          id?: never
+          live_url?: string
+          published?: boolean
+          repo_url?: string
+          role?: string
+          slug?: string
+          sort_order?: number
+          tagline?: string
+          title?: string
+          updated_at?: string
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "projects_cover_photo_id_fkey"
+            columns: ["cover_photo_id"]
+            isOneToOne: false
+            referencedRelation: "photos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      site_settings: {
+        Row: {
+          brand: string
+          contact_heading: string
+          copyright_year: number
+          created_at: string
+          hero_eyebrow: string
+          id: number
+          site_description: string
+          site_title: string
+          slug: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand: string
+          contact_heading?: string
+          copyright_year?: number
+          created_at?: string
+          hero_eyebrow?: string
+          id?: never
+          site_description: string
+          site_title: string
+          slug?: string
+          updated_at?: string
+        }
+        Update: {
+          brand?: string
+          contact_heading?: string
+          copyright_year?: number
+          created_at?: string
+          hero_eyebrow?: string
+          id?: never
+          site_description?: string
+          site_title?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      skills: {
+        Row: {
+          category: string
+          created_at: string
+          id: number
+          name: string
+          profile_id: number
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          id?: never
+          name: string
+          profile_id: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: never
+          name?: string
+          profile_id?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "skills_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      replace_portfolio_data: { Args: { payload: Json }; Returns: undefined }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const
+
