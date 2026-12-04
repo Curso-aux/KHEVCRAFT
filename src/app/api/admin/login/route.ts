@@ -5,17 +5,31 @@ import {
   clearFailedAttempts,
   createSessionToken,
   getSessionCookieOptions,
+  isAdminPasswordConfigured,
   recordFailedAttempt,
   verifyAdminPassword,
 } from "@/lib/auth";
 
 function getClientKey(request: Request): string {
+  const cfIp = request.headers.get("cf-connecting-ip");
+  if (cfIp) return cfIp.trim();
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0]?.trim() || "local";
   return request.headers.get("x-real-ip") ?? "local";
 }
 
 export async function POST(request: Request) {
+  if (!isAdminPasswordConfigured()) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Admin portal is not configured yet. Set ADMIN_PASSWORD in your Cloudflare Worker Variables & Secrets.",
+      },
+      { status: 503 }
+    );
+  }
+
   const clientKey = getClientKey(request);
   const limit = checkRateLimit(clientKey);
 

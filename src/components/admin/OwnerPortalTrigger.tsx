@@ -25,8 +25,12 @@ export function OwnerPortalTrigger() {
   useEffect(() => {
     let active = true;
     fetch("/api/admin/session", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { authenticated: false }))
-      .then((data: { authenticated?: boolean }) => {
+      .then(async (res): Promise<{ authenticated?: boolean }> =>
+        res.ok
+          ? ((await res.json()) as { authenticated?: boolean })
+          : { authenticated: false }
+      )
+      .then((data) => {
         if (active) setAuthenticated(Boolean(data.authenticated));
       })
       .catch(() => {

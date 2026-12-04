@@ -4,10 +4,12 @@ import { ResumeSection } from "@/components/sections/ResumeSection";
 import { ContactSection } from "@/components/sections/ContactSection";
 import { PortfolioProvider } from "@/components/providers/PortfolioProvider";
 import { OwnerPortalTrigger } from "@/components/admin/OwnerPortalTrigger";
-import { getCachedPortfolioData } from "@/lib/portfolio-store";
+import { readPortfolioData } from "@/lib/portfolio-store";
+
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const data = await getCachedPortfolioData();
+  const data = await readPortfolioData();
 
   return (
     <PortfolioProvider data={data}>

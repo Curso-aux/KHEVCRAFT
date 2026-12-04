@@ -1,15 +1,25 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { cacheLife, cacheTag, revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
+import bundledPortfolio from "../../data/portfolio.json";
 import { projects as seedProjects } from "@/data/projects";
 import { profile as seedProfile } from "@/data/profile";
+import { getPortfolioKV } from "@/lib/cloudflare-bindings";
 import type { PortfolioData, ProfileData, Project, SkillItem } from "@/lib/types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "portfolio.json");
 export const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
+const KV_PORTFOLIO_KEY = "portfolio:v1";
 
-function getSeedData(): PortfolioData {
+export class StorageUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StorageUnavailableError";
+  }
+}
+
+function getFallbackSeedData(): PortfolioData {
   return {
     profile: structuredClone(seedProfile),
     projects: seedProjects.map((p) => ({
@@ -17,6 +27,10 @@ function getSeedData(): PortfolioData {
       published: p.published ?? true,
     })),
   };
+}
+
+function getBundledSeedData(): PortfolioData {
+  return normalizePortfolioData(bundledPortfolio as Partial<PortfolioData>);
 }
 
 function sanitizeSlug(raw: string, fallback: string): string {
@@ -34,7 +48,7 @@ function sanitizeHexColor(raw: string, fallback = "#E8173A"): string {
 }
 
 function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
-  const seed = getSeedData();
+  const seed = getFallbackSeedData();
   const inProfile = input.profile ?? seed.profile;
 
   const skills: SkillItem[] = Array.isArray(inProfile.skills)
@@ -129,26 +143,34 @@ function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
 }
 
 export async function readPortfolioData(): Promise<PortfolioData> {
+  const kv = await getPortfolioKV();
+  if (kv) {
+    try {
+      const raw = await kv.get(KV_PORTFOLIO_KEY, "text");
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<PortfolioData>;
+        return normalizePortfolioData(parsed);
+      }
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          message: "Failed to read portfolio data from PORTFOLIO_KV",
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+    }
+  }
+
   try {
     const raw = await fs.readFile(DATA_FILE, "utf8");
     const parsed = JSON.parse(raw) as Partial<PortfolioData>;
     return normalizePortfolioData(parsed);
   } catch {
-    const seeded = getSeedData();
-    try {
-      await fs.mkdir(DATA_DIR, { recursive: true });
-      await fs.writeFile(DATA_FILE, JSON.stringify(seeded, null, 2), "utf8");
-    } catch {
-      // Read-only filesystem fallback (e.g. serverless without external DB)
-    }
-    return seeded;
+    return getBundledSeedData();
   }
 }
 
 export async function getCachedPortfolioData(): Promise<PortfolioData> {
-  "use cache";
-  cacheTag("portfolio");
-  cacheLife("hours");
   return readPortfolioData();
 }
 
@@ -156,14 +178,35 @@ export async function writePortfolioData(
   input: Partial<PortfolioData>
 ): Promise<PortfolioData> {
   const normalized = normalizePortfolioData(input);
-  await fs.mkdir(DATA_DIR, { recursive: true });
+  const serialized = JSON.stringify(normalized, null, 2);
 
-  const tmpPath = `${DATA_FILE}.${Date.now()}.tmp`;
-  await fs.writeFile(tmpPath, JSON.stringify(normalized, null, 2), "utf8");
-  await fs.rename(tmpPath, DATA_FILE);
+  const kv = await getPortfolioKV();
+  if (kv) {
+    await kv.put(KV_PORTFOLIO_KEY, serialized);
+    try {
+      revalidatePath("/");
+    } catch {
+      // Ignore revalidation errors outside request cache context
+    }
+    return normalized;
+  }
 
-  revalidateTag("portfolio", { expire: 0 });
-  revalidatePath("/");
+  try {
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tmpPath = `${DATA_FILE}.${Date.now()}.tmp`;
+    await fs.writeFile(tmpPath, serialized, "utf8");
+    await fs.rename(tmpPath, DATA_FILE);
+  } catch {
+    throw new StorageUnavailableError(
+      "Persistent storage is not configured on Cloudflare yet. Bind a KV namespace named PORTFOLIO_KV to this Worker to save /admin edits live."
+    );
+  }
+
+  try {
+    revalidatePath("/");
+  } catch {
+    // Ignore revalidation errors outside request cache context
+  }
 
   return normalized;
 }

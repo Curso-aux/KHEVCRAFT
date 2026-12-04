@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/auth";
+import { getUploadsBucket } from "@/lib/cloudflare-bindings";
 import { UPLOADS_DIR } from "@/lib/portfolio-store";
 
 const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
@@ -59,9 +60,30 @@ export async function POST(request: Request) {
   const id = crypto.randomBytes(6).toString("hex");
   const filename = `${Date.now()}-${id}-${baseName}.${ext}`;
 
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
+  const arrayBuffer = await file.arrayBuffer();
+  const bucket = await getUploadsBucket();
+
+  if (bucket) {
+    await bucket.put(filename, arrayBuffer, {
+      httpMetadata: {
+        contentType: file.type,
+        cacheControl: "public, max-age=31536000, immutable",
+      },
+    });
+  } else {
+    try {
+      await fs.mkdir(UPLOADS_DIR, { recursive: true });
+      await fs.writeFile(path.join(UPLOADS_DIR, filename), Buffer.from(arrayBuffer));
+    } catch {
+      return NextResponse.json(
+        {
+          error:
+            "Image upload storage is not configured on Cloudflare yet. Bind an R2 bucket named UPLOADS_BUCKET to this Worker, or enter an image URL / public path.",
+        },
+        { status: 503 }
+      );
+    }
+  }
 
   return NextResponse.json({
     ok: true,

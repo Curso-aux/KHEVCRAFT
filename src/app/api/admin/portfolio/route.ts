@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/auth";
-import { readPortfolioData, writePortfolioData } from "@/lib/portfolio-store";
+import {
+  readPortfolioData,
+  StorageUnavailableError,
+  writePortfolioData,
+} from "@/lib/portfolio-store";
 import type { PortfolioData } from "@/lib/types";
 
 export async function GET() {
@@ -37,7 +41,15 @@ export async function PUT(request: Request) {
     const saved = await writePortfolioData(body);
     return NextResponse.json({ ok: true, data: saved });
   } catch (err) {
-    console.error("Failed to save portfolio data:", err);
+    if (err instanceof StorageUnavailableError) {
+      return NextResponse.json({ error: err.message }, { status: 503 });
+    }
+    console.error(
+      JSON.stringify({
+        message: "Failed to save portfolio data",
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
     return NextResponse.json(
       { error: "Could not save portfolio data to storage." },
       { status: 500 }

@@ -18,6 +18,10 @@ function getAdminPassword(): string {
   return process.env.ADMIN_PASSWORD ?? "";
 }
 
+export function isAdminPasswordConfigured(): boolean {
+  return getAdminPassword().length > 0;
+}
+
 function getSessionSecret(): string {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (secret && secret.length >= 16) return secret;
