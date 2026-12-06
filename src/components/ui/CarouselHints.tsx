@@ -30,7 +30,7 @@ export function CarouselHints() {
   return (
     <>
       {/* Top Interactive Badge */}
-      <div className="pointer-events-none absolute top-2.5 sm:top-3 lg:top-20 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full border border-line/80 bg-bg/80 px-3 sm:px-3.5 py-1 sm:py-1.5 backdrop-blur-md whitespace-nowrap max-w-[calc(100%-2rem)]">
+      <div className="pointer-events-none absolute top-2.5 sm:top-3 lg:top-16 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full border border-line bg-surface/85 px-3 sm:px-3.5 py-1 sm:py-1.5 backdrop-blur-md shadow-sm whitespace-nowrap max-w-[calc(100%-2rem)]">
         <span className="relative flex h-2 w-2 shrink-0">
           {!prefersReducedMotion && (
             <span
@@ -66,7 +66,7 @@ export function CarouselHints() {
           onClick={prev}
           onMouseEnter={enterButton}
           onMouseLeave={leaveButton}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-bg/80 text-sm text-fg/80 backdrop-blur-md transition-colors hover:border-fg hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/85 text-sm text-fg/80 backdrop-blur-md shadow-sm transition-colors hover:border-fg hover:text-fg focus-visible:outline-2 focus-visible:outline-fg"
         >
           ↑
         </button>
@@ -89,7 +89,7 @@ export function CarouselHints() {
                 onClick={() => goTo(i)}
                 onMouseEnter={enterButton}
                 onMouseLeave={leaveButton}
-                className="group flex items-center justify-center p-1 focus-visible:outline-2 focus-visible:outline-white rounded-full"
+                className="group flex items-center justify-center p-1 focus-visible:outline-2 focus-visible:outline-fg rounded-full"
               >
                 <span
                   style={{
@@ -98,7 +98,7 @@ export function CarouselHints() {
                   className={`block rounded-full transition-all duration-300 ${
                     isActive
                       ? "h-6 w-1.5"
-                      : "h-1.5 w-1.5 bg-white/25 group-hover:bg-white/65"
+                      : "h-1.5 w-1.5 bg-fg/25 group-hover:bg-fg/65"
                   }`}
                 />
               </button>
@@ -112,7 +112,7 @@ export function CarouselHints() {
           onClick={next}
           onMouseEnter={enterButton}
           onMouseLeave={leaveButton}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-bg/80 text-sm text-fg/80 backdrop-blur-md transition-colors hover:border-fg hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/85 text-sm text-fg/80 backdrop-blur-md shadow-sm transition-colors hover:border-fg hover:text-fg focus-visible:outline-2 focus-visible:outline-fg"
         >
           ↓
         </button>
@@ -131,7 +131,7 @@ export function CarouselHints() {
           type="button"
           aria-label="Previous project"
           onClick={prev}
-          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-bg/80 text-sm text-fg/90 backdrop-blur-md active:scale-95"
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/85 text-sm text-fg/90 backdrop-blur-md shadow-sm active:scale-95"
         >
           ←
         </button>
@@ -139,7 +139,7 @@ export function CarouselHints() {
           type="button"
           aria-label="Next project"
           onClick={next}
-          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-bg/80 text-sm text-fg/90 backdrop-blur-md active:scale-95"
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/85 text-sm text-fg/90 backdrop-blur-md shadow-sm active:scale-95"
         >
           →
         </button>
@@ -148,10 +148,10 @@ export function CarouselHints() {
       {/* Bottom-Center Scroll Mouse Indicator (Desktop) / Pagination + Swipe Hint (Mobile) */}
       <div
         onPointerDown={(e) => e.stopPropagation()}
-        className="pointer-events-none absolute bottom-2 sm:bottom-3 lg:bottom-6 left-1/2 -translate-x-1/2 z-20"
+        className="pointer-events-none absolute bottom-2 sm:bottom-3 lg:bottom-4 left-1/2 -translate-x-1/2 z-20"
       >
         {isDesktop ? (
-          <div className="flex items-center gap-3 rounded-full border border-line/80 bg-bg/75 px-4 py-2 backdrop-blur-md whitespace-nowrap">
+          <div className="flex items-center gap-3 rounded-full border border-line bg-surface/85 px-4 py-1.5 backdrop-blur-md shadow-sm whitespace-nowrap">
             {/* Animated Mouse Icon */}
             <div className="flex items-center gap-1.5" aria-hidden="true">
               <svg
@@ -212,7 +212,7 @@ export function CarouselHints() {
             </div>
           </div>
         ) : (
-          <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-line/80 bg-bg/80 px-3 py-1.5 backdrop-blur-md whitespace-nowrap">
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-line bg-surface/85 px-3 py-1.5 backdrop-blur-md shadow-sm whitespace-nowrap">
             <div
               role="tablist"
               aria-label="Project carousel"
@@ -235,7 +235,7 @@ export function CarouselHints() {
                         backgroundColor: isActive ? project.accent : undefined,
                       }}
                       className={`block rounded-full transition-all duration-300 ${
-                        isActive ? "h-1.5 w-5" : "h-1.5 w-1.5 bg-white/30"
+                        isActive ? "h-1.5 w-5" : "h-1.5 w-1.5 bg-fg/30"
                       }`}
                     />
                   </button>

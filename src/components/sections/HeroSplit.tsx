@@ -71,7 +71,7 @@ export function HeroSplit() {
   return (
     <section
       id="work"
-      className="relative flex flex-col pt-14 sm:pt-16 lg:pt-0 lg:grid lg:grid-cols-[55%_45%] min-h-[100svh] lg:h-[100svh] overflow-x-clip lg:overflow-hidden"
+      className="relative flex flex-col pt-12 sm:pt-14 lg:pt-0 lg:grid lg:grid-cols-[55%_45%] min-h-0 lg:h-[92svh] lg:min-h-[620px] lg:max-h-[840px] overflow-x-clip lg:overflow-hidden"
     >
       <div
         aria-hidden="true"
@@ -86,14 +86,14 @@ export function HeroSplit() {
           }
         }}
         onMouseLeave={() => setCursor("default")}
-        className="relative h-[40svh] min-h-[270px] max-h-[390px] sm:h-[46svh] sm:max-h-[460px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none"
+        className="relative h-[38svh] min-h-[260px] max-h-[370px] sm:h-[44svh] sm:max-h-[430px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none"
       >
         <Scene projects={projects} />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 mix-blend-screen transition-all duration-700"
+          className="pointer-events-none absolute inset-0 opacity-60 transition-all duration-700"
           style={{
-            background: `radial-gradient(circle at 50% 50%, ${activeAccent}22 0%, transparent 62%)`,
+            background: `radial-gradient(circle at 50% 50%, ${activeAccent}1c 0%, transparent 60%)`,
           }}
         />
         <Loader />
@@ -101,7 +101,7 @@ export function HeroSplit() {
       </div>
 
       {/* Right Column: Developer Profile Badge + Eyebrow + Kinetic Headline + Details */}
-      <div className="relative z-10 flex flex-col justify-center px-4 sm:px-6 pt-4 pb-12 sm:pt-6 sm:pb-14 lg:py-0 lg:pr-12 lg:pl-8">
+      <div className="relative z-10 flex flex-col justify-center px-4 sm:px-6 pt-3 pb-8 sm:pt-4 sm:pb-10 lg:py-0 lg:pr-10 lg:pl-6">
         {/* Studio Developer Profile Pill */}
         <a
           href="#resume"
@@ -113,10 +113,10 @@ export function HeroSplit() {
             setCardHovered(false);
             setCursor("default");
           }}
-          className="studio-card group mb-5 lg:mb-7 inline-flex w-full max-w-lg items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 lg:px-4 lg:py-3 backdrop-blur-md transition-all duration-200 hover:border-white/20"
+          className="studio-card group mb-3.5 lg:mb-5 inline-flex w-full max-w-lg items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 lg:px-4 lg:py-2.5 backdrop-blur-md transition-all duration-200 hover:border-line-strong"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="relative h-10 w-10 lg:h-11 lg:w-11 shrink-0 overflow-hidden rounded-full ring-1 ring-white/15 bg-bg">
+            <div className="relative h-10 w-10 lg:h-11 lg:w-11 shrink-0 overflow-hidden rounded-full ring-1 ring-line-strong bg-bg">
               <Image
                 src={profile.photo}
                 alt={profile.name}
@@ -145,8 +145,8 @@ export function HeroSplit() {
           <span
             className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium tracking-wide transition-colors duration-200 ${
               cardHovered
-                ? "border-white/25 bg-white/[0.08] text-fg"
-                : "border-white/10 bg-white/[0.03] text-fg/60"
+                ? "border-line-strong bg-surface-2 text-fg"
+                : "border-line bg-surface-2/60 text-muted"
             }`}
           >
             Resume ↓

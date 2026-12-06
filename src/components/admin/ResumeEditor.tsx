@@ -68,9 +68,9 @@ export function ResumeEditor({
   const categories: SkillCategory[] = ["Front-End", "Back-End & Database"];
 
   return (
-    <div className="grid gap-6 md:grid-cols-[270px_1fr] items-start">
+    <div className="grid gap-4 sm:gap-5 md:grid-cols-[260px_1fr] items-start">
       {/* Left: Portrait Card */}
-      <div className="w-full max-w-xs mx-auto md:max-w-none md:mx-0 rounded-2xl border border-line bg-[#111113] p-4 sm:p-5 space-y-4">
+      <div className="w-full max-w-xs mx-auto md:max-w-none md:mx-0 rounded-2xl border border-line bg-surface p-4 space-y-3.5">
         <p className="font-mono text-[11px] uppercase tracking-widest text-muted">
           Profile Portrait
         </p>
@@ -86,7 +86,7 @@ export function ResumeEditor({
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#111113] to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/50 to-transparent"
           />
         </div>
 
@@ -94,7 +94,7 @@ export function ResumeEditor({
           type="button"
           disabled={uploadingPhoto}
           onClick={() => photoInputRef.current?.click()}
-          className="w-full rounded-full border border-line bg-bg px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+          className="w-full rounded-full border border-line bg-surface-2 px-4 py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
         >
           {uploadingPhoto ? "Uploading..." : "Upload New Photo"}
         </button>
@@ -114,14 +114,14 @@ export function ResumeEditor({
             type="text"
             value={profile.photo}
             onChange={(e) => update({ photo: e.target.value })}
-            className="w-full rounded-xl border border-line bg-bg px-3 py-2 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-input px-3 py-2 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
           />
         </div>
       </div>
 
       {/* Right: Profile Fields & Skills */}
-      <div className="space-y-6 min-w-0">
-        <div className="rounded-2xl border border-line bg-[#111113] p-4 sm:p-6 lg:p-8 space-y-5">
+      <div className="space-y-4 sm:space-y-5 min-w-0">
+        <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:p-6 space-y-4">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
             Personal &amp; Academic Details
           </p>
@@ -135,7 +135,7 @@ export function ResumeEditor({
                 type="text"
                 value={profile.brand}
                 onChange={(e) => update({ brand: e.target.value })}
-                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
 
@@ -147,7 +147,7 @@ export function ResumeEditor({
                 type="text"
                 value={profile.name}
                 onChange={(e) => update({ name: e.target.value })}
-                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
 
@@ -159,7 +159,7 @@ export function ResumeEditor({
                 type="number"
                 value={profile.age}
                 onChange={(e) => update({ age: Number(e.target.value) || 20 })}
-                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-fg focus:border-fg/60 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
 
@@ -171,7 +171,7 @@ export function ResumeEditor({
                 type="text"
                 value={profile.address}
                 onChange={(e) => update({ address: e.target.value })}
-                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
 
@@ -183,7 +183,7 @@ export function ResumeEditor({
                 type="text"
                 value={profile.currentYear}
                 onChange={(e) => update({ currentYear: e.target.value })}
-                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
 
@@ -195,7 +195,7 @@ export function ResumeEditor({
                 type="text"
                 value={profile.school}
                 onChange={(e) => update({ school: e.target.value })}
-                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
           </div>
@@ -208,7 +208,7 @@ export function ResumeEditor({
               type="text"
               value={profile.program}
               onChange={(e) => update({ program: e.target.value })}
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
 
@@ -220,13 +220,13 @@ export function ResumeEditor({
               rows={4}
               value={profile.objective}
               onChange={(e) => update({ objective: e.target.value })}
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg leading-relaxed focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg leading-relaxed focus:border-fg/60 focus:outline-none"
             />
           </div>
         </div>
 
         {/* Skills Manager */}
-        <div className="rounded-2xl border border-line bg-[#111113] p-4 sm:p-6 lg:p-8 space-y-6">
+        <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:p-6 space-y-5">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
             Programming Languages &amp; Technologies ({profile.skills.length})
           </p>
@@ -240,12 +240,12 @@ export function ResumeEditor({
               value={skillName}
               onChange={(e) => setSkillName(e.target.value)}
               placeholder="Add skill (e.g. Next.js, Flutter, PostgreSQL)"
-              className="flex-1 rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
+              className="flex-1 rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
             />
             <select
               value={skillCategory}
               onChange={(e) => setSkillCategory(e.target.value as SkillCategory)}
-              className="rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
+              className="rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
             >
               <option value="Front-End">Front-End</option>
               <option value="Back-End & Database">Back-End &amp; Database</option>
@@ -258,7 +258,7 @@ export function ResumeEditor({
             </button>
           </form>
 
-          <div className="space-y-5">
+          <div className="space-y-4">
             {categories.map((cat) => {
               const items = profile.skills
                 .map((skill, index) => ({ skill, index }))
@@ -266,21 +266,21 @@ export function ResumeEditor({
 
               return (
                 <div key={cat}>
-                  <p className="font-mono text-[11px] uppercase tracking-widest text-muted mb-2.5">
+                  <p className="font-mono text-[11px] uppercase tracking-widest text-muted mb-2">
                     {cat} ({items.length})
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {items.map(({ skill, index }) => (
                       <span
                         key={`${skill.name}-${index}`}
-                        className="inline-flex items-center gap-2 rounded-full border border-line bg-bg px-3.5 py-1.5 font-mono text-xs text-fg"
+                        className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 font-mono text-xs text-fg"
                       >
                         <span>{skill.name}</span>
                         <button
                           type="button"
                           aria-label={`Remove ${skill.name}`}
                           onClick={() => removeSkill(index)}
-                          className="text-muted hover:text-red-400"
+                          className="text-muted hover:text-red-500"
                         >
                           ×
                         </button>

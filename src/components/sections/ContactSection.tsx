@@ -120,7 +120,7 @@ export function ContactSection() {
   return (
     <section
       id="contact"
-      className="relative border-t border-white/[0.07] pt-16 pb-20 sm:pt-24 sm:pb-14 lg:pt-32 lg:pb-16 px-4 sm:px-6 lg:px-10 overflow-hidden"
+      className="relative border-t border-line pt-10 pb-14 sm:pt-14 sm:pb-10 lg:pt-16 lg:pb-12 px-4 sm:px-6 lg:px-10 overflow-hidden"
     >
       <div
         aria-hidden="true"
@@ -131,18 +131,18 @@ export function ContactSection() {
         {/* Header */}
         <motion.div
           {...reveal}
-          className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10 sm:mb-14 lg:mb-16 border-b border-white/[0.07] pb-7 sm:pb-9"
+          className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6 sm:mb-8 border-b border-line pb-4 sm:pb-6"
         >
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-fg/45 mb-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-muted mb-2.5">
               Contact · {profile.address}
             </p>
-            <h2 className="font-display text-4xl sm:text-6xl uppercase leading-[0.94] sm:leading-[0.92] tracking-tight text-metallic max-w-2xl">
+            <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase leading-[0.94] sm:leading-[0.92] tracking-tight text-metallic max-w-2xl">
               {contactHeading}
             </h2>
           </div>
 
-          <p className="text-xs sm:text-sm font-light tracking-[-0.01em] text-fg/50">
+          <p className="text-xs sm:text-sm font-light tracking-[-0.01em] text-muted">
             {profile.name}
           </p>
         </motion.div>
@@ -150,7 +150,7 @@ export function ContactSection() {
         {/* Contact Cards Grid */}
         <motion.div
           {...reveal}
-          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="grid gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {items.map((item) => {
             const isHovered = hoveredCard === item.key;
@@ -167,30 +167,30 @@ export function ContactSection() {
                   setHoveredCard(null);
                   setCursor("default");
                 }}
-                className="studio-card group flex flex-col justify-between gap-6 rounded-2xl p-5 sm:p-6 backdrop-blur-sm transition-all duration-200 hover:border-white/20"
+                className="studio-card group flex flex-col justify-between gap-4 rounded-2xl p-4 sm:p-5 backdrop-blur-sm transition-all duration-200 hover:border-line-strong"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-3 mb-6">
+                  <div className="flex items-center justify-between gap-3 mb-4">
                     <span
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors duration-200 ${
+                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors duration-200 ${
                         isHovered
-                          ? "border-white/25 bg-white/[0.08] text-white"
-                          : "border-white/[0.08] bg-white/[0.03] text-fg/75"
+                          ? "border-line-strong bg-surface-2 text-fg"
+                          : "border-line bg-surface-2/60 text-fg/80"
                       }`}
                     >
                       {item.icon}
                     </span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-fg/45">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
                       {item.label}
                     </span>
                   </div>
 
-                  <p className="text-base sm:text-[17px] font-normal tracking-[-0.015em] text-fg/95 break-all">
+                  <p className="text-[15px] sm:text-base font-normal tracking-[-0.015em] text-fg break-all">
                     {item.value}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.06]">
+                <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-line">
                   {item.href && item.actionLabel && (
                     <a
                       href={item.href}
@@ -200,10 +200,10 @@ export function ContactSection() {
                           ? "noopener noreferrer"
                           : undefined
                       }
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 sm:px-3.5 sm:py-1.5 text-xs font-medium tracking-[0.01em] transition-colors duration-200 active:scale-95 ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium tracking-[0.01em] transition-colors duration-200 active:scale-95 ${
                         isHovered
                           ? "border-fg bg-fg text-bg"
-                          : "border-white/15 bg-white/[0.04] text-fg hover:border-fg hover:bg-fg hover:text-bg"
+                          : "border-line-strong bg-surface-2 text-fg hover:border-fg hover:bg-fg hover:text-bg"
                       }`}
                     >
                       <span>{item.actionLabel}</span>
@@ -214,10 +214,10 @@ export function ContactSection() {
                   <button
                     type="button"
                     onClick={() => copyValue(item.key, item.value)}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 sm:px-3.5 sm:py-1.5 text-xs font-medium tracking-[0.01em] transition-colors active:scale-95 ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium tracking-[0.01em] transition-colors active:scale-95 ${
                       isCopied
-                        ? "border-white/30 bg-white/[0.08] text-white"
-                        : "border-white/10 bg-transparent text-fg/55 hover:border-white/25 hover:text-fg"
+                        ? "border-line-strong bg-surface-2 text-fg"
+                        : "border-line bg-transparent text-muted hover:border-line-strong hover:text-fg"
                     }`}
                   >
                     {isCopied ? "Copied ✓" : "Copy"}
@@ -232,7 +232,7 @@ export function ContactSection() {
         {(profile.contact.githubUrl || profile.contact.linkedinUrl) && (
           <motion.div
             {...reveal}
-            className="mt-6 flex flex-wrap items-center gap-3"
+            className="mt-4 flex flex-wrap items-center gap-2.5"
           >
             {profile.contact.githubUrl && (
               <a
@@ -241,7 +241,7 @@ export function ContactSection() {
                 rel="noopener noreferrer"
                 onMouseEnter={() => setCursor("link")}
                 onMouseLeave={() => setCursor("default")}
-                className="inline-flex items-center gap-2 rounded-full border border-line bg-[#111113]/90 px-4 py-2 font-mono text-xs uppercase tracking-wider text-fg/90 transition-colors hover:border-fg hover:text-white"
+                className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-fg transition-colors hover:border-fg"
               >
                 <span>GitHub</span>
                 <span aria-hidden="true">↗</span>
@@ -254,7 +254,7 @@ export function ContactSection() {
                 rel="noopener noreferrer"
                 onMouseEnter={() => setCursor("link")}
                 onMouseLeave={() => setCursor("default")}
-                className="inline-flex items-center gap-2 rounded-full border border-line bg-[#111113]/90 px-4 py-2 font-mono text-xs uppercase tracking-wider text-fg/90 transition-colors hover:border-fg hover:text-white"
+                className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-1.5 font-mono text-xs uppercase tracking-wider text-fg transition-colors hover:border-fg"
               >
                 <span>LinkedIn</span>
                 <span aria-hidden="true">↗</span>
@@ -264,7 +264,7 @@ export function ContactSection() {
         )}
 
         {/* Minimal Footer */}
-        <footer className="mt-12 sm:mt-16 pt-6 border-t border-line/70 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left font-mono text-[11px] uppercase tracking-widest text-muted">
+        <footer className="mt-8 sm:mt-10 pt-5 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4 text-center sm:text-left font-mono text-[11px] uppercase tracking-widest text-muted">
           <p>
             © {site?.copyrightYear ?? 2026} {profile.brand} · {profile.name}
           </p>

@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 export function CustomCursor() {
   const pathname = usePathname();
   const isAdminRoute = pathname?.startsWith("/admin") ?? false;
   const isFinePointer = useMediaQuery("(pointer: fine)");
+  const { theme } = useTheme();
+  const isLight = theme === "light";
   const cursor = useCarouselStore((s) => s.cursor);
   const accent = useCarouselStore((s) => s.activeAccent);
   const [visible, setVisible] = useState(false);
@@ -69,7 +72,11 @@ export function CustomCursor() {
       {/* Layer 1: Zero-lag precision pointer dot */}
       <motion.div
         aria-hidden="true"
-        className="fixed top-0 left-0 pointer-events-none z-[72] rounded-full bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
+        className={`fixed top-0 left-0 pointer-events-none z-[72] rounded-full ${
+          isLight
+            ? "bg-fg shadow-[0_0_0_1px_rgba(255,255,255,0.75)]"
+            : "bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
+        }`}
         style={{
           x: mouseX,
           y: mouseY,
@@ -79,7 +86,12 @@ export function CustomCursor() {
         animate={{
           width: pressed ? 5 : 6,
           height: pressed ? 5 : 6,
-          backgroundColor: cursor === "view" || cursor === "link" ? accent : "#ffffff",
+          backgroundColor:
+            cursor === "view" || cursor === "link"
+              ? accent
+              : isLight
+                ? "#111115"
+                : "#f5f5f7",
         }}
         transition={{ duration: 0.12 }}
       />
@@ -108,12 +120,16 @@ export function CustomCursor() {
               cursor === "link" || cursor === "view"
                 ? accent
                 : cursor === "scroll"
-                  ? "rgba(255, 255, 255, 0.45)"
-                  : "rgba(255, 255, 255, 0.3)",
+                  ? isLight
+                    ? "rgba(17, 17, 21, 0.55)"
+                    : "rgba(255, 255, 255, 0.45)"
+                  : isLight
+                    ? "rgba(17, 17, 21, 0.35)"
+                    : "rgba(255, 255, 255, 0.3)",
             backgroundColor:
               cursor === "link" || cursor === "view"
                 ? `${accent}1f`
-                : "rgba(255, 255, 255, 0)",
+                : "rgba(0, 0, 0, 0)",
           }}
           transition={{ type: "spring", stiffness: 520, damping: 32 }}
         />
@@ -141,7 +157,7 @@ export function CustomCursor() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.85, y: 4 }}
               transition={{ duration: 0.14 }}
-              className="absolute left-5 top-5 flex items-center gap-1 rounded-full border border-line bg-[#111113]/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-fg/90 shadow-lg backdrop-blur-md whitespace-nowrap"
+              className="absolute left-5 top-5 flex items-center gap-1 rounded-full border border-line bg-surface/95 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-fg/90 shadow-lg backdrop-blur-md whitespace-nowrap"
             >
               <span>↕</span>
               <span>Scroll</span>

@@ -126,9 +126,9 @@ export function ProjectsEditor({
   if (!current) return null;
 
   return (
-    <div className="grid gap-6 md:grid-cols-[270px_1fr] items-start">
+    <div className="grid gap-4 sm:gap-5 md:grid-cols-[260px_1fr] items-start">
       {/* Left Column: Project Selector & Reorder */}
-      <div className="rounded-2xl border border-line bg-[#111113] p-4 space-y-3">
+      <div className="rounded-2xl border border-line bg-surface p-3.5 sm:p-4 space-y-3">
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-line/70">
           <span className="font-mono text-[11px] uppercase tracking-widest text-muted">
             Carousel Order ({projects.length})
@@ -136,7 +136,7 @@ export function ProjectsEditor({
           <button
             type="button"
             onClick={addProject}
-            className="rounded-full border border-line bg-bg px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-fg transition-colors hover:border-fg hover:text-white"
+            className="rounded-full border border-line bg-input px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-fg transition-colors hover:border-fg"
           >
             + Add
           </button>
@@ -151,8 +151,8 @@ export function ProjectsEditor({
                 key={`${p.slug}-${idx}`}
                 className={`flex items-center gap-2 rounded-xl border p-2.5 min-w-[200px] md:min-w-0 shrink-0 md:shrink transition-colors ${
                   isSelected
-                    ? "border-fg/40 bg-bg"
-                    : "border-line/70 bg-bg/40 hover:border-line"
+                    ? "border-fg/40 bg-surface-2"
+                    : "border-line/70 bg-input/70 hover:border-line-strong"
                 }`}
               >
                 <button
@@ -205,9 +205,9 @@ export function ProjectsEditor({
       </div>
 
       {/* Right Column: Active Project Editor */}
-      <div className="rounded-2xl border border-line bg-[#111113] p-4 sm:p-6 lg:p-8 space-y-6 min-w-0">
+      <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:p-6 space-y-5 min-w-0">
         {/* Mini Laptop Bezel Live Preview */}
-        <div className="rounded-2xl border border-line bg-bg p-4 sm:p-5 relative overflow-hidden">
+        <div className="rounded-2xl border border-line bg-input p-4 relative overflow-hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-20"
@@ -260,7 +260,7 @@ export function ProjectsEditor({
               type="text"
               value={current.title}
               onChange={(e) => updateCurrent({ title: e.target.value })}
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
 
@@ -272,7 +272,7 @@ export function ProjectsEditor({
               type="text"
               value={current.slug}
               onChange={(e) => updateCurrent({ slug: e.target.value })}
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
 
@@ -284,7 +284,7 @@ export function ProjectsEditor({
               type="text"
               value={current.role}
               onChange={(e) => updateCurrent({ role: e.target.value })}
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
 
@@ -299,7 +299,7 @@ export function ProjectsEditor({
                 onChange={(e) =>
                   updateCurrent({ year: Number(e.target.value) || 2026 })
                 }
-                className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-fg focus:border-fg/60 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
 
@@ -318,13 +318,13 @@ export function ProjectsEditor({
                   onChange={(e) =>
                     updateCurrent({ accent: e.target.value.toUpperCase() })
                   }
-                  className="h-10 w-10 shrink-0 rounded-lg border border-line bg-bg p-1 cursor-pointer"
+                  className="h-10 w-10 shrink-0 rounded-lg border border-line bg-input p-1 cursor-pointer"
                 />
                 <input
                   type="text"
                   value={current.accent}
                   onChange={(e) => updateCurrent({ accent: e.target.value })}
-                  className="w-full rounded-xl border border-line bg-bg px-2.5 py-2.5 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
+                  className="w-full rounded-xl border border-line bg-input px-2.5 py-2.5 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
                 />
               </div>
             </div>
@@ -332,7 +332,7 @@ export function ProjectsEditor({
         </div>
 
         {/* Visibility Toggle */}
-        <label className="flex items-center justify-between gap-4 rounded-xl border border-line bg-bg/60 px-4 py-3 cursor-pointer">
+        <label className="flex items-center justify-between gap-4 rounded-xl border border-line bg-input px-4 py-3 cursor-pointer">
           <div>
             <p className="text-sm font-medium text-fg">
               Published on Public Carousel
@@ -359,7 +359,7 @@ export function ProjectsEditor({
               type="text"
               value={current.tagline}
               onChange={(e) => updateCurrent({ tagline: e.target.value })}
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
 
@@ -371,7 +371,7 @@ export function ProjectsEditor({
               rows={4}
               value={current.description}
               onChange={(e) => updateCurrent({ description: e.target.value })}
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg leading-relaxed focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg leading-relaxed focus:border-fg/60 focus:outline-none"
             />
           </div>
         </div>
@@ -385,7 +385,7 @@ export function ProjectsEditor({
             {current.stack.map((tech, i) => (
               <span
                 key={`${tech}-${i}`}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg px-3 py-1 font-mono text-xs text-fg"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1 font-mono text-xs text-fg"
               >
                 <span>{tech}</span>
                 <button
@@ -415,12 +415,12 @@ export function ProjectsEditor({
                 }
               }}
               placeholder="Add tech (e.g. Supabase, React, Python)"
-              className="flex-1 min-w-0 rounded-xl border border-line bg-bg px-3.5 py-2.5 sm:py-2 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
+              className="flex-1 min-w-0 rounded-xl border border-line bg-input px-3.5 py-2.5 sm:py-2 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
             />
             <button
               type="button"
               onClick={handleAddTech}
-              className="rounded-xl border border-line bg-bg px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg shrink-0"
+              className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg shrink-0"
             >
               Add
             </button>
@@ -438,7 +438,7 @@ export function ProjectsEditor({
               value={current.liveUrl ?? ""}
               onChange={(e) => updateCurrent({ liveUrl: e.target.value })}
               placeholder="https://example.com"
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
           </div>
 
@@ -451,7 +451,7 @@ export function ProjectsEditor({
               value={current.repoUrl ?? ""}
               onChange={(e) => updateCurrent({ repoUrl: e.target.value })}
               placeholder="https://github.com/username/repo"
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
           </div>
         </div>
@@ -468,7 +468,7 @@ export function ProjectsEditor({
               type="button"
               disabled={uploadingCover}
               onClick={() => coverInputRef.current?.click()}
-              className="rounded-full border border-line bg-bg px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+              className="rounded-full border border-line bg-surface-2 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
             >
               {uploadingCover ? "Uploading..." : "Upload Cover"}
             </button>
@@ -485,7 +485,7 @@ export function ProjectsEditor({
             value={current.cover}
             onChange={(e) => updateCurrent({ cover: e.target.value })}
             placeholder="/projects/my-app/cover.webp or /api/uploads/..."
-            className="w-full rounded-xl border border-line bg-bg px-3.5 py-2 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-input px-3.5 py-2 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
           />
         </div>
 
@@ -499,7 +499,7 @@ export function ProjectsEditor({
               type="button"
               disabled={uploadingGallery}
               onClick={() => galleryInputRef.current?.click()}
-              className="rounded-full border border-line bg-bg px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+              className="rounded-full border border-line bg-surface-2 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
             >
               {uploadingGallery ? "Uploading..." : "+ Upload Images"}
             </button>
@@ -517,7 +517,7 @@ export function ProjectsEditor({
             {current.gallery.map((src, idx) => (
               <div
                 key={`${src}-${idx}`}
-                className="group relative overflow-hidden rounded-xl border border-line bg-bg"
+                className="group relative overflow-hidden rounded-xl border border-line bg-input"
               >
                 <div className="relative aspect-[16/10] w-full">
                   <Image
@@ -555,7 +555,7 @@ export function ProjectsEditor({
               value={newGalleryUrl}
               onChange={(e) => setNewGalleryUrl(e.target.value)}
               placeholder="Or paste image path/URL to add to gallery"
-              className="flex-1 min-w-0 rounded-xl border border-line bg-bg px-3.5 py-2.5 sm:py-2 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+              className="flex-1 min-w-0 rounded-xl border border-line bg-input px-3.5 py-2.5 sm:py-2 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
             <button
               type="button"
@@ -565,7 +565,7 @@ export function ProjectsEditor({
                 updateCurrent({ gallery: [...current.gallery, url] });
                 setNewGalleryUrl("");
               }}
-              className="rounded-xl border border-line bg-bg px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg shrink-0"
+              className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg shrink-0"
             >
               Add URL
             </button>
@@ -602,7 +602,7 @@ export function ProjectsEditor({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="rounded-full border border-red-500/40 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-red-400 hover:bg-red-500/10"
+                className="rounded-full border border-red-500/40 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-red-500 hover:bg-red-500/10"
               >
                 Delete Project
               </button>

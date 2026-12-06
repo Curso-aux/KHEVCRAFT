@@ -2,9 +2,10 @@
 
 import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Environment, Lightformer } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import type { Project } from "@/lib/types";
 import { LaptopCarousel } from "./LaptopCarousel";
 import { CameraRig } from "./CameraRig";
@@ -15,52 +16,67 @@ type SceneProps = {
 
 export default function Scene({ projects }: SceneProps) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const { theme } = useTheme();
+  const isLight = theme === "light";
+
+  const bgColor = isLight ? "#f5f5f7" : "#0b0b0c";
 
   return (
     <Canvas
       dpr={[1, isDesktop ? 2 : 1.5]}
       camera={{ position: [0, 0.4, 6.5], fov: 35 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}
-      className={isDesktop ? "h-full w-full touch-none" : "h-full w-full touch-pan-y"}
+      className={
+        isDesktop ? "h-full w-full touch-none" : "h-full w-full touch-pan-y"
+      }
     >
-      <color attach="background" args={["#0b0b0c"]} />
-      <fog attach="fog" args={["#0b0b0c", 8.5, 16.5]} />
+      <color attach="background" args={[bgColor]} />
+      <fog attach="fog" args={[bgColor, isLight ? 9.2 : 8.5, isLight ? 17.5 : 16.5]} />
 
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[3, 5, 4]} intensity={1.2} />
+      <ambientLight intensity={isLight ? 0.85 : 0.42} />
+      <directionalLight
+        position={[3.5, 5.5, 4.5]}
+        intensity={isLight ? 1.55 : 1.35}
+        color={isLight ? "#ffffff" : "#f8fafc"}
+      />
+      <directionalLight
+        position={[-4.5, 2.5, -2]}
+        intensity={isLight ? 0.65 : 0.5}
+        color={isLight ? "#e2e8f0" : "#cbd5e1"}
+      />
 
       <Environment resolution={256}>
         <Lightformer
           form="rect"
-          intensity={3}
-          position={[0, 5, 2]}
+          intensity={isLight ? 3.8 : 3.2}
+          position={[0, 5.5, 2.2]}
           rotation={[Math.PI / 2, 0, 0]}
-          scale={[8, 4, 1]}
+          scale={[9, 4.5, 1]}
           color="#ffffff"
         />
         <Lightformer
           form="rect"
-          intensity={2.5}
-          position={[-5, 2, 3]}
+          intensity={isLight ? 3.0 : 2.6}
+          position={[-5.2, 2.2, 3]}
           rotation={[0, Math.PI / 3, 0]}
-          scale={[5, 4, 1]}
-          color="#e4e4e7"
+          scale={[5.5, 4.2, 1]}
+          color={isLight ? "#ffffff" : "#e4e4e7"}
         />
         <Lightformer
           form="rect"
-          intensity={2.5}
-          position={[5, -1, 3]}
+          intensity={isLight ? 2.8 : 2.5}
+          position={[5.2, -0.5, 3]}
           rotation={[0, -Math.PI / 3, 0]}
-          scale={[5, 4, 1]}
-          color="#f4f4f5"
+          scale={[5.5, 4, 1]}
+          color={isLight ? "#f8fafc" : "#f4f4f5"}
         />
         <Lightformer
           form="rect"
-          intensity={2}
+          intensity={isLight ? 2.2 : 1.9}
           position={[0, -4, 4]}
           rotation={[-Math.PI / 2.5, 0, 0]}
-          scale={[8, 3, 1]}
-          color="#a1a1aa"
+          scale={[8.5, 3, 1]}
+          color={isLight ? "#e4e4e7" : "#a1a1aa"}
         />
       </Environment>
 
@@ -68,15 +84,27 @@ export default function Scene({ projects }: SceneProps) {
         <LaptopCarousel
           axis={isDesktop ? "vertical" : "horizontal"}
           projects={projects}
+          theme={theme}
         />
       </Suspense>
 
+      {isLight && (
+        <ContactShadows
+          position={[0, -1.65, 0]}
+          opacity={0.24}
+          scale={8.5}
+          blur={2.4}
+          far={3.6}
+          color="#18181b"
+        />
+      )}
+
       <CameraRig />
 
-      {isDesktop && (
+      {isDesktop && !isLight && (
         <EffectComposer>
-          <Bloom mipmapBlur luminanceThreshold={0.85} intensity={0.6} />
-          <Vignette darkness={0.6} offset={0.3} />
+          <Bloom mipmapBlur luminanceThreshold={0.9} intensity={0.45} />
+          <Vignette darkness={0.55} offset={0.3} />
         </EffectComposer>
       )}
     </Canvas>

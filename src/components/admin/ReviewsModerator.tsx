@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import type { ClientReview } from "@/lib/types";
+import { useTheme } from "@/components/providers/ThemeProvider";
 
 type FilterMode = "all" | "visible" | "hidden";
 
@@ -16,7 +17,7 @@ type ReviewsModeratorProps = {
 function StarRow({ rating }: { rating: number }) {
   return (
     <div
-      className="flex items-center gap-0.5 text-amber-400"
+      className="flex items-center gap-0.5 text-amber-500"
       aria-label={`${rating} out of 5 stars`}
     >
       {[1, 2, 3, 4, 5].map((star) => (
@@ -49,7 +50,7 @@ function AdminAvatar({
 
   if (isAnonymous) {
     return (
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-bg text-muted font-mono text-xs">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-2 text-muted font-mono text-xs">
         ?
       </div>
     );
@@ -73,7 +74,7 @@ function AdminAvatar({
   }
 
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-bg font-mono text-xs text-fg/80">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-2 font-mono text-xs text-fg/80">
       {(name[0] || "C").toUpperCase()}
     </div>
   );
@@ -99,6 +100,8 @@ export function ReviewsModerator({
   onDelete,
   onRefresh,
 }: ReviewsModeratorProps) {
+  const { theme } = useTheme();
+  const isLight = theme === "light";
   const [filter, setFilter] = useState<FilterMode>("all");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
@@ -155,9 +158,9 @@ export function ReviewsModerator({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* Summary & Controls Bar */}
-      <div className="rounded-2xl border border-line bg-[#111113] p-4 sm:p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted mb-1">
             Client Ratings &amp; Comment Moderation
@@ -169,19 +172,23 @@ export function ReviewsModerator({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-3 rounded-full border border-line bg-bg px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-muted tabular-nums">
+          <div className="inline-flex items-center gap-3 rounded-full border border-line bg-input px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-muted tabular-nums">
             <span>Avg: {avgRating}★</span>
             <span className="h-3 w-px bg-line" aria-hidden="true" />
-            <span className="text-emerald-300">{visibleCount} Visible</span>
+            <span className={isLight ? "text-emerald-700" : "text-emerald-300"}>
+              {visibleCount} Visible
+            </span>
             <span className="h-3 w-px bg-line" aria-hidden="true" />
-            <span className="text-amber-300">{hiddenCount} Hidden</span>
+            <span className={isLight ? "text-amber-700" : "text-amber-300"}>
+              {hiddenCount} Hidden
+            </span>
           </div>
 
           <button
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="rounded-full border border-line bg-bg px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+            className="rounded-full border border-line bg-surface-2 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
           >
             {refreshing ? "Refreshing..." : "Refresh"}
           </button>
@@ -189,7 +196,7 @@ export function ReviewsModerator({
       </div>
 
       {/* Filter Pills */}
-      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-[#111113] p-1">
+      <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1">
         {(
           [
             { id: "all", label: `All (${reviews.length})` },
@@ -217,8 +224,8 @@ export function ReviewsModerator({
 
       {/* Reviews List */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-[#111113] px-6 py-14 text-center">
-          <p className="text-sm font-medium text-fg/80">
+        <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center">
+          <p className="text-sm font-medium text-fg">
             No reviews in this view
           </p>
           <p className="mt-1 text-xs text-muted">
@@ -235,13 +242,13 @@ export function ReviewsModerator({
             return (
               <div
                 key={review.id}
-                className={`rounded-2xl border p-4 sm:p-6 transition-colors ${
+                className={`rounded-2xl border p-4 sm:p-5 transition-colors ${
                   review.isVisible
-                    ? "border-line bg-[#111113]"
-                    : "border-amber-500/25 bg-[#111113]/65 opacity-85"
+                    ? "border-line bg-surface"
+                    : "border-amber-500/35 bg-surface/70 opacity-90"
                 }`}
               >
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex items-start gap-3 min-w-0">
                     <AdminAvatar
                       name={review.authorName}
@@ -257,13 +264,17 @@ export function ReviewsModerator({
                         <span
                           className={`rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
                             review.isVisible
-                              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                              : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                              ? isLight
+                                ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-700"
+                                : "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                              : isLight
+                                ? "border-amber-500/40 bg-amber-500/12 text-amber-800"
+                                : "border-amber-500/35 bg-amber-500/10 text-amber-300"
                           }`}
                         >
                           {review.isVisible ? "Visible" : "Hidden"}
                         </span>
-                        <span className="rounded-full border border-line bg-bg px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                        <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
                           {review.isAnonymous
                             ? "Anonymous"
                             : review.authProvider === "google"
@@ -288,8 +299,12 @@ export function ReviewsModerator({
                       onClick={() => handleToggle(review)}
                       className={`rounded-full border px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors disabled:opacity-50 ${
                         review.isVisible
-                          ? "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
-                          : "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                          ? isLight
+                            ? "border-amber-500/45 text-amber-800 hover:bg-amber-500/10"
+                            : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                          : isLight
+                            ? "border-emerald-500/45 text-emerald-700 hover:bg-emerald-500/10"
+                            : "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
                       }`}
                     >
                       {isBusy
@@ -323,7 +338,9 @@ export function ReviewsModerator({
                         type="button"
                         disabled={isBusy}
                         onClick={() => setConfirmDeleteId(review.id)}
-                        className="rounded-full border border-red-500/40 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-red-400 hover:bg-red-500/10 disabled:opacity-50"
+                        className={`rounded-full border border-red-500/40 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider hover:bg-red-500/10 disabled:opacity-50 ${
+                          isLight ? "text-red-700" : "text-red-400"
+                        }`}
                       >
                         Delete
                       </button>
@@ -331,7 +348,7 @@ export function ReviewsModerator({
                   </div>
                 </div>
 
-                <p className="mt-4 rounded-xl border border-line/70 bg-bg/60 p-3.5 text-sm leading-relaxed text-fg/85 whitespace-pre-line break-words">
+                <p className="mt-3 rounded-xl border border-line bg-input p-3.5 text-sm leading-relaxed text-fg/90 whitespace-pre-line break-words">
                   {review.comment}
                 </p>
               </div>

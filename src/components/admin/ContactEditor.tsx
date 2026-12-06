@@ -13,7 +13,7 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-[#111113] p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:p-6 space-y-5">
       <div>
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted mb-1">
           Public Contact Cards
@@ -24,7 +24,7 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
         </p>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
             Email Address
@@ -34,7 +34,7 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
             value={contact.email}
             onChange={(e) => update({ email: e.target.value })}
             placeholder="you@gmail.com"
-            className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
           />
         </div>
 
@@ -47,7 +47,7 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
             value={contact.phone}
             onChange={(e) => update({ phone: e.target.value })}
             placeholder="09061543611"
-            className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-sm text-fg focus:border-fg/60 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-sm text-fg focus:border-fg/60 focus:outline-none"
           />
         </div>
 
@@ -60,7 +60,7 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
             value={contact.facebook}
             onChange={(e) => update({ facebook: e.target.value })}
             placeholder="Khevin Curso"
-            className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
           />
         </div>
 
@@ -73,7 +73,7 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
             value={contact.facebookUrl}
             onChange={(e) => update({ facebookUrl: e.target.value })}
             placeholder="https://facebook.com/yourprofile"
-            className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+            className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
           />
         </div>
       </div>
@@ -99,7 +99,7 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
               value={contact.githubUrl}
               onChange={(e) => update({ githubUrl: e.target.value })}
               placeholder="https://github.com/username"
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
           </div>
 
@@ -112,7 +112,7 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
               value={contact.linkedinUrl}
               onChange={(e) => update({ linkedinUrl: e.target.value })}
               placeholder="https://linkedin.com/in/username"
-              className="w-full rounded-xl border border-line bg-bg px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
           </div>
         </div>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import type {
   ClientReview,
@@ -84,7 +85,7 @@ function ReviewAvatar({
     return (
       <div
         aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-fg/50"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-surface-2 text-muted"
       >
         <svg
           viewBox="0 0 24 24"
@@ -102,7 +103,7 @@ function ReviewAvatar({
 
   if (avatarUrl && !imgFailed) {
     return (
-      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-white/15 bg-bg">
+      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-line-strong bg-bg">
         <Image
           src={avatarUrl}
           alt={name}
@@ -127,7 +128,7 @@ function ReviewAvatar({
   return (
     <div
       aria-hidden="true"
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] font-mono text-xs font-medium text-fg/85"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface-2 font-mono text-xs font-medium text-fg"
     >
       {initials || "C"}
     </div>
@@ -162,6 +163,8 @@ export function ReviewsSection({
   supabasePublishableKey,
 }: ReviewsSectionProps) {
   const setCursor = useCarouselStore((s) => s.setCursor);
+  const { theme } = useTheme();
+  const isLight = theme === "light";
   const prefersReducedMotion = useReducedMotion();
 
   const [reviews, setReviews] = useState<ClientReview[]>(initialData.reviews);
@@ -395,7 +398,7 @@ export function ReviewsSection({
   return (
     <section
       id="reviews"
-      className="relative border-t border-white/[0.07] py-16 sm:py-24 lg:py-32 px-4 sm:px-6 lg:px-10 overflow-hidden"
+      className="relative border-t border-line py-10 sm:py-14 lg:py-16 px-4 sm:px-6 lg:px-10 overflow-hidden"
     >
       <div
         aria-hidden="true"
@@ -406,13 +409,13 @@ export function ReviewsSection({
         {/* Section Header */}
         <motion.div
           {...reveal}
-          className="mb-10 sm:mb-14 lg:mb-16 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between border-b border-white/[0.07] pb-7 sm:pb-9"
+          className="mb-6 sm:mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-line pb-4 sm:pb-6"
         >
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-fg/45 mb-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-muted mb-2.5">
               Client Feedback
             </p>
-            <h2 className="font-display text-4xl sm:text-6xl lg:text-7xl uppercase leading-[0.92] sm:leading-[0.9] tracking-tight text-metallic">
+            <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase leading-[0.92] sm:leading-[0.9] tracking-tight text-metallic">
               Ratings &amp; Reviews
             </h2>
           </div>
@@ -425,7 +428,7 @@ export function ReviewsSection({
                 </span>
                 <div>
                   <div
-                    className="flex items-center gap-0.5 text-amber-400"
+                    className="flex items-center gap-0.5 text-amber-500"
                     aria-label={`${summary.average.toFixed(1)} out of 5 stars`}
                   >
                     {[1, 2, 3, 4, 5].map((star) => (
@@ -436,13 +439,13 @@ export function ReviewsSection({
                       />
                     ))}
                   </div>
-                  <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-fg/50 tabular-nums">
+                  <p className="mt-1 font-mono text-[11px] uppercase tracking-wider text-muted tabular-nums">
                     {summary.total} {summary.total === 1 ? "Review" : "Reviews"}
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-fg/45">
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
                 No reviews yet · Be the first
               </p>
             )}
@@ -450,21 +453,21 @@ export function ReviewsSection({
         </motion.div>
 
         {/* Main 2-Column Layout */}
-        <div className="grid gap-6 sm:gap-8 lg:grid-cols-[400px_1fr] items-start">
+        <div className="grid gap-4 sm:gap-6 lg:grid-cols-[380px_1fr] items-start">
           {/* Left Column: Breakdown + Composer */}
-          <motion.div {...reveal} className="space-y-5">
+          <motion.div {...reveal} className="space-y-4">
             {/* Rating Breakdown Card (shown when reviews exist) */}
             {summary.total > 0 && (
-              <div className="studio-card rounded-2xl p-5 sm:p-6">
-                <div className="flex items-center justify-between border-b border-white/[0.06] pb-3 mb-4">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-fg/45">
+              <div className="studio-card rounded-2xl p-4 sm:p-5">
+                <div className="flex items-center justify-between border-b border-line pb-2.5 mb-3">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">
                     Rating Distribution
                   </span>
-                  <span className="font-mono text-[11px] text-fg/35 tabular-nums">
+                  <span className="font-mono text-[11px] text-muted tabular-nums">
                     {summary.average.toFixed(1)} / 5.0
                   </span>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {([5, 4, 3, 2, 1] as const).map((star) => {
                     const count = summary.distribution[star] ?? 0;
                     const pct =
@@ -474,16 +477,16 @@ export function ReviewsSection({
                     return (
                       <div
                         key={star}
-                        className="flex items-center gap-3 font-mono text-[11px] text-fg/60 tabular-nums"
+                        className="flex items-center gap-3 font-mono text-[11px] text-muted tabular-nums"
                       >
                         <span className="w-7 shrink-0">{star}★</span>
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/[0.06]">
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-2">
                           <div
                             className="h-full rounded-full bg-fg/80 transition-all duration-500"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        <span className="w-6 text-right text-fg/45">
+                        <span className="w-6 text-right text-muted">
                           {count}
                         </span>
                       </div>
@@ -496,13 +499,13 @@ export function ReviewsSection({
             {/* Leave a Review Composer */}
             <form
               onSubmit={handleSubmit}
-              className="studio-card rounded-2xl p-5 sm:p-7 space-y-5"
+              className="studio-card rounded-2xl p-4 sm:p-5 space-y-4"
             >
-              <div className="flex items-center justify-between border-b border-white/[0.06] pb-3.5">
-                <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-fg/45">
+              <div className="flex items-center justify-between border-b border-line pb-2.5">
+                <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">
                   Leave a Rating
                 </span>
-                <span className="text-xs font-medium text-amber-400">
+                <span className="text-xs font-medium text-amber-500">
                   {RATING_LABELS[displayStar]}
                 </span>
               </div>
@@ -544,10 +547,10 @@ export function ReviewsSection({
                           setHoverRating(0);
                           setCursor("default");
                         }}
-                        className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 ${
+                        className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 ${
                           active
-                            ? "border-amber-400/35 bg-amber-400/10 text-amber-400"
-                            : "border-white/[0.08] bg-white/[0.02] text-fg/30 hover:border-white/20 hover:text-fg/60"
+                            ? "border-amber-500/40 bg-amber-500/12 text-amber-500"
+                            : "border-line bg-input text-muted/60 hover:border-line-strong hover:text-fg"
                         }`}
                       >
                         <StarIcon filled={active} className="h-5 w-5" />
@@ -558,12 +561,12 @@ export function ReviewsSection({
               </div>
 
               {/* Anonymous Toggle */}
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-black/30 px-3.5 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-input px-3.5 py-2.5">
                 <div>
-                  <p className="text-xs font-medium text-fg/90">
+                  <p className="text-xs font-medium text-fg">
                     Comment anonymously
                   </p>
-                  <p className="text-[11px] font-light text-fg/45">
+                  <p className="text-[11px] font-light text-muted">
                     Hide your name and profile photo
                   </p>
                 </div>
@@ -580,14 +583,14 @@ export function ReviewsSection({
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 ${
                     isAnonymous
                       ? "border-fg bg-fg"
-                      : "border-white/15 bg-white/[0.06]"
+                      : "border-line-strong bg-surface-2"
                   }`}
                 >
                   <span
                     className={`inline-block h-4 w-4 rounded-full transition-transform duration-200 ${
                       isAnonymous
                         ? "translate-x-5 bg-bg"
-                        : "translate-x-1 bg-fg/60"
+                        : "translate-x-1 bg-muted"
                     }`}
                   />
                 </button>
@@ -595,18 +598,18 @@ export function ReviewsSection({
 
               {/* Identity Section */}
               {isAnonymous ? (
-                <div className="flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] px-3.5 py-3">
+                <div className="flex items-center gap-3 rounded-xl border border-line bg-input px-3.5 py-2.5">
                   <ReviewAvatar name="Anonymous" avatarUrl="" isAnonymous />
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-fg/90">Anonymous</p>
-                    <p className="text-[11px] font-light text-fg/45">
+                    <p className="text-xs font-medium text-fg">Anonymous</p>
+                    <p className="text-[11px] font-light text-muted">
                       No account needed · Identity hidden
                     </p>
                   </div>
                 </div>
               ) : reviewer ? (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3.5 py-3">
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-input px-3.5 py-2.5">
                     <div className="flex items-center gap-3 min-w-0">
                       <ReviewAvatar
                         name={reviewer.name}
@@ -617,7 +620,7 @@ export function ReviewsSection({
                         <p className="truncate text-xs font-medium text-fg">
                           {reviewer.name}
                         </p>
-                        <p className="flex items-center gap-1.5 text-[11px] font-light text-fg/50">
+                        <p className="flex items-center gap-1.5 text-[11px] font-light text-muted">
                           <GoogleGlyph />
                           <span>Verified Google profile</span>
                         </p>
@@ -629,7 +632,7 @@ export function ReviewsSection({
                       disabled={signingOut}
                       onMouseEnter={() => setCursor("link")}
                       onMouseLeave={() => setCursor("default")}
-                      className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-fg/45 hover:text-fg transition-colors"
+                      className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-fg transition-colors"
                     >
                       {signingOut ? "..." : "Sign out"}
                     </button>
@@ -638,7 +641,7 @@ export function ReviewsSection({
                   <div>
                     <label
                       htmlFor="review-role-input"
-                      className="block font-mono text-[10px] uppercase tracking-[0.2em] text-fg/45 mb-1.5"
+                      className="block font-mono text-[10px] uppercase tracking-[0.2em] text-muted mb-1.5"
                     >
                       Role / Company (Optional)
                     </label>
@@ -649,13 +652,13 @@ export function ReviewsSection({
                       value={authorRole}
                       onChange={(e) => setAuthorRole(e.target.value)}
                       placeholder="e.g. Startup Founder, Web Client"
-                      className="w-full rounded-xl border border-white/[0.09] bg-black/40 px-3.5 py-2.5 text-base sm:text-sm text-fg placeholder:text-fg/30 focus:border-white/25 focus:outline-none"
+                      className="w-full rounded-xl border border-line bg-input px-3.5 py-2 text-base sm:text-sm text-fg placeholder:text-muted/60 focus:border-line-strong focus:outline-none"
                     />
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-black/30 p-4">
-                  <p className="text-xs font-light leading-relaxed text-fg/65">
+                <div className="space-y-2.5 rounded-xl border border-line bg-input p-3.5">
+                  <p className="text-xs font-light leading-relaxed text-muted">
                     Sign in with Google to automatically display your verified
                     name &amp; profile picture on your review.
                   </p>
@@ -665,7 +668,7 @@ export function ReviewsSection({
                     onClick={handleGoogleSignIn}
                     onMouseEnter={() => setCursor("link")}
                     onMouseLeave={() => setCursor("default")}
-                    className="flex w-full items-center justify-center gap-2.5 rounded-full border border-white/15 bg-white/[0.05] px-4 py-2.5 text-xs font-medium tracking-wide text-fg transition-colors hover:border-white/30 hover:bg-white/[0.1] disabled:opacity-50 active:scale-[0.99]"
+                    className="flex w-full items-center justify-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 py-2.5 text-xs font-medium tracking-wide text-fg transition-colors hover:border-fg hover:bg-surface-2 disabled:opacity-50 active:scale-[0.99]"
                   >
                     <GoogleGlyph />
                     <span>
@@ -680,29 +683,31 @@ export function ReviewsSection({
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="review-comment-input"
-                    className="font-mono text-[10px] uppercase tracking-[0.2em] text-fg/45"
+                    className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
                   >
                     Your Comment
                   </label>
-                  <span className="font-mono text-[10px] text-fg/35 tabular-nums">
+                  <span className="font-mono text-[10px] text-muted tabular-nums">
                     {comment.length} / 1000
                   </span>
                 </div>
                 <textarea
                   id="review-comment-input"
-                  rows={4}
+                  rows={3}
                   maxLength={1000}
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="Share your experience working together..."
-                  className="w-full rounded-xl border border-white/[0.09] bg-black/40 px-3.5 py-3 text-base sm:text-sm font-light leading-relaxed text-fg placeholder:text-fg/30 focus:border-white/25 focus:outline-none resize-y"
+                  className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-base sm:text-sm font-light leading-relaxed text-fg placeholder:text-muted/60 focus:border-line-strong focus:outline-none resize-y"
                 />
               </div>
 
               {error && (
                 <p
                   role="alert"
-                  className="rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-xs text-red-300 leading-relaxed"
+                  className={`rounded-xl border border-red-500/35 bg-red-500/10 px-3.5 py-2 text-xs leading-relaxed ${
+                    isLight ? "text-red-700" : "text-red-300"
+                  }`}
                 >
                   {error}
                 </p>
@@ -711,7 +716,9 @@ export function ReviewsSection({
               {success && (
                 <p
                   role="status"
-                  className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300 leading-relaxed"
+                  className={`rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2 text-xs leading-relaxed ${
+                    isLight ? "text-emerald-700" : "text-emerald-300"
+                  }`}
                 >
                   {success}
                 </p>
@@ -726,7 +733,7 @@ export function ReviewsSection({
                 }
                 onMouseEnter={() => setCursor("link")}
                 onMouseLeave={() => setCursor("default")}
-                className="w-full rounded-full bg-fg px-5 py-3 text-xs font-medium uppercase tracking-[0.14em] text-bg transition-opacity hover:opacity-90 disabled:opacity-40 active:scale-[0.99]"
+                className="w-full rounded-full bg-fg px-5 py-2.5 text-xs font-medium uppercase tracking-[0.14em] text-bg transition-opacity hover:opacity-90 disabled:opacity-40 active:scale-[0.99]"
               >
                 {submitting
                   ? "Publishing..."
@@ -738,18 +745,18 @@ export function ReviewsSection({
           </motion.div>
 
           {/* Right Column: Published Reviews List */}
-          <motion.div {...reveal} className="space-y-4">
+          <motion.div {...reveal} className="space-y-3.5">
             {reviews.length === 0 ? (
-              <div className="studio-card flex flex-col items-center justify-center rounded-2xl px-6 py-16 text-center">
-                <div className="mb-4 flex items-center gap-1 text-fg/25">
+              <div className="studio-card flex flex-col items-center justify-center rounded-2xl px-5 py-10 text-center">
+                <div className="mb-3 flex items-center gap-1 text-muted/40">
                   {[1, 2, 3, 4, 5].map((s) => (
                     <StarIcon key={s} filled={false} className="h-5 w-5" />
                   ))}
                 </div>
-                <p className="text-base font-medium text-fg/85">
+                <p className="text-base font-medium text-fg">
                   No client reviews yet
                 </p>
-                <p className="mt-1.5 max-w-sm text-sm font-light text-fg/50 leading-relaxed">
+                <p className="mt-1.5 max-w-sm text-sm font-light text-muted leading-relaxed">
                   Worked with me on a project? Sign in with Google or leave an
                   anonymous rating to be the first featured review.
                 </p>
@@ -758,9 +765,9 @@ export function ReviewsSection({
               reviews.map((review) => (
                 <article
                   key={review.id}
-                  className="studio-card rounded-2xl p-5 sm:p-6 transition-colors duration-200 hover:border-white/15"
+                  className="studio-card rounded-2xl p-4 sm:p-5 transition-colors duration-200 hover:border-line-strong"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3 min-w-0">
                       <ReviewAvatar
                         name={review.authorName}
@@ -774,18 +781,18 @@ export function ReviewsSection({
                           </h3>
                           {review.authProvider === "google" &&
                             !review.isAnonymous && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-fg/55">
+                              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
                                 <GoogleGlyph />
                                 <span>Verified</span>
                               </span>
                             )}
                           {review.isAnonymous && (
-                            <span className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-fg/45">
+                            <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
                               Anonymous
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-xs font-light text-fg/45">
+                        <p className="mt-0.5 text-xs font-light text-muted">
                           {review.authorRole ? (
                             <>
                               {review.authorRole}
@@ -800,7 +807,7 @@ export function ReviewsSection({
                     </div>
 
                     <div
-                      className="flex items-center gap-0.5 text-amber-400 shrink-0 pt-0.5"
+                      className="flex items-center gap-0.5 text-amber-500 shrink-0 pt-0.5"
                       aria-label={`Rated ${review.rating} out of 5 stars`}
                     >
                       {[1, 2, 3, 4, 5].map((star) => (
@@ -813,7 +820,7 @@ export function ReviewsSection({
                     </div>
                   </div>
 
-                  <p className="text-sm sm:text-[15px] font-light leading-[1.68] tracking-[-0.008em] text-fg/85 whitespace-pre-line break-words">
+                  <p className="text-sm sm:text-[15px] font-light leading-[1.65] tracking-[-0.008em] text-fg/90 whitespace-pre-line break-words">
                     {review.comment}
                   </p>
                 </article>

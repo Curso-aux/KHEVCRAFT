@@ -15,7 +15,7 @@ export function ProjectInfo() {
   const [btnHovered, setBtnHovered] = useState(false);
 
   if (!introDone || projects.length === 0) {
-    return <div className="min-h-[156px] sm:min-h-[176px]" aria-hidden="true" />;
+    return <div className="min-h-[136px] sm:min-h-[152px]" aria-hidden="true" />;
   }
 
   const safeIndex = activeIndex % projects.length;
@@ -26,14 +26,14 @@ export function ProjectInfo() {
   const stepDelay = prefersReducedMotion ? 0 : 0.08;
 
   return (
-    <div className="min-h-[156px] sm:min-h-[176px]">
+    <div className="min-h-[136px] sm:min-h-[152px]">
       <AnimatePresence mode="wait">
         <motion.div
           key={project.slug}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: prefersReducedMotion ? 0.01 : 0.18 } }}
-          className="flex flex-col gap-3 sm:gap-4"
+          className="flex flex-col gap-2.5 sm:gap-3"
         >
           <motion.p
             initial={{ opacity: 0, y: 12 }}
@@ -72,7 +72,7 @@ export function ProjectInfo() {
             {project.stack.map((tech) => (
               <span
                 key={tech}
-                className="border border-white/[0.09] bg-white/[0.025] rounded-full px-3 py-1 text-[11px] sm:text-xs font-normal tracking-[-0.005em] text-fg/70"
+                className="border border-line bg-surface-2/80 rounded-full px-3 py-1 text-[11px] sm:text-xs font-normal tracking-[-0.005em] text-fg/80"
               >
                 {tech}
               </span>
@@ -83,7 +83,7 @@ export function ProjectInfo() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: baseDur, delay: stepDelay * 3 }}
-            className="pt-1.5"
+            className="pt-1"
           >
             <button
               type="button"
@@ -96,10 +96,10 @@ export function ProjectInfo() {
                 setBtnHovered(false);
                 setCursor("default");
               }}
-              className={`inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full border px-6 py-3 sm:py-2.5 text-xs sm:text-[13px] font-medium tracking-[0.02em] transition-all duration-200 active:scale-[0.98] ${
+              className={`inline-flex w-full sm:w-auto items-center justify-center gap-2.5 rounded-full border px-6 py-2.5 text-xs sm:text-[13px] font-medium tracking-[0.02em] transition-all duration-200 active:scale-[0.98] ${
                 btnHovered
                   ? "border-fg bg-fg text-bg"
-                  : "border-white/20 bg-white/[0.04] text-fg"
+                  : "border-line-strong bg-surface text-fg"
               }`}
             >
               <span>View Case Study</span>

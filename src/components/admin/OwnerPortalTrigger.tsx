@@ -4,9 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
+import { useTheme } from "@/components/providers/ThemeProvider";
 
 export function OwnerPortalTrigger() {
   const router = useRouter();
+  const { theme } = useTheme();
+  const isLight = theme === "light";
   const prefersReducedMotion = useReducedMotion();
   const activeAccent = useCarouselStore((s) => s.activeAccent);
   const setCursor = useCarouselStore((s) => s.setCursor);
@@ -147,7 +150,7 @@ export function OwnerPortalTrigger() {
           borderColor: hovered ? activeAccent : undefined,
           boxShadow: hovered ? `0 0 18px ${activeAccent}33` : undefined,
         }}
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 sm:bottom-5 sm:left-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-[#111113]/90 text-fg/75 shadow-lg backdrop-blur-md transition-all duration-200 hover:text-white focus-visible:outline-2 focus-visible:outline-white active:scale-95"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 sm:bottom-5 sm:left-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-fg/80 shadow-lg backdrop-blur-md transition-all duration-200 hover:text-fg focus-visible:outline-2 focus-visible:outline-fg active:scale-95"
       >
         <span className="font-display text-lg leading-none tracking-tight select-none">
           K
@@ -156,7 +159,7 @@ export function OwnerPortalTrigger() {
           <span
             aria-hidden="true"
             style={{ backgroundColor: activeAccent }}
-            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#111113]"
+            className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface"
           />
         )}
       </button>
@@ -171,7 +174,9 @@ export function OwnerPortalTrigger() {
             exit={{ opacity: 0 }}
             transition={{ duration: dur }}
             onClick={() => setModalOpen(false)}
-            className="fixed inset-0 z-[65] flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+            className={`fixed inset-0 z-[65] flex items-center justify-center p-4 backdrop-blur-md ${
+              isLight ? "bg-black/45" : "bg-black/75"
+            }`}
           >
             <motion.div
               key={`owner-auth-card-${shakeCount}`}
@@ -192,9 +197,9 @@ export function OwnerPortalTrigger() {
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: shakeCount > 0 ? 0.35 : dur }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-[#111113] p-5 sm:p-8 shadow-2xl"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-5 sm:p-6 shadow-2xl"
             >
-              <div className="flex items-start justify-between gap-4 mb-5 sm:mb-6">
+              <div className="flex items-start justify-between gap-4 mb-4 sm:mb-5">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <span
@@ -219,13 +224,13 @@ export function OwnerPortalTrigger() {
                   onClick={() => setModalOpen(false)}
                   onMouseEnter={() => setCursor("link")}
                   onMouseLeave={() => setCursor("default")}
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-sm text-muted transition-colors hover:border-fg hover:text-white"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-sm text-muted transition-colors hover:border-fg hover:text-fg"
                 >
                   ✕
                 </button>
               </div>
 
-              <p className="text-sm text-muted leading-relaxed mb-5">
+              <p className="text-sm text-muted leading-relaxed mb-4">
                 Enter your owner password to manage projects, resume details,
                 skills, and contact information.
               </p>
@@ -248,7 +253,7 @@ export function OwnerPortalTrigger() {
                       autoComplete="current-password"
                       placeholder="Enter admin password"
                       disabled={submitting}
-                      className="w-full rounded-xl border border-line bg-bg px-4 py-3 pr-16 font-mono text-base sm:text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none disabled:opacity-60"
+                      className="w-full rounded-xl border border-line bg-input px-4 py-3 pr-16 font-mono text-base sm:text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none disabled:opacity-60"
                     />
                     <button
                       type="button"
@@ -265,7 +270,9 @@ export function OwnerPortalTrigger() {
                 {error && (
                   <p
                     role="alert"
-                    className="rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 font-mono text-xs text-red-300"
+                    className={`rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 font-mono text-xs ${
+                      isLight ? "text-red-700" : "text-red-300"
+                    }`}
                   >
                     {error}
                   </p>

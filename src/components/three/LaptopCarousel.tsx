@@ -5,6 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import type * as THREE from "three";
 import { easing } from "maath";
 import type { Project } from "@/lib/types";
+import type { Theme } from "@/components/providers/ThemeProvider";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { input } from "@/lib/carouselInput";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -13,6 +14,7 @@ import { Laptop } from "./Laptop";
 type LaptopCarouselProps = {
   axis: "vertical" | "horizontal";
   projects: Project[];
+  theme: Theme;
 };
 
 const VERTICAL_THETA = 0.62;
@@ -25,7 +27,7 @@ function wrappedDistance(index: number, offset: number, count: number): number {
   return (((index - offset) % count) + count * 1.5) % count - count / 2;
 }
 
-export function LaptopCarousel({ axis, projects }: LaptopCarouselProps) {
+export function LaptopCarousel({ axis, projects, theme }: LaptopCarouselProps) {
   const { gl } = useThree();
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -238,7 +240,12 @@ export function LaptopCarousel({ axis, projects }: LaptopCarouselProps) {
             slotRefs.current[index] = el;
           }}
         >
-          <Laptop project={project} index={index} distRef={distRef} />
+          <Laptop
+            project={project}
+            index={index}
+            distRef={distRef}
+            theme={theme}
+          />
         </group>
       ))}
     </group>

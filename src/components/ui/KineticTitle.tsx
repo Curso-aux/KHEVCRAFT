@@ -4,9 +4,11 @@ import { Fragment } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { useTheme } from "@/components/providers/ThemeProvider";
 
 export function KineticTitle() {
   const { projects, profile } = usePortfolio();
+  const { theme } = useTheme();
   const activeIndex = useCarouselStore((s) => s.activeIndex);
   const introDone = useCarouselStore((s) => s.introDone);
   const prefersReducedMotion = useReducedMotion();
@@ -15,12 +17,13 @@ export function KineticTitle() {
   const shownProject = introDone ? projects[safeIndex] : null;
   const text = shownProject ? shownProject.title : profile.brand;
   const accent = shownProject ? shownProject.accent : "#E8173A";
+  const settledInk = theme === "light" ? "#111115" : "#f5f5f7";
 
   const words = text.split(" ");
   let globalIndex = 0;
 
   return (
-    <div className="relative my-2.5 sm:my-3 lg:my-5 max-w-full overflow-hidden">
+    <div className="relative my-1.5 sm:my-2 lg:my-3 max-w-full overflow-hidden">
       <h1 className="font-display uppercase leading-[0.88] sm:leading-[0.85] tracking-tight text-[clamp(2.4rem,11vw,4.5rem)] sm:text-[clamp(3.25rem,8.5vw,9.5rem)] text-fg">
         <AnimatePresence mode="popLayout" initial={true}>
           <motion.span
@@ -59,7 +62,7 @@ export function KineticTitle() {
                               initial: { y: "110%", color: accent },
                               animate: {
                                 y: 0,
-                                color: [accent, accent, "#f5f5f5"],
+                                color: [accent, accent, settledInk],
                                 transition: {
                                   y: {
                                     duration: yDuration,
