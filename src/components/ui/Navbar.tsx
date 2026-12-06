@@ -17,8 +17,10 @@ const DEFAULT_NAV_LINKS = [
 export function Navbar() {
   const { profile, navigation } = usePortfolio();
   const setCursor = useCarouselStore((s) => s.setCursor);
+  const selectedSlug = useCarouselStore((s) => s.selectedSlug);
   const prefersReducedMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
+  const isLaptopZoomed = selectedSlug !== null;
 
   const navLinks =
     navigation && navigation.length > 0 ? navigation : DEFAULT_NAV_LINKS;
@@ -42,7 +44,13 @@ export function Navbar() {
   }, [menuOpen]);
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] bg-bg/92 backdrop-blur-xl border-b border-line transition-colors">
+    <header
+      className={`fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] bg-bg/92 backdrop-blur-xl border-b border-line transition-all duration-300 ease-out ${
+        isLaptopZoomed
+          ? "-translate-y-full opacity-0 pointer-events-none"
+          : "translate-y-0 opacity-100"
+      }`}
+    >
       <div className="h-14 sm:h-[60px] px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-3">
         {/* Brand */}
         <a

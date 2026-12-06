@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
@@ -31,7 +32,8 @@ export function HeroSplit() {
   const closeProject = useCarouselStore((s) => s.closeProject);
   const setIntroDone = useCarouselStore((s) => s.setIntroDone);
   const setCursor = useCarouselStore((s) => s.setCursor);
-  const isMobile = useMediaQuery("(max-width: 767px)");
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
+  const prefersReducedMotion = useReducedMotion();
   const isLaptopZoomed = selectedSlug !== null;
   const mobileSwipeRef = useRef<{ x: number; y: number } | null>(null);
 
@@ -94,16 +96,22 @@ export function HeroSplit() {
     return () => clearTimeout(timer);
   }, [setIntroDone]);
 
-  // Lock page scroll and reset custom cursor while zoomed directly into the 3D laptop
+  // Align hero cleanly, lock page scroll, and reset custom cursor while zoomed into the 3D laptop
   useEffect(() => {
     if (!isLaptopZoomed) return;
     setCursor("default");
+    if (window.scrollY > 2) {
+      window.scrollTo({
+        top: 0,
+        behavior: isDesktop ? "smooth" : "instant",
+      });
+    }
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [isLaptopZoomed, setCursor]);
+  }, [isLaptopZoomed, isDesktop, setCursor]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -144,7 +152,7 @@ export function HeroSplit() {
   return (
     <section
       id="work"
-      className="relative flex flex-col pt-14 sm:pt-15 lg:grid lg:grid-cols-[54%_46%] min-h-0 lg:h-[94svh] lg:min-h-[640px] lg:max-h-[860px] overflow-x-clip lg:overflow-hidden"
+      className="relative flex flex-col pt-14 sm:pt-15 lg:pt-0 lg:block min-h-0 lg:h-[100svh] lg:min-h-[680px] lg:max-h-[960px] overflow-x-clip lg:overflow-hidden"
     >
       <div
         aria-hidden="true"
@@ -161,111 +169,178 @@ export function HeroSplit() {
         }}
       />
 
-      {/* Left Column: Real 3D Executive Office Room + 3D Laptop Carousel (expands seamlessly on laptop zoom) */}
+      {/* 3D Studio Stage: NEVER resizes or remounts on desktop (full-bleed) or mobile (exact same height & top offset) -> ZERO flicker */}
       <div
+        key="hero-3d-studio-stage"
+        onMouseEnter={() => {
+          if (useCarouselStore.getState().selectedSlug === null) {
+            setCursor("scroll");
+          }
+        }}
+        onMouseLeave={() => setCursor("default")}
+        onPointerDown={(e) => {
+          if (!isLaptopZoomed || isDesktop) return;
+          mobileSwipeRef.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          if (!isLaptopZoomed || isDesktop || !mobileSwipeRef.current) return;
+          const start = mobileSwipeRef.current;
+          mobileSwipeRef.current = null;
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy)) {
+            stepMobileSlide(dx < 0 ? 1 : -1);
+          }
+        }}
+        onPointerCancel={() => {
+          mobileSwipeRef.current = null;
+        }}
         className={
           isLaptopZoomed
-            ? "fixed inset-0 z-50 flex flex-col bg-bg overflow-hidden"
-            : "contents"
+            ? isDesktop
+              ? "lg:absolute lg:inset-0 lg:z-50 lg:h-full lg:w-full overflow-hidden touch-none"
+              : "fixed top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(3.75rem+env(safe-area-inset-top))] inset-x-0 z-50 h-[clamp(260px,40svh,350px)] w-full bg-bg overflow-hidden touch-pan-y"
+            : "relative h-[clamp(260px,40svh,350px)] w-full lg:absolute lg:inset-0 lg:z-10 lg:h-full lg:w-full touch-pan-y lg:touch-none overflow-hidden"
         }
       >
-        <div
-          onMouseEnter={() => {
-            if (useCarouselStore.getState().selectedSlug === null) {
-              setCursor("scroll");
-            }
-          }}
-          onMouseLeave={() => setCursor("default")}
-          onPointerDown={(e) => {
-            if (!isLaptopZoomed || !isMobile) return;
-            mobileSwipeRef.current = { x: e.clientX, y: e.clientY };
-          }}
-          onPointerUp={(e) => {
-            if (!isLaptopZoomed || !isMobile || !mobileSwipeRef.current) return;
-            const start = mobileSwipeRef.current;
-            mobileSwipeRef.current = null;
-            const dx = e.clientX - start.x;
-            const dy = e.clientY - start.y;
-            if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy)) {
-              stepMobileSlide(dx < 0 ? 1 : -1);
-            }
-          }}
-          onPointerCancel={() => {
-            mobileSwipeRef.current = null;
-          }}
-          className={
-            isLaptopZoomed
-              ? isMobile
-                ? "relative h-[38dvh] min-h-[240px] max-h-[340px] w-full shrink-0 overflow-hidden touch-pan-y"
-                : "relative flex-1 h-full w-full overflow-hidden"
-              : "relative h-[43svh] min-h-[290px] max-h-[410px] sm:h-[46svh] sm:max-h-[450px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none overflow-hidden"
-          }
-        >
-          <div className="relative z-10 h-full w-full">
-            <Scene projects={projects} />
-          </div>
-
-          {/* Floating Exit Bar When Zoomed Inside the 3D Laptop */}
-          {isLaptopZoomed && (
-            <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-[60] flex items-center justify-between pointer-events-none">
-              <button
-                type="button"
-                onClick={closeProject}
-                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface/90 px-3.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10.5px] sm:text-[11px] uppercase tracking-wider text-fg shadow-xl backdrop-blur-md transition-colors hover:border-fg active:scale-95"
-              >
-                <span aria-hidden="true">←</span>
-                <span>{isMobile ? "Back" : "Back to Studio"}</span>
-              </button>
-
-              {isMobile && focusedGallery.length > 0 ? (
-                <div className="pointer-events-auto flex items-center gap-1.5">
-                  <span className="inline-flex items-center rounded-full border border-line bg-surface/85 px-2.5 py-1 font-mono text-[10px] text-fg tabular-nums backdrop-blur-md">
-                    {safeFocusedSlide + 1}/{focusedGallery.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setMobileZoomOpen(true)}
-                    aria-label="Zoom screenshot fullscreen"
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line-strong bg-surface/90 text-xs text-fg shadow-md backdrop-blur-md active:scale-95"
-                  >
-                    ⤢
-                  </button>
-                </div>
-              ) : (
-                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted backdrop-blur-md">
-                  <span>ESC to exit · ← → slides</span>
-                </span>
-              )}
-            </div>
-          )}
-
-          {/* Seamless studio edge blending into the Hero layout */}
-          {!isLaptopZoomed && (
-            <>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-20 xl:w-28 z-[15] bg-gradient-to-l from-bg via-bg/55 to-transparent"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-[15] bg-gradient-to-t from-bg/85 via-bg/30 to-transparent"
-              />
-              <CarouselHints />
-            </>
-          )}
-
-          <Loader />
+        <div className="relative z-10 h-full w-full">
+          <Scene projects={projects} />
         </div>
 
-        {/* Mobile Companion Project Sheet Below Zoomed 3D Laptop (Thumb-Friendly & Fully Readable) */}
-        {isLaptopZoomed && isMobile && focusedProject && (
-          <div
-            className={`relative z-20 flex flex-1 flex-col min-h-0 border-t border-line ${
+        {/* Desktop Seamless Right-Side Backdrop Scrim (fades smoothly away as camera glides to center) */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-[56%] z-[15] bg-gradient-to-l from-bg via-bg/95 via-58% to-transparent transition-opacity duration-500 ${
+            isLaptopZoomed ? "opacity-0" : "opacity-100"
+          }`}
+        />
+
+        {/* Subtle Bottom Edge Blend */}
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 bottom-0 h-12 z-[15] bg-gradient-to-t from-bg/85 via-bg/30 to-transparent transition-opacity duration-300 ${
+            isLaptopZoomed ? "opacity-0" : "opacity-100"
+          }`}
+        />
+
+        {/* Left-Column Carousel Controls (fade smoothly away on zoom) */}
+        <div
+          className={`pointer-events-none absolute inset-0 lg:w-[54%] z-20 transition-opacity duration-300 ${
+            isLaptopZoomed ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          {!isLaptopZoomed && <CarouselHints />}
+        </div>
+
+        <Loader />
+      </div>
+
+      {/* Layout flow placeholder on mobile/tablet while 3D stage is pinned in-place (placed AFTER stage so React never shifts the canvas index) */}
+      {isLaptopZoomed && !isDesktop && (
+        <div
+          aria-hidden="true"
+          className="lg:hidden h-[clamp(260px,40svh,350px)] w-full shrink-0"
+        />
+      )}
+
+      {/* Smooth Animated Exit Header Bar (Desktop Floating Pill / Mobile Top Bar over Navbar slot) */}
+      <AnimatePresence>
+        {isLaptopZoomed && isDesktop && (
+          <motion.div
+            key="desktop-zoom-topbar"
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{
+              duration: prefersReducedMotion ? 0.01 : 0.28,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="fixed top-4 left-5 right-5 z-[60] flex items-center justify-between pointer-events-none"
+          >
+            <button
+              type="button"
+              onClick={closeProject}
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/90 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg shadow-xl backdrop-blur-md transition-colors hover:border-fg active:scale-95"
+            >
+              <span aria-hidden="true">←</span>
+              <span>Back to Studio</span>
+            </button>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/85 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted backdrop-blur-md">
+              <span>ESC to exit · ← → slides</span>
+            </span>
+          </motion.div>
+        )}
+
+        {isLaptopZoomed && !isDesktop && focusedProject && (
+          <motion.div
+            key="mobile-zoom-topbar"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.01 : 0.22 }}
+            className="fixed top-0 inset-x-0 z-[60] h-[calc(3.5rem+env(safe-area-inset-top))] sm:h-[calc(3.75rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] px-3.5 flex items-center justify-between gap-2 border-b border-line bg-bg/95 backdrop-blur-xl"
+          >
+            <button
+              type="button"
+              onClick={closeProject}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3.5 py-1.5 font-mono text-[10.5px] uppercase tracking-wider text-fg active:scale-95"
+            >
+              <span aria-hidden="true">←</span>
+              <span>Back</span>
+            </button>
+
+            <span className="truncate font-display text-base uppercase tracking-wide text-fg">
+              {focusedProject.title}
+            </span>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span className="inline-flex items-center rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-[10px] text-fg tabular-nums">
+                {safeFocusedSlide + 1}/{focusedGallery.length}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileZoomOpen(true)}
+                aria-label="Zoom screenshot fullscreen"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line-strong bg-surface text-xs text-fg active:scale-95"
+              >
+                ⤢
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Mobile & Tablet Smooth Slide-Up Project Info Sheet Below Zoomed 3D Laptop */}
+      <AnimatePresence>
+        {isLaptopZoomed && !isDesktop && focusedProject && (
+          <motion.div
+            key="mobile-slideup-sheet"
+            initial={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { y: "100%", opacity: 0.5 }
+            }
+            animate={{ y: 0, opacity: 1 }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { y: "100%", opacity: 0 }
+            }
+            transition={{
+              duration: prefersReducedMotion ? 0.01 : 0.42,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className={`fixed inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top)+clamp(260px,40svh,350px))] sm:top-[calc(3.75rem+env(safe-area-inset-top)+clamp(260px,40svh,350px))] z-[55] flex flex-col rounded-t-[24px] border-t border-line-strong/80 shadow-[0_-18px_48px_rgba(0,0,0,0.45)] overflow-hidden ${
               isLight ? "bg-surface" : "bg-[#111116]"
             }`}
           >
+            {/* Subtle Sheet Grab Pill Handle */}
+            <div className="flex justify-center pt-2 pb-1 shrink-0" aria-hidden="true">
+              <span className="h-1 w-10 rounded-full bg-fg/20" />
+            </div>
+
             {/* Scrollable Mobile Project Info */}
-            <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-4 space-y-3.5">
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-1.5 pb-4 space-y-3.5">
               {/* Swipe Hint + Thumbnail Filmstrip */}
               {focusedGallery.length > 1 && (
                 <div className="space-y-2">
@@ -457,25 +532,29 @@ export function HeroSplit() {
                 </div>
               </div>
             )}
-          </div>
+          </motion.div>
         )}
+      </AnimatePresence>
 
-        {/* Mobile Fullscreen Swipeable Screenshot Lightbox */}
-        {isLaptopZoomed && isMobile && mobileZoomOpen && focusedProject && (
-          <div
+      {/* Mobile Fullscreen Swipeable Screenshot Lightbox */}
+      <AnimatePresence>
+        {isLaptopZoomed && !isDesktop && mobileZoomOpen && focusedProject && (
+          <motion.div
+            key="mobile-fullscreen-lightbox"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.01 : 0.2 }}
             onClick={() => setMobileZoomOpen(false)}
-            onTouchStart={(e) => {
-              const t = e.touches[0];
-              if (t) mobileSwipeRef.current = { x: t.clientX, y: t.clientY };
+            onPointerDown={(e) => {
+              mobileSwipeRef.current = { x: e.clientX, y: e.clientY };
             }}
-            onTouchEnd={(e) => {
+            onPointerUp={(e) => {
               if (!mobileSwipeRef.current) return;
-              const t = e.changedTouches[0];
               const start = mobileSwipeRef.current;
               mobileSwipeRef.current = null;
-              if (!t) return;
-              const dx = t.clientX - start.x;
-              const dy = t.clientY - start.y;
+              const dx = e.clientX - start.x;
+              const dy = e.clientY - start.y;
               if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy)) {
                 stepMobileSlide(dx < 0 ? 1 : -1);
               }
@@ -534,12 +613,18 @@ export function HeroSplit() {
                 </button>
               </div>
             )}
-          </div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
 
       {/* Right Column: Developer Profile Badge + Eyebrow + Kinetic Headline + Details */}
-      <div className="relative z-10 flex flex-col justify-center px-4 sm:px-6 pt-3 pb-8 sm:pt-4 sm:pb-10 lg:py-6 lg:pr-10 lg:pl-6">
+      <div
+        className={`relative z-20 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[46%] lg:pt-14 flex flex-col justify-center px-4 sm:px-6 pt-3 pb-8 sm:pt-4 sm:pb-10 lg:py-6 lg:pr-10 lg:pl-6 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isLaptopZoomed
+            ? "lg:opacity-0 lg:translate-x-8 lg:pointer-events-none"
+            : "lg:opacity-100 lg:translate-x-0"
+        }`}
+      >
         {/* Premium Studio Developer Identity Card */}
         <a
           href="#resume"

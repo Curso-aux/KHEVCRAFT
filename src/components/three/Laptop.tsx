@@ -280,7 +280,7 @@ export function Laptop({
   const switchFocusedProject = useCarouselStore((s) => s.switchFocusedProject);
   const closeProject = useCarouselStore((s) => s.closeProject);
   const setCursor = useCarouselStore((s) => s.setCursor);
-  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  const isDesktopViewport = useMediaQuery("(min-width: 1024px)");
   const isFocused = selectedSlug === project.slug;
 
   const isLight = theme === "light";
@@ -775,7 +775,7 @@ export function Laptop({
                 theme={theme}
                 activeSlide={activeSlide}
                 onSlideChange={setActiveSlide}
-                mobileStageOnly={isMobileViewport}
+                mobileStageOnly={!isDesktopViewport}
                 onOpenMobileZoom={() => setMobileZoomOpen(true)}
                 onClose={closeProject}
                 onSelectProject={(idx, slug) => {

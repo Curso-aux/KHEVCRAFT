@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import type { Project } from "@/lib/types";
 import type { Theme } from "@/components/providers/ThemeProvider";
 import { TechIcon } from "@/components/ui/TechIcon";
@@ -119,7 +120,10 @@ export function LaptopScreenOS({
   // (Project details, tech stack, links, & dock render cleanly at readable mobile scale below the 3D laptop)
   if (mobileStageOnly) {
     return (
-      <div
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
         onPointerDown={(e) => {
           e.stopPropagation();
           handleSwipeStart(e.clientX, e.clientY);
@@ -221,7 +225,7 @@ export function LaptopScreenOS({
             </div>
           )}
         </div>
-      </div>
+      </motion.div>
     );
   }
 
@@ -238,7 +242,10 @@ export function LaptopScreenOS({
   const host = formatHost(project.liveUrl);
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.32, delay: 0.22, ease: [0.22, 1, 0.36, 1] }}
       onPointerDown={(e) => e.stopPropagation()}
       onWheel={(e) => e.stopPropagation()}
       style={{
@@ -799,6 +806,6 @@ export function LaptopScreenOS({
           </div>
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
