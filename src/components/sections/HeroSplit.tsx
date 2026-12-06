@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
@@ -617,9 +617,9 @@ export function HeroSplit() {
         )}
       </AnimatePresence>
 
-      {/* Right Column: Developer Profile Badge + Eyebrow + Kinetic Headline + Details */}
+      {/* Right Column: Developer Profile Badge (Top-Anchored Rock-Steady) + Choreographed Project Stage */}
       <div
-        className={`relative z-20 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[46%] lg:pt-14 flex flex-col justify-center px-4 sm:px-6 pt-3 pb-8 sm:pt-4 sm:pb-10 lg:py-6 lg:pr-10 lg:pl-6 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`relative z-20 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[46%] flex flex-col justify-start px-4 sm:px-6 pt-3 pb-8 sm:pt-4 sm:pb-10 lg:pt-[clamp(5rem,12svh,8rem)] lg:pb-8 lg:pr-10 lg:pl-6 transition-all duration-400 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isLaptopZoomed
             ? "lg:opacity-0 lg:translate-x-8 lg:pointer-events-none"
             : "lg:opacity-100 lg:translate-x-0"
@@ -923,17 +923,24 @@ export function HeroSplit() {
         </a>
 
         <div className="flex items-center gap-2.5">
-          <span
+          <motion.span
+            key={safeIndex}
             aria-hidden="true"
-            className="h-[2px] w-5 rounded-full transition-colors duration-500"
+            initial={prefersReducedMotion ? false : { scaleX: 0.45, opacity: 0.5 }}
+            animate={{ scaleX: 1, opacity: 1 }}
+            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            className="h-[2px] w-5 origin-left rounded-full transition-colors duration-500"
             style={{ backgroundColor: activeAccent }}
           />
           <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-muted">
             {site?.heroEyebrow ?? "Selected Projects"}
           </span>
         </div>
-        <KineticTitle />
-        <ProjectInfo />
+
+        <LayoutGroup id="hero-project-stage">
+          <KineticTitle />
+          <ProjectInfo />
+        </LayoutGroup>
       </div>
     </section>
   );

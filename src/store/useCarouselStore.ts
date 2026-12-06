@@ -18,6 +18,7 @@ type CarouselState = {
   activeAccent: string;
   target: number;
   activeIndex: number;
+  direction: 1 | -1;
   selectedSlug: string | null;
   activeSlide: number;
   mobileZoomOpen: boolean;
@@ -44,6 +45,7 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
   activeAccent: defaultAccents[0] ?? "#E8173A",
   target: 0,
   activeIndex: 0,
+  direction: 1,
   selectedSlug: null,
   activeSlide: 0,
   mobileZoomOpen: false,
@@ -72,6 +74,7 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
     set({
       target: nextTarget,
       activeIndex,
+      direction: 1,
       activeAccent: accents[activeIndex] ?? "#E8173A",
     });
   },
@@ -84,6 +87,7 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
     set({
       target: nextTarget,
       activeIndex,
+      direction: -1,
       activeAccent: accents[activeIndex] ?? "#E8173A",
     });
   },
@@ -96,6 +100,7 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
     set({
       target: nextTarget,
       activeIndex,
+      direction: n > 0 ? 1 : -1,
       activeAccent: accents[activeIndex] ?? "#E8173A",
     });
   },
@@ -111,6 +116,7 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
     set({
       target: nextTarget,
       activeIndex: nextActive,
+      direction: delta >= 0 ? 1 : -1,
       activeAccent: accents[nextActive] ?? "#E8173A",
     });
   },
@@ -125,6 +131,7 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
     set({
       target: nextTarget,
       activeIndex: nextActive,
+      direction: delta >= 0 ? 1 : -1,
       activeAccent: accents[nextActive] ?? "#E8173A",
       selectedSlug: slug,
       activeSlide: 0,
