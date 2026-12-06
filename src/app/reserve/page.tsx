@@ -11,9 +11,9 @@ import { ReservationPortal } from "@/components/reservations/ReservationPortal";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Book a Consultation & Live Queue — KHEVCRAFT",
+  title: "Project Inquiry & Live Client Queue — KHEVCRAFT",
   description:
-    "Check available consultation dates, join the live client queue, and submit your private project brief.",
+    "Check available dates to talk, join the live client assisting queue, and submit your private website project inquiry.",
 };
 
 export default async function ReservePage({

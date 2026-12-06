@@ -228,7 +228,7 @@ export function ContactSection() {
           })}
         </motion.div>
 
-        {/* Client Reservation & Live Queue CTA Banner */}
+        {/* Client Inquiry & Live Queue CTA Banner */}
         <motion.div
           {...reveal}
           className="studio-card mt-4 sm:mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl p-4 sm:p-5"
@@ -236,14 +236,14 @@ export function ContactSection() {
           <div className="min-w-0">
             <p className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-muted mb-1">
               <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Schedule &amp; Client Queue
+              Project Inquiry &amp; Client Queue
             </p>
             <p className="text-sm sm:text-base font-medium text-fg">
-              Want to book a time to discuss your project?
+              Want me to build your website or system?
             </p>
             <p className="text-xs text-muted mt-0.5">
-              Check my free dates, view the live queue, and send your private
-              project brief.
+              Check my free dates to talk, view the live client queue, and send
+              your private project inquiry.
             </p>
           </div>
           <Link
@@ -252,7 +252,7 @@ export function ContactSection() {
             onMouseLeave={() => setCursor("default")}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-fg px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-bg transition-opacity hover:opacity-90 active:scale-95"
           >
-            <span>Book Schedule</span>
+            <span>Inquire Now</span>
             <span aria-hidden="true">↗</span>
           </Link>
         </motion.div>

@@ -477,7 +477,7 @@ export function ReservationPortal({
     setSuccess(null);
 
     if (!client) {
-      setError("Please sign in with Google first to reserve a slot.");
+      setError("Please sign in with Google first to submit a project inquiry.");
       return;
     }
     if (!selectedDate || !selectedTime) {
@@ -528,7 +528,7 @@ export function ReservationPortal({
       };
 
       if (!res.ok || !payload.ok) {
-        setError(payload.error || "Could not complete your reservation.");
+        setError(payload.error || "Could not submit your inquiry.");
         if (res.status === 409) {
           setSelectedTime("");
           await refreshLive();
@@ -550,10 +550,10 @@ export function ReservationPortal({
       setProjectDetails("");
       setContactHandle("");
       setSuccess(
-        `Slot reserved for ${formatFriendlyDate(selectedDate)}! You are now in the live client queue.`
+        `Project inquiry submitted for ${formatFriendlyDate(selectedDate)}! You are now in the live client queue.`
       );
     } catch {
-      setError("Network error while creating reservation. Please try again.");
+      setError("Network error while submitting your inquiry. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -589,7 +589,7 @@ export function ReservationPortal({
         setMyReservations(payload.myReservations);
       }
       setConfirmCancelId(null);
-      setSuccess("Your reservation has been cancelled and the slot is now open.");
+      setSuccess("Your inquiry has been cancelled and the schedule slot is now open.");
     } catch {
       setError("Network error while cancelling reservation.");
     } finally {
@@ -653,15 +653,15 @@ export function ReservationPortal({
           <div>
             <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.24em] text-muted mb-2">
               <span className="h-[2px] w-4 rounded-full bg-accent" />
-              Client Schedule &amp; Live Queue · PHT (UTC+8)
+              Project Inquiry &amp; Client Assisting Queue · PHT (UTC+8)
             </p>
             <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase leading-[0.92] tracking-tight text-metallic">
-              Book a Consultation
+              Inquire a Project
             </h1>
             <p className="mt-2 max-w-xl text-sm font-light text-muted leading-relaxed">
-              Check {ownerName}&apos;s free schedule, sign in with Google to
-              join the live client queue with your profile picture, and share
-              your private project brief securely.
+              Want {ownerName} to build your website or system? Check my free
+              dates to talk, sign in with Google to join the live client queue
+              with your profile picture, and share your private project details.
             </p>
           </div>
 
@@ -814,7 +814,7 @@ export function ReservationPortal({
           <section className="studio-card rounded-2xl p-4 sm:p-6 space-y-3.5">
             <div className="flex items-center justify-between border-b border-line pb-2.5">
               <h2 className="font-mono text-xs uppercase tracking-[0.22em] text-fg">
-                Your Reservations ({myReservations.length})
+                Your Inquiries ({myReservations.length})
               </h2>
               <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
                 Private to your account
@@ -1027,7 +1027,7 @@ export function ReservationPortal({
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-amber-500/80" />
-                  Fully booked
+                  Full
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-line-strong" />
@@ -1057,7 +1057,7 @@ export function ReservationPortal({
                 </p>
               ) : selectedDayInfo.slots.length === 0 ? (
                 <p className="rounded-xl border border-line bg-input px-3.5 py-3 text-xs text-muted">
-                  No open consultation slots scheduled for this day. Pick a date
+                  No open inquiry slots scheduled for this day. Pick a date
                   marked with a green dot.
                 </p>
               ) : (
@@ -1089,7 +1089,7 @@ export function ReservationPortal({
                           }`}
                         >
                           {slot.booked
-                            ? "Booked"
+                            ? "Taken"
                             : slot.passed
                               ? "Passed"
                               : "Available"}
@@ -1153,8 +1153,9 @@ export function ReservationPortal({
             ) : (
               <div className="space-y-3 rounded-xl border border-line bg-input p-4">
                 <p className="text-xs leading-relaxed text-muted">
-                  Sign in with your Google account to reserve a schedule slot
-                  and show your verified profile face in the live client queue.
+                  Sign in with your Google account to submit a project inquiry,
+                  pick a free time to talk, and show your verified profile face
+                  in the live client queue.
                 </p>
                 <button
                   type="button"
@@ -1421,10 +1422,10 @@ export function ReservationPortal({
               className="w-full rounded-full bg-fg px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-bg transition-opacity hover:opacity-90 disabled:opacity-40 active:scale-[0.99]"
             >
               {submitting
-                ? "Reserving Slot..."
+                ? "Submitting Inquiry..."
                 : activeMyCount >= 2
-                  ? "Max 2 Active Bookings Reached"
-                  : "Confirm Reservation →"}
+                  ? "Max 2 Active Inquiries Reached"
+                  : "Submit Project Inquiry →"}
             </button>
           </form>
         </div>

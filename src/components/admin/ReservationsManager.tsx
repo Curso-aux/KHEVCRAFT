@@ -394,7 +394,7 @@ export function ReservationsManager({
               rel="noopener noreferrer"
               className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg"
             >
-              Open Public Booking Page ↗
+              Open Public Inquiry Page ↗
             </a>
           </div>
 
@@ -402,11 +402,11 @@ export function ReservationsManager({
           {filtered.length === 0 ? (
             <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center">
               <p className="text-sm font-medium text-fg">
-                No reservations in this view
+                No client inquiries in this view
               </p>
               <p className="mt-1 text-xs text-muted">
-                Client bookings submitted on /reserve will appear here with
-                their private project briefs and contact details.
+                Project inquiries submitted on /reserve will appear here with
+                their private briefs and contact details.
               </p>
             </div>
           ) : (

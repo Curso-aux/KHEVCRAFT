@@ -345,7 +345,7 @@ export function AdminDashboard({
     { id: "resume", label: `Resume & Skills (${draft.profile.skills.length})` },
     { id: "contact", label: "Contact & Socials" },
     { id: "reviews", label: `Reviews (${reviews.length})` },
-    { id: "reservations", label: `Reservations (${activeQueueCount})` },
+    { id: "reservations", label: `Inquiries (${activeQueueCount})` },
   ];
 
   return (

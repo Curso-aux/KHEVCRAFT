@@ -78,7 +78,7 @@ export function Navbar() {
               onMouseLeave={() => setCursor("default")}
               className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-fg px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-bg transition-opacity hover:opacity-90 whitespace-nowrap"
             >
-              <span>Book</span>
+              <span>Inquire</span>
               <span aria-hidden="true">↗</span>
             </Link>
           </nav>
@@ -191,7 +191,7 @@ export function Navbar() {
                   onClick={() => setMenuOpen(false)}
                   className="mt-1 flex items-center justify-between rounded-xl bg-fg px-3.5 py-3 text-sm font-semibold uppercase tracking-[0.16em] text-bg transition-opacity hover:opacity-90"
                 >
-                  <span>Book Consultation &amp; Queue</span>
+                  <span>Inquire &amp; Client Queue</span>
                   <span aria-hidden="true">↗</span>
                 </Link>
               </div>
