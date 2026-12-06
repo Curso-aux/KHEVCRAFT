@@ -7,6 +7,7 @@ import { PortfolioProvider } from "@/components/providers/PortfolioProvider";
 import { OwnerPortalTrigger } from "@/components/admin/OwnerPortalTrigger";
 import { readPortfolioData } from "@/lib/portfolio-store";
 import { readPublicReviews } from "@/lib/reviews-store";
+import { getSupabaseEnv } from "@/lib/env";
 import { getVerifiedReviewer } from "@/lib/supabase-auth";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,8 @@ export default async function Home({
       }
     : null;
 
+  const { supabaseUrl, supabasePublishableKey } = getSupabaseEnv();
+
   return (
     <PortfolioProvider data={data}>
       <Navbar />
@@ -40,6 +43,8 @@ export default async function Home({
           initialData={reviewsData}
           initialReviewer={initialReviewer}
           initialAuthError={params.auth_error === "google"}
+          supabaseUrl={supabaseUrl}
+          supabasePublishableKey={supabasePublishableKey}
         />
         <ContactSection />
       </main>

@@ -4,10 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
-import {
-  createSupabaseBrowserClient,
-  isBrowserSupabaseConfigured,
-} from "@/lib/supabase-browser";
+import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import type {
   ClientReview,
   ReviewerProfile,
@@ -153,12 +150,16 @@ type ReviewsSectionProps = {
   initialData: ReviewsData;
   initialReviewer: ReviewerProfile | null;
   initialAuthError?: boolean;
+  supabaseUrl?: string;
+  supabasePublishableKey?: string;
 };
 
 export function ReviewsSection({
   initialData,
   initialReviewer,
   initialAuthError = false,
+  supabaseUrl,
+  supabasePublishableKey,
 }: ReviewsSectionProps) {
   const setCursor = useCarouselStore((s) => s.setCursor);
   const prefersReducedMotion = useReducedMotion();
@@ -186,11 +187,20 @@ export function ReviewsSection({
   );
   const [success, setSuccess] = useState<string | null>(null);
 
-  const oauthAvailable = isBrowserSupabaseConfigured();
+  const resolvedSupabaseUrl =
+    supabaseUrl?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
+  const resolvedPublishableKey =
+    supabasePublishableKey?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    "";
+  const oauthAvailable = Boolean(resolvedSupabaseUrl && resolvedPublishableKey);
 
   // Sync browser Supabase Auth state after Google OAuth redirect
   useEffect(() => {
-    const supabase = createSupabaseBrowserClient();
+    const supabase = createSupabaseBrowserClient(
+      resolvedSupabaseUrl,
+      resolvedPublishableKey
+    );
     if (!supabase) return;
 
     const extractProfile = (user: {
@@ -232,15 +242,15 @@ export function ReviewsSection({
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [resolvedSupabaseUrl, resolvedPublishableKey]);
 
   const handleGoogleSignIn = async () => {
-    const supabase = createSupabaseBrowserClient();
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-    const publishableKey =
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+    const supabase = createSupabaseBrowserClient(
+      resolvedSupabaseUrl,
+      resolvedPublishableKey
+    );
 
-    if (!supabase || !supabaseUrl || !publishableKey) {
+    if (!supabase || !resolvedSupabaseUrl || !resolvedPublishableKey) {
       setError(
         "Google sign-in is not configured yet. You can still comment anonymously."
       );
@@ -252,10 +262,13 @@ export function ReviewsSection({
     try {
       // Pre-check that Google provider is enabled in Supabase before redirecting
       // so visitors never land on a raw JSON 400 "Unsupported provider" screen.
-      const settingsRes = await fetch(`${supabaseUrl}/auth/v1/settings`, {
-        headers: { apikey: publishableKey },
-        cache: "no-store",
-      });
+      const settingsRes = await fetch(
+        `${resolvedSupabaseUrl}/auth/v1/settings`,
+        {
+          headers: { apikey: resolvedPublishableKey },
+          cache: "no-store",
+        }
+      );
       if (settingsRes.ok) {
         const settings = (await settingsRes.json()) as {
           external?: { google?: boolean };
@@ -293,7 +306,10 @@ export function ReviewsSection({
   };
 
   const handleGoogleSignOut = async () => {
-    const supabase = createSupabaseBrowserClient();
+    const supabase = createSupabaseBrowserClient(
+      resolvedSupabaseUrl,
+      resolvedPublishableKey
+    );
     if (!supabase || signingOut) return;
     setSigningOut(true);
     try {
