@@ -123,7 +123,7 @@ export function HeroSplit() {
 
       {/* Right Column: Developer Profile Badge + Eyebrow + Kinetic Headline + Details */}
       <div className="relative z-10 flex flex-col justify-center px-4 sm:px-6 pt-3 pb-8 sm:pt-4 sm:pb-10 lg:py-6 lg:pr-10 lg:pl-6">
-        {/* Studio Developer Profile Pill with Mouse-Tracking Accent Spotlight */}
+        {/* Premium Studio Developer Identity Card */}
         <a
           href="#resume"
           onMouseEnter={() => {
@@ -141,77 +141,168 @@ export function HeroSplit() {
             setCardHovered(false);
             setCursor("default");
           }}
-          style={
-            cardHovered
-              ? {
-                  borderColor: `${activeAccent}66`,
-                  boxShadow: `0 14px 32px -18px ${activeAccent}66`,
-                }
-              : undefined
-          }
-          className="studio-card group relative overflow-hidden mb-4 lg:mb-5 inline-flex w-full max-w-lg items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 lg:px-4 lg:py-3 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5"
+          style={{
+            background: isLight
+              ? `linear-gradient(135deg, ${activeAccent}${cardHovered ? "99" : "52"} 0%, rgba(20,20,24,0.12) 32%, rgba(20,20,24,0.07) 100%)`
+              : `linear-gradient(135deg, ${activeAccent}${cardHovered ? "99" : "58"} 0%, rgba(255,255,255,0.16) 28%, rgba(255,255,255,0.05) 68%, rgba(255,255,255,0.12) 100%)`,
+            boxShadow: cardHovered
+              ? isLight
+                ? `0 18px 40px -20px ${activeAccent}66, 0 4px 12px -4px rgba(20,20,24,0.10)`
+                : `0 18px 42px -18px ${activeAccent}66, 0 6px 20px -8px rgba(0,0,0,0.65)`
+              : isLight
+                ? "0 12px 30px -20px rgba(20,20,24,0.18), 0 1px 2px rgba(20,20,24,0.06)"
+                : "0 16px 36px -22px rgba(0,0,0,0.75)",
+          }}
+          className="group relative mb-4 lg:mb-5 block w-full max-w-lg rounded-[20px] p-[1px] transition-all duration-300 hover:-translate-y-0.5"
         >
-          {/* Cursor-following subtle spotlight wash */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          <div
             style={{
-              opacity: cardHovered ? 1 : 0,
-              background: `radial-gradient(220px circle at ${cardSpotlight.x}% ${cardSpotlight.y}%, ${activeAccent}1f, transparent 70%)`,
+              background: isLight
+                ? "linear-gradient(160deg, #ffffff 0%, #faf8f4 100%)"
+                : "linear-gradient(160deg, rgba(24,24,29,0.95) 0%, rgba(13,13,16,0.98) 100%)",
+              boxShadow: isLight
+                ? "inset 0 1px 0 rgba(255,255,255,1)"
+                : "inset 0 1px 0 rgba(255,255,255,0.09)",
             }}
-          />
+            className="relative overflow-hidden rounded-[19px] backdrop-blur-xl"
+          >
+            {/* Subtle corner ambient tint + cursor-following spotlight */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 transition-opacity duration-500"
+              style={{
+                background: `radial-gradient(240px circle at 0% 0%, ${activeAccent}${isLight ? "14" : "18"}, transparent 65%)`,
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+              style={{
+                opacity: cardHovered ? 1 : 0,
+                background: `radial-gradient(240px circle at ${cardSpotlight.x}% ${cardSpotlight.y}%, ${activeAccent}${isLight ? "1c" : "24"}, transparent 68%)`,
+              }}
+            />
 
-          <div className="relative z-10 flex items-center gap-3 min-w-0">
-            <div className="relative h-10 w-10 lg:h-11 lg:w-11 shrink-0">
-              <div className="relative h-full w-full overflow-hidden rounded-full ring-2 ring-line bg-bg transition-all duration-300 group-hover:ring-line-strong">
-                <Image
-                  src={profile.photo}
-                  alt={profile.name}
-                  fill
-                  unoptimized
-                  priority
-                  sizes="44px"
-                  className="object-cover object-[42%_28%] scale-[1.16] contrast-[1.04] saturate-[0.9] brightness-[0.97] transition-transform duration-500 ease-out group-hover:scale-[1.24]"
-                />
+            {/* Main Identity Row */}
+            <div className="relative z-10 flex items-center justify-between gap-3 px-3.5 py-3 lg:px-4">
+              <div className="flex items-center gap-3.5 min-w-0">
+                {/* Editorial Squircle Studio Portrait */}
+                <div className="relative h-12 w-12 lg:h-[52px] lg:w-[52px] shrink-0">
+                  <div
+                    style={{
+                      borderColor: cardHovered ? `${activeAccent}88` : undefined,
+                    }}
+                    className="relative h-full w-full overflow-hidden rounded-[14px] border border-line-strong/80 bg-bg shadow-sm transition-colors duration-300"
+                  >
+                    <Image
+                      src={profile.photo}
+                      alt={profile.name}
+                      fill
+                      unoptimized
+                      priority
+                      sizes="52px"
+                      className="object-cover object-[42%_26%] scale-[1.12] contrast-[1.05] saturate-[0.94] transition-transform duration-500 ease-out group-hover:scale-[1.2]"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-black/15"
+                    />
+                  </div>
+                  {/* Pulsing Live Availability Beacon */}
+                  <span
+                    title="Available for projects & collaborations"
+                    className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-surface shadow-xs"
+                  >
+                    <span className="absolute inline-flex h-2.5 w-2.5 animate-ping rounded-full bg-emerald-400 opacity-55" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                  </span>
+                </div>
+
+                {/* Structured Editorial Identity Copy */}
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <span
+                      className="font-mono text-[9.5px] font-medium uppercase tracking-[0.2em]"
+                      style={{ color: isLight ? "#059669" : "#34d399" }}
+                    >
+                      Available
+                    </span>
+                    <span className="text-fg/25 text-[10px]" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted truncate">
+                      {profile.currentYear}
+                    </span>
+                  </div>
+
+                  <p className="truncate text-[15px] lg:text-base font-semibold tracking-[-0.02em] text-fg leading-snug">
+                    {profile.name}
+                  </p>
+                  <p className="truncate text-xs font-normal tracking-[-0.005em] text-muted mt-0.5">
+                    {profile.program} · {profile.school}
+                  </p>
+                </div>
               </div>
+
+              {/* Elevated Tactile Resume Action Button */}
               <span
-                title="Open to collaborations & internships"
-                className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded-full bg-surface"
+                style={
+                  cardHovered
+                    ? {
+                        backgroundColor: activeAccent,
+                        borderColor: activeAccent,
+                        color: "#ffffff",
+                        boxShadow: `0 8px 20px -8px ${activeAccent}aa`,
+                      }
+                    : undefined
+                }
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-line-strong/80 bg-surface-2/85 px-3.5 py-1.5 text-[11px] font-semibold tracking-wide text-fg shadow-2xs transition-all duration-200"
               >
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span>Resume</span>
+                <span
+                  aria-hidden="true"
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-fg/10 text-[10px] leading-none transition-transform duration-200 group-hover:translate-y-0.5"
+                >
+                  ↓
+                </span>
               </span>
             </div>
 
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold tracking-[-0.015em] text-fg leading-tight">
-                {profile.name}
-              </p>
-              <p className="truncate text-xs font-normal tracking-[-0.005em] text-muted mt-0.5">
-                {profile.program} · {profile.school}
-              </p>
+            {/* Subtle Engineered Credential Meta Strip */}
+            <div
+              className={`relative z-10 flex items-center justify-between gap-3 border-t px-3.5 py-1.5 lg:px-4 font-mono text-[10px] uppercase tracking-[0.14em] text-muted ${
+                isLight
+                  ? "border-line/80 bg-surface-2/50"
+                  : "border-white/[0.06] bg-white/[0.02]"
+              }`}
+            >
+              <div className="flex items-center gap-2.5 min-w-0 truncate tabular-nums">
+                <span>
+                  <strong className="font-semibold text-fg/85">
+                    {projects.length}
+                  </strong>{" "}
+                  Projects
+                </span>
+                <span className="text-fg/20" aria-hidden="true">
+                  /
+                </span>
+                <span>
+                  <strong className="font-semibold text-fg/85">
+                    {profile.skills.length}
+                  </strong>{" "}
+                  Skills
+                </span>
+                <span className="hidden sm:inline text-fg/20" aria-hidden="true">
+                  /
+                </span>
+                <span className="hidden sm:inline truncate">{profile.address}</span>
+              </div>
+
+              <span className="shrink-0 text-[9.5px] tracking-[0.18em] text-fg/55 transition-colors group-hover:text-fg">
+                View CV →
+              </span>
             </div>
           </div>
-
-          <span
-            style={
-              cardHovered
-                ? {
-                    backgroundColor: activeAccent,
-                    borderColor: activeAccent,
-                    color: "#ffffff",
-                  }
-                : undefined
-            }
-            className="relative z-10 shrink-0 inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-3 py-1 text-[11px] font-medium tracking-wide text-fg/85 transition-all duration-200"
-          >
-            <span>Resume</span>
-            <span
-              aria-hidden="true"
-              className="inline-block transition-transform duration-200 group-hover:translate-y-0.5"
-            >
-              ↓
-            </span>
-          </span>
         </a>
 
         <div className="flex items-center gap-2.5">
