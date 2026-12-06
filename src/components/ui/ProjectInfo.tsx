@@ -141,7 +141,7 @@ export function ProjectInfo() {
               }
               className="group relative inline-flex flex-1 sm:flex-initial items-center justify-center gap-2.5 overflow-hidden rounded-full border border-fg bg-fg px-6 py-2.5 text-xs sm:text-[13px] font-semibold tracking-[0.02em] text-bg shadow-sm transition-colors duration-200"
             >
-              <span>View Case Study</span>
+              <span>View Projects</span>
               <span
                 aria-hidden="true"
                 className="inline-block text-sm leading-none transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
