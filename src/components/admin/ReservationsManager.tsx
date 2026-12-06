@@ -10,7 +10,12 @@ import {
   formatSlotTime12h,
   getManilaTodayDateString,
 } from "@/lib/schedule-utils";
-import { formatFileSize, INPUT_LIMITS } from "@/lib/validation";
+import {
+  formatFileSize,
+  getAttachmentBadgeLabel,
+  INPUT_LIMITS,
+  isPdfFilename,
+} from "@/lib/validation";
 import type {
   AvailabilityOverride,
   AvailabilityRule,
@@ -458,7 +463,8 @@ export function ReservationsManager({
                             </span>
                             {res.attachmentName && (
                               <span className="rounded-full border border-accent/35 bg-accent/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-                                PDF Attached
+                                {getAttachmentBadgeLabel(res.attachmentName)}{" "}
+                                Attached
                               </span>
                             )}
                           </div>
@@ -608,7 +614,7 @@ export function ReservationsManager({
                         <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-line-strong bg-surface px-3.5 py-2.5">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15 font-mono text-[10px] font-bold uppercase text-accent">
-                              PDF
+                              {getAttachmentBadgeLabel(res.attachmentName)}
                             </span>
                             <div className="min-w-0">
                               <p className="truncate text-xs font-semibold text-fg">
@@ -624,19 +630,27 @@ export function ReservationsManager({
                           </div>
 
                           <div className="flex items-center gap-2 shrink-0">
-                            <a
-                              href={`/api/admin/reservations/${res.id}/attachment`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-bg hover:opacity-90"
-                            >
-                              View PDF ↗
-                            </a>
+                            {isPdfFilename(res.attachmentName) && (
+                              <a
+                                href={`/api/admin/reservations/${res.id}/attachment`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-bg hover:opacity-90"
+                              >
+                                View PDF ↗
+                              </a>
+                            )}
                             <a
                               href={`/api/admin/reservations/${res.id}/attachment?download=1`}
-                              className="rounded-full border border-line-strong bg-surface-2 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
+                              className={
+                                isPdfFilename(res.attachmentName)
+                                  ? "rounded-full border border-line-strong bg-surface-2 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
+                                  : "rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-bg hover:opacity-90"
+                              }
                             >
-                              Download
+                              {isPdfFilename(res.attachmentName)
+                                ? "Download"
+                                : "Download Word ↓"}
                             </a>
                           </div>
                         </div>

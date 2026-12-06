@@ -176,7 +176,13 @@ function mapBookingError(err: { code?: string; message?: string }): never {
   }
   if (msg.includes("INVALID_ATTACHMENT_SIZE")) {
     throw new ReservationConflictError(
-      "Attached PDF must be between 1 byte and 5 MB.",
+      "Attached file must be between 1 byte and 5 MB.",
+      400
+    );
+  }
+  if (msg.includes("INVALID_ATTACHMENT_TYPE")) {
+    throw new ReservationConflictError(
+      "Only PDF (.pdf) and Word (.doc, .docx) files are allowed.",
       400
     );
   }
@@ -303,6 +309,7 @@ export type CreateReservationInput = {
   attachmentName?: string;
   attachmentSize?: number;
   attachmentBase64?: string;
+  attachmentMime?: string;
 };
 
 export async function createClientReservation(
@@ -317,7 +324,7 @@ export async function createClientReservation(
   const tokenWriter = getSupabaseTokenWriter();
   const supabaseAdmin = getSupabaseAdminClient();
 
-  // Prefer the atomic SQL RPC (enforces availability rules, blocked dates, max-2 cap, slot uniqueness & PDF insert in one DB call)
+  // Prefer the atomic SQL RPC (enforces availability rules, blocked dates, max-2 cap, slot uniqueness & attachment insert in one DB call)
   if (tokenWriter) {
     const { data, error } = await tokenWriter.client.rpc(
       "admin_create_reservation",
@@ -339,6 +346,7 @@ export async function createClientReservation(
         p_attachment_name: input.attachmentName ?? "",
         p_attachment_size: input.attachmentSize ?? 0,
         p_attachment_base64: input.attachmentBase64 ?? "",
+        p_attachment_mime: input.attachmentMime || "application/pdf",
       }
     );
 
@@ -392,7 +400,7 @@ export async function createClientReservation(
         .insert({
           reservation_id: data.id,
           file_name: input.attachmentName!,
-          mime_type: "application/pdf",
+          mime_type: input.attachmentMime || "application/pdf",
           size_bytes: input.attachmentSize!,
           content_bytes: hexBytes,
         });

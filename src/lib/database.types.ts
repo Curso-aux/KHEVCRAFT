@@ -652,6 +652,7 @@ export type Database = {
       admin_create_reservation: {
         Args: {
           p_attachment_base64?: string
+          p_attachment_mime?: string
           p_attachment_name?: string
           p_attachment_size?: number
           p_avatar_url: string

@@ -17,7 +17,10 @@ import {
 } from "@/lib/schedule-utils";
 import {
   formatFileSize,
+  getAllowedAttachmentExt,
+  getAttachmentBadgeLabel,
   INPUT_LIMITS,
+  isPdfFilename,
   RESERVATION_BUDGETS,
   RESERVATION_CATEGORIES,
   RESERVATION_CHANNELS,
@@ -514,21 +517,19 @@ export function ReservationPortal({
       if (pdfInputRef.current) pdfInputRef.current.value = "";
       return;
     }
-    const isPdf =
-      file.type === "application/pdf" ||
-      file.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) {
-      setError("Please attach a PDF file (.pdf) only.");
+    const ext = getAllowedAttachmentExt(file.name || "", file.type);
+    if (!ext) {
+      setError("Please attach a PDF (.pdf) or Word (.doc, .docx) file only.");
       if (pdfInputRef.current) pdfInputRef.current.value = "";
       return;
     }
     if (file.size <= 0) {
-      setError("The selected PDF file is empty.");
+      setError("The selected file is empty.");
       if (pdfInputRef.current) pdfInputRef.current.value = "";
       return;
     }
     if (file.size > INPUT_LIMITS.reservationPdfMaxBytes) {
-      setError("Attached PDF must be 5 MB or smaller.");
+      setError("Attached file must be 5 MB or smaller.");
       if (pdfInputRef.current) pdfInputRef.current.value = "";
       return;
     }
@@ -981,7 +982,7 @@ export function ReservationPortal({
                       <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-accent">
-                            PDF
+                            {getAttachmentBadgeLabel(res.attachmentName)}
                           </span>
                           <span className="truncate text-xs font-medium text-fg">
                             {res.attachmentName}
@@ -993,12 +994,26 @@ export function ReservationPortal({
                           )}
                         </div>
                         <a
-                          href={`/api/reservations/${res.id}/attachment`}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                          href={
+                            isPdfFilename(res.attachmentName)
+                              ? `/api/reservations/${res.id}/attachment`
+                              : `/api/reservations/${res.id}/attachment?download=1`
+                          }
+                          target={
+                            isPdfFilename(res.attachmentName)
+                              ? "_blank"
+                              : undefined
+                          }
+                          rel={
+                            isPdfFilename(res.attachmentName)
+                              ? "noopener noreferrer"
+                              : undefined
+                          }
                           className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-fg underline decoration-line-strong underline-offset-2 hover:text-accent"
                         >
-                          View ↗
+                          {isPdfFilename(res.attachmentName)
+                            ? "View ↗"
+                            : "Download ↓"}
                         </a>
                       </div>
                     )}
@@ -1578,20 +1593,20 @@ export function ReservationPortal({
               />
             </div>
 
-            {/* Optional PDF Attachment (Project Instructions / Structure / Wireframes) */}
+            {/* Optional PDF / Word Attachment (Project Instructions / Structure / Wireframes) */}
             <div>
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor="res-pdf"
                   className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
                 >
-                  <span>Instructions / Structure PDF</span>
+                  <span>Instructions / Structure File</span>
                   <span className="rounded-full border border-line bg-surface-2 px-1.5 py-0.5 text-[9px] font-medium text-muted">
                     Optional
                   </span>
                 </label>
                 <span className="font-mono text-[10px] text-muted">
-                  PDF only · Max 5 MB
+                  PDF, DOC, DOCX · Max 5 MB
                 </span>
               </div>
 
@@ -1599,7 +1614,7 @@ export function ReservationPortal({
                 ref={pdfInputRef}
                 id="res-pdf"
                 type="file"
-                accept="application/pdf,.pdf"
+                accept=".pdf,.doc,.docx"
                 onChange={(e) =>
                   handleSelectPdf(e.target.files?.[0] ?? null)
                 }
@@ -1610,7 +1625,7 @@ export function ReservationPortal({
                 <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-emerald-500/8 px-3.5 py-2.5">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15 font-mono text-[10px] font-bold uppercase text-accent">
-                      PDF
+                      {getAttachmentBadgeLabel(pdfFile.name)}
                     </span>
                     <div className="min-w-0">
                       <p className="truncate text-xs font-medium text-fg">
@@ -1691,17 +1706,17 @@ export function ReservationPortal({
                     </span>
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-fg">
-                        Attach your project PDF (instructions, structure, or
-                        wireframes)
+                        Attach your project PDF or Word doc (instructions,
+                        structure, or wireframes)
                       </p>
                       <p className="text-[11px] text-muted">
-                        Click to browse or drag &amp; drop a .pdf file here so{" "}
-                        {ownerName} can follow your specs
+                        Click to browse or drag &amp; drop a .pdf, .doc, or
+                        .docx file so {ownerName} can follow your specs
                       </p>
                     </div>
                   </div>
                   <span className="hidden sm:inline-block shrink-0 rounded-full border border-line bg-surface px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-fg">
-                    Browse PDF
+                    Browse File
                   </span>
                 </div>
               )}
@@ -1735,7 +1750,7 @@ export function ReservationPortal({
             </div>
 
             <p className="text-[11px] text-muted leading-relaxed">
-              Private by design: your project title, brief, attached PDF,
+              Private by design: your project title, brief, attached file,
               budget, email, and contact details are stored privately and
               visible{" "}
               <strong className="font-medium text-fg">

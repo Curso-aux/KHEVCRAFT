@@ -16,20 +16,57 @@ import {
   isValidSlotTime,
 } from "@/lib/schedule-utils";
 import {
+  ATTACHMENT_MIME_BY_EXT,
+  getAllowedAttachmentExt,
   INPUT_LIMITS,
-  sanitizePdfFilename,
+  sanitizeAttachmentFilename,
   sanitizeText,
+  type AllowedAttachmentExt,
 } from "@/lib/validation";
 
 const RATE_WINDOW_MS = 1000 * 60 * 15; // 15 minutes
 const MAX_BOOKINGS_PER_WINDOW = 6;
 const MAX_JSON_BODY_BYTES = 8192;
-const MAX_MULTIPART_BODY_BYTES = INPUT_LIMITS.reservationPdfMaxBytes + 65536; // 5 MB PDF + form overhead
+const MAX_MULTIPART_BODY_BYTES = INPUT_LIMITS.reservationPdfMaxBytes + 65536; // 5 MB attachment + form overhead
 
-function hasValidPdfMagicBytes(buf: Buffer): boolean {
-  if (buf.length < 5) return false;
-  const header = buf.subarray(0, Math.min(buf.length, 1024));
-  return header.includes(Buffer.from("%PDF-"));
+function hasValidAttachmentMagicBytes(
+  ext: AllowedAttachmentExt,
+  buf: Buffer
+): boolean {
+  if (ext === ".pdf") {
+    if (buf.length < 5) return false;
+    const header = buf.subarray(0, Math.min(buf.length, 1024));
+    return header.includes(Buffer.from("%PDF-"));
+  }
+  if (ext === ".docx") {
+    // OOXML Word files are ZIP archives starting with PK\x03\x04 containing [Content_Types].xml or word/
+    const isZip =
+      buf.length >= 30 &&
+      buf[0] === 0x50 &&
+      buf[1] === 0x4b &&
+      buf[2] === 0x03 &&
+      buf[3] === 0x04;
+    if (!isZip) return false;
+    return (
+      buf.includes(Buffer.from("[Content_Types].xml")) ||
+      buf.includes(Buffer.from("word/"))
+    );
+  }
+  if (ext === ".doc") {
+    // Legacy Microsoft Word OLE2 Compound Document header (D0 CF 11 E0 A1 B1 1A E1)
+    return (
+      buf.length >= 8 &&
+      buf[0] === 0xd0 &&
+      buf[1] === 0xcf &&
+      buf[2] === 0x11 &&
+      buf[3] === 0xe0 &&
+      buf[4] === 0xa1 &&
+      buf[5] === 0xb1 &&
+      buf[6] === 0x1a &&
+      buf[7] === 0xe1
+    );
+  }
+  return false;
 }
 
 const rateMap = new Map<string, { count: number; resetAt: number }>();
@@ -264,30 +301,30 @@ export async function POST(request: Request) {
     INPUT_LIMITS.reservationContactHandleMax
   );
 
-  // Validate optional PDF project brief / structure attachment
+  // Validate optional PDF / Word (.pdf, .doc, .docx) project brief attachment
   let attachmentName = "";
   let attachmentSize = 0;
   let attachmentBase64 = "";
+  let attachmentMime = "application/pdf";
 
   if (attachmentFile) {
     if (attachmentFile.size > INPUT_LIMITS.reservationPdfMaxBytes) {
       return NextResponse.json(
-        { error: "Attached PDF must be 5 MB or smaller." },
+        { error: "Attached file must be 5 MB or smaller." },
         { status: 400 }
       );
     }
 
-    const mime = (attachmentFile.type || "").toLowerCase();
-    const looksLikePdfName = attachmentFile.name.toLowerCase().endsWith(".pdf");
-    if (mime && mime !== "application/pdf" && mime !== "application/octet-stream") {
+    const ext = getAllowedAttachmentExt(
+      attachmentFile.name || "",
+      attachmentFile.type
+    );
+    if (!ext) {
       return NextResponse.json(
-        { error: "Only PDF files (.pdf) are allowed for project attachments." },
-        { status: 400 }
-      );
-    }
-    if (!mime && !looksLikePdfName) {
-      return NextResponse.json(
-        { error: "Only PDF files (.pdf) are allowed for project attachments." },
+        {
+          error:
+            "Only PDF (.pdf) and Word (.doc, .docx) files are allowed for project attachments.",
+        },
         { status: 400 }
       );
     }
@@ -296,17 +333,24 @@ export async function POST(request: Request) {
     if (
       buffer.length < 5 ||
       buffer.length > INPUT_LIMITS.reservationPdfMaxBytes ||
-      !hasValidPdfMagicBytes(buffer)
+      !hasValidAttachmentMagicBytes(ext, buffer)
     ) {
       return NextResponse.json(
-        { error: "The uploaded file is not a valid PDF document." },
+        {
+          error:
+            "The uploaded file does not appear to be a valid PDF or Word document.",
+        },
         { status: 400 }
       );
     }
 
-    attachmentName = sanitizePdfFilename(attachmentFile.name || "project-brief.pdf");
+    attachmentName = sanitizeAttachmentFilename(
+      attachmentFile.name || `project-brief${ext}`,
+      ext
+    );
     attachmentSize = buffer.length;
     attachmentBase64 = buffer.toString("base64");
+    attachmentMime = ATTACHMENT_MIME_BY_EXT[ext];
   }
 
   try {
@@ -327,6 +371,7 @@ export async function POST(request: Request) {
       attachmentName,
       attachmentSize,
       attachmentBase64,
+      attachmentMime,
     });
 
     const [latestSchedule, myReservations] = await Promise.all([

@@ -1,23 +1,29 @@
 import { NextResponse } from "next/server";
 import { readUserReservationAttachment } from "@/lib/reservations-store";
 import { getVerifiedReviewer } from "@/lib/supabase-auth";
-import { sanitizePdfFilename } from "@/lib/validation";
+import {
+  getAllowedAttachmentExt,
+  sanitizeAttachmentFilename,
+} from "@/lib/validation";
 
-function buildPdfResponse(
+function buildAttachmentResponse(
   fileName: string,
+  mimeType: string,
   contentBase64: string,
-  download: boolean
+  forceDownload: boolean
 ) {
-  const safeName = sanitizePdfFilename(fileName);
+  const ext = getAllowedAttachmentExt(fileName, mimeType) ?? ".pdf";
+  const safeName = sanitizeAttachmentFilename(fileName, ext);
   const asciiFallback = safeName.replace(/[^\x20-\x7E]/g, "_").replace(/"/g, "");
   const encoded = encodeURIComponent(safeName);
-  const disposition = download ? "attachment" : "inline";
+  const isPdf = ext === ".pdf" || mimeType === "application/pdf";
+  const disposition = forceDownload || !isPdf ? "attachment" : "inline";
   const buffer = Buffer.from(contentBase64, "base64");
 
   return new NextResponse(buffer, {
     status: 200,
     headers: {
-      "Content-Type": "application/pdf",
+      "Content-Type": mimeType || "application/pdf",
       "Content-Length": String(buffer.length),
       "Content-Disposition": `${disposition}; filename="${asciiFallback}"; filename*=UTF-8''${encoded}`,
       "X-Content-Type-Options": "nosniff",
@@ -53,28 +59,29 @@ export async function GET(
     );
     if (!attachment) {
       return NextResponse.json(
-        { error: "PDF attachment not found." },
+        { error: "Attachment not found." },
         { status: 404 }
       );
     }
 
     const url = new URL(request.url);
     const download = url.searchParams.get("download") === "1";
-    return buildPdfResponse(
+    return buildAttachmentResponse(
       attachment.fileName,
+      attachment.mimeType,
       attachment.contentBase64,
       download
     );
   } catch (err) {
     console.error(
       JSON.stringify({
-        message: "Failed to fetch client inquiry PDF attachment",
+        message: "Failed to fetch client inquiry attachment",
         reservationId,
         error: err instanceof Error ? err.message : String(err),
       })
     );
     return NextResponse.json(
-      { error: "Could not load your attached PDF." },
+      { error: "Could not load your attached document." },
       { status: 500 }
     );
   }

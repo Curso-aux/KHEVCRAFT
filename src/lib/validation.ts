@@ -150,11 +150,55 @@ export function clampInt(
   return Math.max(min, Math.min(max, Math.round(n)));
 }
 
+export type AllowedAttachmentExt = ".pdf" | ".doc" | ".docx";
+
+export const ATTACHMENT_MIME_BY_EXT: Record<AllowedAttachmentExt, string> = {
+  ".pdf": "application/pdf",
+  ".doc": "application/msword",
+  ".docx":
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+
+export function getAllowedAttachmentExt(
+  filename: string,
+  mimeType?: string
+): AllowedAttachmentExt | null {
+  const lower = filename.trim().toLowerCase();
+  if (lower.endsWith(".pdf")) return ".pdf";
+  if (lower.endsWith(".docx")) return ".docx";
+  if (lower.endsWith(".doc")) return ".doc";
+
+  const mime = (mimeType || "").trim().toLowerCase();
+  if (mime === "application/pdf") return ".pdf";
+  if (
+    mime ===
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  ) {
+    return ".docx";
+  }
+  if (mime === "application/msword") return ".doc";
+  return null;
+}
+
+export function getAttachmentBadgeLabel(filename: string): "PDF" | "DOC" | "DOCX" {
+  const lower = filename.trim().toLowerCase();
+  if (lower.endsWith(".docx")) return "DOCX";
+  if (lower.endsWith(".doc")) return "DOC";
+  return "PDF";
+}
+
+export function isPdfFilename(filename: string): boolean {
+  return filename.trim().toLowerCase().endsWith(".pdf");
+}
+
 /**
- * Produces a safe, clean PDF display/download filename (no path traversal,
- * quotes, or control chars, always ending in ".pdf").
+ * Produces a safe, clean attachment display/download filename (no path traversal,
+ * quotes, or control chars, preserving the validated .pdf / .doc / .docx extension).
  */
-export function sanitizePdfFilename(raw: string): string {
+export function sanitizeAttachmentFilename(
+  raw: string,
+  ext: AllowedAttachmentExt = ".pdf"
+): string {
   const base = raw
     .replace(/[\u0000-\u001F\u007F]/g, "")
     .replace(/^.*[\\/]/, "")
@@ -162,11 +206,12 @@ export function sanitizePdfFilename(raw: string): string {
     .replace(/\s+/g, " ")
     .trim();
 
-  const withoutExt = base.replace(/\.pdf$/i, "").trim() || "project-brief";
+  const withoutExt =
+    base.replace(/\.(pdf|docx?|PDF|DOCX?)$/i, "").trim() || "project-brief";
   const trimmed = withoutExt
-    .slice(0, INPUT_LIMITS.reservationPdfNameMax - 4)
+    .slice(0, INPUT_LIMITS.reservationPdfNameMax - ext.length)
     .trim();
-  return `${trimmed || "project-brief"}.pdf`;
+  return `${trimmed || "project-brief"}${ext}`;
 }
 
 export function formatFileSize(bytes: number): string {
