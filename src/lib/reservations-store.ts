@@ -151,7 +151,15 @@ function normalizePublicQueueItem(raw: Record<string, unknown>): PublicQueueItem
   };
 }
 
+const PUBLIC_SCHEDULE_CACHE_TTL_MS = 10_000;
+let cachedPublicSchedule: {
+  key: string;
+  value: PublicScheduleQueueData;
+  expiresAt: number;
+} | null = null;
+
 function revalidateReservationRoutes() {
+  cachedPublicSchedule = null;
   try {
     revalidatePath("/reserve");
     revalidatePath("/admin");
@@ -230,6 +238,15 @@ export async function readPublicScheduleAndQueue(): Promise<PublicScheduleQueueD
     fromDate,
     INPUT_LIMITS.maxAdvanceBookingDays
   );
+  const cacheKey = `${fromDate}:${toDate}`;
+  const now = Date.now();
+  if (
+    cachedPublicSchedule &&
+    cachedPublicSchedule.key === cacheKey &&
+    cachedPublicSchedule.expiresAt > now
+  ) {
+    return cachedPublicSchedule.value;
+  }
 
   try {
     const { data, error } = await supabase.rpc(
@@ -244,7 +261,7 @@ export async function readPublicScheduleAndQueue(): Promise<PublicScheduleQueueD
     }
 
     const obj = data as Record<string, unknown>;
-    return {
+    const result: PublicScheduleQueueData = {
       rules: Array.isArray(obj.rules)
         ? obj.rules.map((r) => normalizeRule(r as Record<string, unknown>))
         : [],
@@ -264,6 +281,12 @@ export async function readPublicScheduleAndQueue(): Promise<PublicScheduleQueueD
           )
         : [],
     };
+    cachedPublicSchedule = {
+      key: cacheKey,
+      value: result,
+      expiresAt: now + PUBLIC_SCHEDULE_CACHE_TTL_MS,
+    };
+    return result;
   } catch (err) {
     console.error(
       JSON.stringify({

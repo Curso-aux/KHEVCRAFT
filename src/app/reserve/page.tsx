@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getSupabaseEnv } from "@/lib/env";
-import { readPortfolioData } from "@/lib/portfolio-store";
+import { readOwnerIdentity } from "@/lib/portfolio-store";
 import {
   readPublicScheduleAndQueue,
   readUserReservations,
@@ -25,8 +25,8 @@ export default async function ReservePage({
   const authError = params.auth_error === "google";
   const { supabaseUrl, supabasePublishableKey } = getSupabaseEnv();
 
-  const [portfolio, schedule, verifiedUser] = await Promise.all([
-    readPortfolioData(),
+  const [owner, schedule, verifiedUser] = await Promise.all([
+    readOwnerIdentity(),
     readPublicScheduleAndQueue(),
     getVerifiedReviewer(),
   ]);
@@ -37,8 +37,8 @@ export default async function ReservePage({
 
   return (
     <ReservationPortal
-      brand={portfolio.profile.brand}
-      ownerName={portfolio.profile.name}
+      brand={owner.brand}
+      ownerName={owner.name}
       initialSchedule={schedule}
       initialMyReservations={myReservations}
       initialClient={

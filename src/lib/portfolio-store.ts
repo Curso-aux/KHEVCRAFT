@@ -490,7 +490,65 @@ async function readPortfolioFromSupabase(
   }
 }
 
+const SITE_CACHE_TTL_MS = 60_000;
+let cachedSiteSettings: { value: SiteSettings; expiresAt: number } | null = null;
+let cachedOwnerIdentity: {
+  value: { brand: string; name: string };
+  expiresAt: number;
+} | null = null;
+
+function clearSiteIdentityCache() {
+  cachedSiteSettings = null;
+  cachedOwnerIdentity = null;
+}
+
+export async function readOwnerIdentity(): Promise<{
+  brand: string;
+  name: string;
+}> {
+  const now = Date.now();
+  if (cachedOwnerIdentity && cachedOwnerIdentity.expiresAt > now) {
+    return cachedOwnerIdentity.value;
+  }
+
+  const supabase = getSupabaseReadClient();
+  if (supabase) {
+    try {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("brand, full_name")
+        .eq("slug", "default")
+        .maybeSingle();
+
+      if (!error && data) {
+        const value = {
+          brand: data.brand || seedProfile.brand,
+          name: data.full_name || seedProfile.name,
+        };
+        cachedOwnerIdentity = { value, expiresAt: now + SITE_CACHE_TTL_MS };
+        return value;
+      }
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          message: "Failed to read owner identity from Supabase",
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+    }
+  }
+
+  const fallback = { brand: seedProfile.brand, name: seedProfile.name };
+  cachedOwnerIdentity = { value: fallback, expiresAt: now + SITE_CACHE_TTL_MS };
+  return fallback;
+}
+
 export async function readSiteSettings(): Promise<SiteSettings> {
+  const now = Date.now();
+  if (cachedSiteSettings && cachedSiteSettings.expiresAt > now) {
+    return cachedSiteSettings.value;
+  }
+
   const supabase = getSupabaseReadClient();
   if (supabase) {
     try {
@@ -503,7 +561,7 @@ export async function readSiteSettings(): Promise<SiteSettings> {
         .maybeSingle();
 
       if (!error && data) {
-        return {
+        const value: SiteSettings = {
           brand: data.brand,
           siteTitle: data.site_title,
           siteDescription: data.site_description,
@@ -511,6 +569,8 @@ export async function readSiteSettings(): Promise<SiteSettings> {
           contactHeading: data.contact_heading,
           copyrightYear: data.copyright_year,
         };
+        cachedSiteSettings = { value, expiresAt: now + SITE_CACHE_TTL_MS };
+        return value;
       }
     } catch (err) {
       console.error(
@@ -569,6 +629,7 @@ export async function getCachedPortfolioData(): Promise<PortfolioData> {
 export async function writePortfolioData(
   input: Partial<PortfolioData>
 ): Promise<PortfolioData> {
+  clearSiteIdentityCache();
   const normalized = normalizePortfolioData(input);
 
   if (isSupabaseConfigured()) {

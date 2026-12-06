@@ -248,6 +248,7 @@ export function ContactSection() {
           </div>
           <Link
             href="/reserve"
+            prefetch={true}
             onMouseEnter={() => setCursor("link")}
             onMouseLeave={() => setCursor("default")}
             className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-fg px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-bg transition-opacity hover:opacity-90 active:scale-95"

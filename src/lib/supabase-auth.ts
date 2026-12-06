@@ -55,6 +55,14 @@ function sanitizeAvatarUrl(raw: unknown): string {
  * and extracts their Google display name and profile picture strictly for review display.
  */
 export async function getVerifiedReviewer(): Promise<VerifiedGoogleReviewer | null> {
+  const cookieStore = await cookies();
+  const hasAuthCookie = cookieStore
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+  if (!hasAuthCookie) {
+    return null;
+  }
+
   const supabase = await createSupabaseServerAuthClient();
   if (!supabase) return null;
 
