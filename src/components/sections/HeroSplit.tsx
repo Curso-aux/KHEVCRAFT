@@ -24,6 +24,10 @@ export function HeroSplit() {
   const setIntroDone = useCarouselStore((s) => s.setIntroDone);
   const setCursor = useCarouselStore((s) => s.setCursor);
   const [cardHovered, setCardHovered] = useState(false);
+  const [cardSpotlight, setCardSpotlight] = useState<{ x: number; y: number }>({
+    x: 50,
+    y: 50,
+  });
 
   const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
   const activeAccent = projects[safeIndex]?.accent ?? "#E8173A";
@@ -119,30 +123,63 @@ export function HeroSplit() {
 
       {/* Right Column: Developer Profile Badge + Eyebrow + Kinetic Headline + Details */}
       <div className="relative z-10 flex flex-col justify-center px-4 sm:px-6 pt-3 pb-8 sm:pt-4 sm:pb-10 lg:py-6 lg:pr-10 lg:pl-6">
-        {/* Studio Developer Profile Pill */}
+        {/* Studio Developer Profile Pill with Mouse-Tracking Accent Spotlight */}
         <a
           href="#resume"
           onMouseEnter={() => {
             setCardHovered(true);
             setCursor("link");
           }}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            setCardSpotlight({
+              x: ((e.clientX - rect.left) / rect.width) * 100,
+              y: ((e.clientY - rect.top) / rect.height) * 100,
+            });
+          }}
           onMouseLeave={() => {
             setCardHovered(false);
             setCursor("default");
           }}
-          className="studio-card group mb-4 lg:mb-5 inline-flex w-full max-w-lg items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 lg:px-4 lg:py-3 backdrop-blur-md transition-all duration-200 hover:border-line-strong hover:-translate-y-0.5"
+          style={
+            cardHovered
+              ? {
+                  borderColor: `${activeAccent}66`,
+                  boxShadow: `0 14px 32px -18px ${activeAccent}66`,
+                }
+              : undefined
+          }
+          className="studio-card group relative overflow-hidden mb-4 lg:mb-5 inline-flex w-full max-w-lg items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 lg:px-4 lg:py-3 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="relative h-10 w-10 lg:h-11 lg:w-11 shrink-0 overflow-hidden rounded-full ring-2 ring-line bg-bg">
-              <Image
-                src={profile.photo}
-                alt={profile.name}
-                fill
-                unoptimized
-                priority
-                sizes="44px"
-                className="object-cover object-[42%_28%] scale-[1.16] contrast-[1.04] saturate-[0.9] brightness-[0.97] transition-transform duration-500 ease-out group-hover:scale-[1.22]"
-              />
+          {/* Cursor-following subtle spotlight wash */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+            style={{
+              opacity: cardHovered ? 1 : 0,
+              background: `radial-gradient(220px circle at ${cardSpotlight.x}% ${cardSpotlight.y}%, ${activeAccent}1f, transparent 70%)`,
+            }}
+          />
+
+          <div className="relative z-10 flex items-center gap-3 min-w-0">
+            <div className="relative h-10 w-10 lg:h-11 lg:w-11 shrink-0">
+              <div className="relative h-full w-full overflow-hidden rounded-full ring-2 ring-line bg-bg transition-all duration-300 group-hover:ring-line-strong">
+                <Image
+                  src={profile.photo}
+                  alt={profile.name}
+                  fill
+                  unoptimized
+                  priority
+                  sizes="44px"
+                  className="object-cover object-[42%_28%] scale-[1.16] contrast-[1.04] saturate-[0.9] brightness-[0.97] transition-transform duration-500 ease-out group-hover:scale-[1.24]"
+                />
+              </div>
+              <span
+                title="Open to collaborations & internships"
+                className="absolute -bottom-0.5 -right-0.5 flex h-3 w-3 items-center justify-center rounded-full bg-surface"
+              >
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
             </div>
 
             <div className="min-w-0">
@@ -156,13 +193,24 @@ export function HeroSplit() {
           </div>
 
           <span
-            className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium tracking-wide transition-colors duration-200 ${
+            style={
               cardHovered
-                ? "border-fg bg-fg text-bg"
-                : "border-line bg-surface-2 text-fg/80"
-            }`}
+                ? {
+                    backgroundColor: activeAccent,
+                    borderColor: activeAccent,
+                    color: "#ffffff",
+                  }
+                : undefined
+            }
+            className="relative z-10 shrink-0 inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-3 py-1 text-[11px] font-medium tracking-wide text-fg/85 transition-all duration-200"
           >
-            Resume ↓
+            <span>Resume</span>
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform duration-200 group-hover:translate-y-0.5"
+            >
+              ↓
+            </span>
           </span>
         </a>
 
