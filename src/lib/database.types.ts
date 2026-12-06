@@ -73,6 +73,8 @@ export type Database = {
       client_reservations: {
         Row: {
           admin_note: string
+          attachment_name: string
+          attachment_size: number
           avatar_url: string
           budget_range: string
           client_email: string
@@ -95,6 +97,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admin_note?: string
+          attachment_name?: string
+          attachment_size?: number
           avatar_url?: string
           budget_range?: string
           client_email?: string
@@ -116,6 +120,8 @@ export type Database = {
         }
         Update: {
           admin_note?: string
+          attachment_name?: string
+          attachment_size?: number
           avatar_url?: string
           budget_range?: string
           client_email?: string
@@ -516,6 +522,45 @@ export type Database = {
           },
         ]
       }
+      reservation_attachments: {
+        Row: {
+          content_bytes: string
+          created_at: string
+          file_name: string
+          id: number
+          mime_type: string
+          reservation_id: number
+          size_bytes: number
+        }
+        ComputedFields: never
+        Insert: {
+          content_bytes: string
+          created_at?: string
+          file_name: string
+          id?: never
+          mime_type?: string
+          reservation_id: number
+          size_bytes: number
+        }
+        Update: {
+          content_bytes?: string
+          created_at?: string
+          file_name?: string
+          id?: never
+          mime_type?: string
+          reservation_id?: number
+          size_bytes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservation_attachments_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: true
+            referencedRelation: "client_reservations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_settings: {
         Row: {
           brand: string
@@ -606,6 +651,9 @@ export type Database = {
       }
       admin_create_reservation: {
         Args: {
+          p_attachment_base64?: string
+          p_attachment_name?: string
+          p_attachment_size?: number
           p_avatar_url: string
           p_budget_range: string
           p_client_email: string
@@ -646,6 +694,14 @@ export type Database = {
         Returns: boolean
       }
       admin_get_projects: { Args: { p_token: string }; Returns: Json }
+      admin_get_reservation_attachment: {
+        Args: { p_reservation_id: number; p_token: string }
+        Returns: Json
+      }
+      admin_get_user_reservation_attachment: {
+        Args: { p_reservation_id: number; p_token: string; p_user_id: string }
+        Returns: Json
+      }
       admin_list_reservations: { Args: { p_token: string }; Returns: Json }
       admin_list_reviews: { Args: { p_token: string }; Returns: Json }
       admin_list_user_reservations: {

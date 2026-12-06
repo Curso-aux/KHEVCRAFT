@@ -21,6 +21,7 @@ import type {
   ClientReservation,
   PublicQueueItem,
   PublicScheduleQueueData,
+  ReservationAttachment,
   ReservationStatus,
 } from "@/lib/types";
 
@@ -73,6 +74,13 @@ function normalizeReservation(raw: Record<string, unknown>): ClientReservation {
     contactHandle: String(
       raw.contactHandle ?? raw.contact_handle ?? ""
     ).trim(),
+    attachmentName: String(
+      raw.attachmentName ?? raw.attachment_name ?? ""
+    ).trim(),
+    attachmentSize: Math.max(
+      0,
+      Number(raw.attachmentSize ?? raw.attachment_size ?? 0) || 0
+    ),
     status: normalizeStatus(raw.status),
     adminNote: String(raw.adminNote ?? raw.admin_note ?? "").trim(),
     meetingUrl: String(raw.meetingUrl ?? raw.meeting_url ?? "").trim(),
@@ -162,8 +170,14 @@ function mapBookingError(err: { code?: string; message?: string }): never {
   }
   if (msg.includes("MAX_ACTIVE_BOOKINGS")) {
     throw new ReservationConflictError(
-      "You already have 2 active reservations in the queue. Please wait or cancel an existing booking first.",
+      "You already have 2 active inquiries in the queue. Please wait or cancel an existing inquiry first.",
       409
+    );
+  }
+  if (msg.includes("INVALID_ATTACHMENT_SIZE")) {
+    throw new ReservationConflictError(
+      "Attached PDF must be between 1 byte and 5 MB.",
+      400
     );
   }
   throw new Error(msg || "Could not complete reservation.");
@@ -286,6 +300,9 @@ export type CreateReservationInput = {
   budgetRange: string;
   preferredChannel: string;
   contactHandle: string;
+  attachmentName?: string;
+  attachmentSize?: number;
+  attachmentBase64?: string;
 };
 
 export async function createClientReservation(
@@ -300,7 +317,7 @@ export async function createClientReservation(
   const tokenWriter = getSupabaseTokenWriter();
   const supabaseAdmin = getSupabaseAdminClient();
 
-  // Prefer the atomic SQL RPC (enforces availability rules, blocked dates, max-2 cap, and slot uniqueness in one DB call)
+  // Prefer the atomic SQL RPC (enforces availability rules, blocked dates, max-2 cap, slot uniqueness & PDF insert in one DB call)
   if (tokenWriter) {
     const { data, error } = await tokenWriter.client.rpc(
       "admin_create_reservation",
@@ -319,6 +336,9 @@ export async function createClientReservation(
         p_budget_range: input.budgetRange,
         p_preferred_channel: input.preferredChannel,
         p_contact_handle: input.contactHandle,
+        p_attachment_name: input.attachmentName ?? "",
+        p_attachment_size: input.attachmentSize ?? 0,
+        p_attachment_base64: input.attachmentBase64 ?? "",
       }
     );
 
@@ -331,6 +351,12 @@ export async function createClientReservation(
   }
 
   if (supabaseAdmin) {
+    const hasAttachment = Boolean(
+      input.attachmentBase64 &&
+        input.attachmentName &&
+        (input.attachmentSize ?? 0) > 0
+    );
+
     const { data, error } = await supabaseAdmin
       .from("client_reservations")
       .insert({
@@ -347,6 +373,8 @@ export async function createClientReservation(
         budget_range: input.budgetRange,
         preferred_channel: input.preferredChannel,
         contact_handle: input.contactHandle,
+        attachment_name: hasAttachment ? input.attachmentName! : "",
+        attachment_size: hasAttachment ? input.attachmentSize! : 0,
         status: "pending",
       })
       .select("*")
@@ -356,6 +384,27 @@ export async function createClientReservation(
       mapBookingError(error ?? { message: "Failed to create reservation." });
     }
 
+    if (hasAttachment && input.attachmentBase64) {
+      const hexBytes =
+        "\\x" + Buffer.from(input.attachmentBase64, "base64").toString("hex");
+      const { error: attError } = await supabaseAdmin
+        .from("reservation_attachments")
+        .insert({
+          reservation_id: data.id,
+          file_name: input.attachmentName!,
+          mime_type: "application/pdf",
+          size_bytes: input.attachmentSize!,
+          content_bytes: hexBytes,
+        });
+      if (attError) {
+        await supabaseAdmin
+          .from("client_reservations")
+          .delete()
+          .eq("id", data.id);
+        throw new Error(attError.message);
+      }
+    }
+
     revalidateReservationRoutes();
     return normalizeReservation(data as unknown as Record<string, unknown>);
   }
@@ -363,6 +412,121 @@ export async function createClientReservation(
   throw new StorageUnavailableError(
     "Supabase write credentials are not configured on the server."
   );
+}
+
+function normalizeAttachment(
+  raw: Record<string, unknown> | null
+): ReservationAttachment | null {
+  if (!raw) return null;
+  const contentBase64 = String(
+    raw.contentBase64 ?? raw.content_base64 ?? ""
+  ).trim();
+  if (!contentBase64) return null;
+  return {
+    fileName: String(raw.fileName ?? raw.file_name ?? "project-brief.pdf").trim(),
+    mimeType: String(raw.mimeType ?? raw.mime_type ?? "application/pdf").trim(),
+    sizeBytes: Math.max(0, Number(raw.sizeBytes ?? raw.size_bytes ?? 0) || 0),
+    contentBase64,
+  };
+}
+
+function decodeByteaToBase64(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  if (raw.startsWith("\\x") || raw.startsWith("\\X")) {
+    return Buffer.from(raw.slice(2), "hex").toString("base64");
+  }
+  return raw;
+}
+
+export async function readReservationAttachmentAdmin(
+  reservationId: number
+): Promise<ReservationAttachment | null> {
+  if (!isSupabaseConfigured()) return null;
+  const tokenWriter = getSupabaseTokenWriter();
+  const supabaseAdmin = getSupabaseAdminClient();
+
+  if (tokenWriter) {
+    const { data, error } = await tokenWriter.client.rpc(
+      "admin_get_reservation_attachment",
+      {
+        p_token: tokenWriter.token,
+        p_reservation_id: reservationId,
+      }
+    );
+    if (error) throw new Error(error.message);
+    return normalizeAttachment(
+      (data as unknown as Record<string, unknown>) ?? null
+    );
+  }
+
+  if (supabaseAdmin) {
+    const { data, error } = await supabaseAdmin
+      .from("reservation_attachments")
+      .select("file_name, mime_type, size_bytes, content_bytes")
+      .eq("reservation_id", reservationId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    return {
+      fileName: data.file_name,
+      mimeType: data.mime_type,
+      sizeBytes: data.size_bytes,
+      contentBase64: decodeByteaToBase64(data.content_bytes),
+    };
+  }
+
+  return null;
+}
+
+export async function readUserReservationAttachment(
+  reservationId: number,
+  userId: string
+): Promise<ReservationAttachment | null> {
+  if (!isSupabaseConfigured() || !userId) return null;
+  const tokenWriter = getSupabaseTokenWriter();
+  const supabaseAdmin = getSupabaseAdminClient();
+
+  if (tokenWriter) {
+    const { data, error } = await tokenWriter.client.rpc(
+      "admin_get_user_reservation_attachment",
+      {
+        p_token: tokenWriter.token,
+        p_reservation_id: reservationId,
+        p_user_id: userId,
+      }
+    );
+    if (error) throw new Error(error.message);
+    return normalizeAttachment(
+      (data as unknown as Record<string, unknown>) ?? null
+    );
+  }
+
+  if (supabaseAdmin) {
+    const { data: ownerRow, error: ownerErr } = await supabaseAdmin
+      .from("client_reservations")
+      .select("id")
+      .eq("id", reservationId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (ownerErr) throw new Error(ownerErr.message);
+    if (!ownerRow) return null;
+
+    const { data, error } = await supabaseAdmin
+      .from("reservation_attachments")
+      .select("file_name, mime_type, size_bytes, content_bytes")
+      .eq("reservation_id", reservationId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) return null;
+    return {
+      fileName: data.file_name,
+      mimeType: data.mime_type,
+      sizeBytes: data.size_bytes,
+      contentBase64: decodeByteaToBase64(data.content_bytes),
+    };
+  }
+
+  return null;
 }
 
 export async function cancelUserReservation(

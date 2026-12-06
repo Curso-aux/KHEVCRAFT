@@ -15,11 +15,22 @@ import {
   isValidIsoDate,
   isValidSlotTime,
 } from "@/lib/schedule-utils";
-import { INPUT_LIMITS, sanitizeText } from "@/lib/validation";
+import {
+  INPUT_LIMITS,
+  sanitizePdfFilename,
+  sanitizeText,
+} from "@/lib/validation";
 
 const RATE_WINDOW_MS = 1000 * 60 * 15; // 15 minutes
 const MAX_BOOKINGS_PER_WINDOW = 6;
-const MAX_BODY_BYTES = 8192;
+const MAX_JSON_BODY_BYTES = 8192;
+const MAX_MULTIPART_BODY_BYTES = INPUT_LIMITS.reservationPdfMaxBytes + 65536; // 5 MB PDF + form overhead
+
+function hasValidPdfMagicBytes(buf: Buffer): boolean {
+  if (buf.length < 5) return false;
+  const header = buf.subarray(0, Math.min(buf.length, 1024));
+  return header.includes(Buffer.from("%PDF-"));
+}
 
 const rateMap = new Map<string, { count: number; resetAt: number }>();
 
@@ -75,10 +86,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
   }
 
+  const contentType = (request.headers.get("content-type") || "").toLowerCase();
+  const isMultipart = contentType.includes("multipart/form-data");
+  const maxBodyBytes = isMultipart
+    ? MAX_MULTIPART_BODY_BYTES
+    : MAX_JSON_BODY_BYTES;
+
   const contentLength = Number(request.headers.get("content-length") || 0);
-  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+  if (Number.isFinite(contentLength) && contentLength > maxBodyBytes) {
     return NextResponse.json(
-      { error: "Request payload is too large." },
+      {
+        error: isMultipart
+          ? "Attached PDF is too large. Maximum file size is 5 MB."
+          : "Request payload is too large.",
+      },
       { status: 413 }
     );
   }
@@ -86,7 +107,7 @@ export async function POST(request: Request) {
   const clientIp = getClientIp(request);
   if (!checkRateLimit(clientIp)) {
     return NextResponse.json(
-      { error: "Too many booking attempts. Please wait a few minutes." },
+      { error: "Too many inquiry attempts. Please wait a few minutes." },
       { status: 429 }
     );
   }
@@ -97,7 +118,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Please sign in with your Google account first to reserve a schedule slot.",
+          "Please sign in with your Google account first to submit a project inquiry.",
       },
       { status: 401 }
     );
@@ -114,14 +135,41 @@ export async function POST(request: Request) {
     preferredChannel?: unknown;
     contactHandle?: unknown;
   };
+  let attachmentFile: File | null = null;
 
-  try {
-    body = (await request.json()) as typeof body;
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid request payload." },
-      { status: 400 }
-    );
+  if (isMultipart) {
+    try {
+      const formData = await request.formData();
+      body = {
+        slotDate: formData.get("slotDate"),
+        slotTime: formData.get("slotTime"),
+        projectCategory: formData.get("projectCategory"),
+        projectTitle: formData.get("projectTitle"),
+        projectDetails: formData.get("projectDetails"),
+        targetTimeline: formData.get("targetTimeline"),
+        budgetRange: formData.get("budgetRange"),
+        preferredChannel: formData.get("preferredChannel"),
+        contactHandle: formData.get("contactHandle"),
+      };
+      const rawFile = formData.get("attachment");
+      if (rawFile instanceof File && rawFile.size > 0) {
+        attachmentFile = rawFile;
+      }
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid form data payload." },
+        { status: 400 }
+      );
+    }
+  } else {
+    try {
+      body = (await request.json()) as typeof body;
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid request payload." },
+        { status: 400 }
+      );
+    }
   }
 
   const slotDate =
@@ -216,6 +264,51 @@ export async function POST(request: Request) {
     INPUT_LIMITS.reservationContactHandleMax
   );
 
+  // Validate optional PDF project brief / structure attachment
+  let attachmentName = "";
+  let attachmentSize = 0;
+  let attachmentBase64 = "";
+
+  if (attachmentFile) {
+    if (attachmentFile.size > INPUT_LIMITS.reservationPdfMaxBytes) {
+      return NextResponse.json(
+        { error: "Attached PDF must be 5 MB or smaller." },
+        { status: 400 }
+      );
+    }
+
+    const mime = (attachmentFile.type || "").toLowerCase();
+    const looksLikePdfName = attachmentFile.name.toLowerCase().endsWith(".pdf");
+    if (mime && mime !== "application/pdf" && mime !== "application/octet-stream") {
+      return NextResponse.json(
+        { error: "Only PDF files (.pdf) are allowed for project attachments." },
+        { status: 400 }
+      );
+    }
+    if (!mime && !looksLikePdfName) {
+      return NextResponse.json(
+        { error: "Only PDF files (.pdf) are allowed for project attachments." },
+        { status: 400 }
+      );
+    }
+
+    const buffer = Buffer.from(await attachmentFile.arrayBuffer());
+    if (
+      buffer.length < 5 ||
+      buffer.length > INPUT_LIMITS.reservationPdfMaxBytes ||
+      !hasValidPdfMagicBytes(buffer)
+    ) {
+      return NextResponse.json(
+        { error: "The uploaded file is not a valid PDF document." },
+        { status: 400 }
+      );
+    }
+
+    attachmentName = sanitizePdfFilename(attachmentFile.name || "project-brief.pdf");
+    attachmentSize = buffer.length;
+    attachmentBase64 = buffer.toString("base64");
+  }
+
   try {
     const reservation = await createClientReservation({
       userId: verifiedUser.userId,
@@ -231,6 +324,9 @@ export async function POST(request: Request) {
       budgetRange,
       preferredChannel,
       contactHandle,
+      attachmentName,
+      attachmentSize,
+      attachmentBase64,
     });
 
     const [latestSchedule, myReservations] = await Promise.all([

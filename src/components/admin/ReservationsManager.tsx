@@ -10,7 +10,7 @@ import {
   formatSlotTime12h,
   getManilaTodayDateString,
 } from "@/lib/schedule-utils";
-import { INPUT_LIMITS } from "@/lib/validation";
+import { formatFileSize, INPUT_LIMITS } from "@/lib/validation";
 import type {
   AvailabilityOverride,
   AvailabilityRule,
@@ -456,6 +456,11 @@ export function ReservationsManager({
                             <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
                               {res.projectCategory}
                             </span>
+                            {res.attachmentName && (
+                              <span className="rounded-full border border-accent/35 bg-accent/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                                PDF Attached
+                              </span>
+                            )}
                           </div>
                           <p className="font-mono text-xs text-fg/85">
                             {formatFriendlyDate(res.slotDate)} ·{" "}
@@ -599,6 +604,43 @@ export function ReservationsManager({
                       <p className="text-xs sm:text-sm leading-relaxed text-fg/85 whitespace-pre-line break-words">
                         {res.projectDetails}
                       </p>
+                      {res.attachmentName && (
+                        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-line-strong bg-surface px-3.5 py-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15 font-mono text-[10px] font-bold uppercase text-accent">
+                              PDF
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold text-fg">
+                                {res.attachmentName}
+                              </p>
+                              <p className="font-mono text-[10px] text-muted">
+                                Client Instructions / Structure
+                                {res.attachmentSize > 0
+                                  ? ` · ${formatFileSize(res.attachmentSize)}`
+                                  : ""}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <a
+                              href={`/api/admin/reservations/${res.id}/attachment`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-bg hover:opacity-90"
+                            >
+                              View PDF ↗
+                            </a>
+                            <a
+                              href={`/api/admin/reservations/${res.id}/attachment?download=1`}
+                              className="rounded-full border border-line-strong bg-surface-2 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
+                            >
+                              Download
+                            </a>
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* Private Client Reply & Meeting Link */}

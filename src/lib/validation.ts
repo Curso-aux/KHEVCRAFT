@@ -56,6 +56,8 @@ export const INPUT_LIMITS = {
   reservationContactHandleMax: 80,
   reservationAdminNoteMax: 300,
   reservationMeetingUrlMax: 300,
+  reservationPdfNameMax: 120,
+  reservationPdfMaxBytes: 5 * 1024 * 1024, // 5 MB
   availabilityOverrideReasonMax: 100,
   maxAdvanceBookingDays: 60,
 } as const;
@@ -146,4 +148,30 @@ export function clampInt(
   const n = Number(raw);
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+/**
+ * Produces a safe, clean PDF display/download filename (no path traversal,
+ * quotes, or control chars, always ending in ".pdf").
+ */
+export function sanitizePdfFilename(raw: string): string {
+  const base = raw
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .replace(/^.*[\\/]/, "")
+    .replace(/["'<>:|?*\\\/]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  const withoutExt = base.replace(/\.pdf$/i, "").trim() || "project-brief";
+  const trimmed = withoutExt
+    .slice(0, INPUT_LIMITS.reservationPdfNameMax - 4)
+    .trim();
+  return `${trimmed || "project-brief"}.pdf`;
+}
+
+export function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }

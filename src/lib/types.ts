@@ -147,10 +147,19 @@ export type ClientReservation = {
   budgetRange: string;
   preferredChannel: string;
   contactHandle: string;
+  attachmentName: string;
+  attachmentSize: number;
   status: ReservationStatus;
   adminNote: string;
   meetingUrl: string;
   createdAt: string;
+};
+
+export type ReservationAttachment = {
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  contentBase64: string;
 };
 
 export type PublicScheduleQueueData = {

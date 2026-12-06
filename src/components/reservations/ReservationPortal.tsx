@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTheme } from "@/components/providers/ThemeProvider";
@@ -16,6 +16,7 @@ import {
   getManilaTodayDateString,
 } from "@/lib/schedule-utils";
 import {
+  formatFileSize,
   INPUT_LIMITS,
   RESERVATION_BUDGETS,
   RESERVATION_CATEGORIES,
@@ -209,6 +210,9 @@ export function ReservationPortal({
     RESERVATION_CHANNELS[0]
   );
   const [contactHandle, setContactHandle] = useState("");
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [isDraggingPdf, setIsDraggingPdf] = useState(false);
+  const pdfInputRef = useRef<HTMLInputElement | null>(null);
 
   const [signingIn, setSigningIn] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -503,6 +507,34 @@ export function ReservationPortal({
     }
   };
 
+  const handleSelectPdf = (file: File | null) => {
+    setError(null);
+    if (!file) {
+      setPdfFile(null);
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
+      return;
+    }
+    const isPdf =
+      file.type === "application/pdf" ||
+      file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      setError("Please attach a PDF file (.pdf) only.");
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
+      return;
+    }
+    if (file.size <= 0) {
+      setError("The selected PDF file is empty.");
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
+      return;
+    }
+    if (file.size > INPUT_LIMITS.reservationPdfMaxBytes) {
+      setError("Attached PDF must be 5 MB or smaller.");
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
+      return;
+    }
+    setPdfFile(file);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
@@ -552,20 +584,23 @@ export function ReservationPortal({
 
     setSubmitting(true);
     try {
+      const formData = new FormData();
+      formData.append("slotDate", selectedDate);
+      formData.append("slotTime", selectedTime);
+      formData.append("projectCategory", projectCategory);
+      formData.append("projectTitle", projectTitle.trim());
+      formData.append("projectDetails", projectDetails.trim());
+      formData.append("targetTimeline", targetTimeline);
+      formData.append("budgetRange", budgetRange);
+      formData.append("preferredChannel", preferredChannel);
+      formData.append("contactHandle", contactHandle.trim());
+      if (pdfFile) {
+        formData.append("attachment", pdfFile, pdfFile.name);
+      }
+
       const res = await fetch("/api/reservations", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slotDate: selectedDate,
-          slotTime: selectedTime,
-          projectCategory,
-          projectTitle: projectTitle.trim(),
-          projectDetails: projectDetails.trim(),
-          targetTimeline,
-          budgetRange,
-          preferredChannel,
-          contactHandle: contactHandle.trim(),
-        }),
+        body: formData,
       });
 
       const payload = (await res.json()) as {
@@ -600,6 +635,8 @@ export function ReservationPortal({
       setProjectTitle("");
       setProjectDetails("");
       setContactHandle("");
+      setPdfFile(null);
+      if (pdfInputRef.current) pdfInputRef.current.value = "";
       setSuccess(
         `Project inquiry submitted for ${formatFriendlyDate(selectedDate)}! You are now in the live client queue.`
       );
@@ -939,6 +976,32 @@ export function ReservationPortal({
                           </button>
                         ))}
                     </div>
+
+                    {res.attachmentName && (
+                      <div className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-accent">
+                            PDF
+                          </span>
+                          <span className="truncate text-xs font-medium text-fg">
+                            {res.attachmentName}
+                          </span>
+                          {res.attachmentSize > 0 && (
+                            <span className="shrink-0 font-mono text-[10px] text-muted">
+                              {formatFileSize(res.attachmentSize)}
+                            </span>
+                          )}
+                        </div>
+                        <a
+                          href={`/api/reservations/${res.id}/attachment`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-fg underline decoration-line-strong underline-offset-2 hover:text-accent"
+                        >
+                          View ↗
+                        </a>
+                      </div>
+                    )}
 
                     {(res.adminNote || res.meetingUrl) && (
                       <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/8 p-3 space-y-2">
@@ -1515,6 +1578,135 @@ export function ReservationPortal({
               />
             </div>
 
+            {/* Optional PDF Attachment (Project Instructions / Structure / Wireframes) */}
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label
+                  htmlFor="res-pdf"
+                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
+                >
+                  <span>Instructions / Structure PDF</span>
+                  <span className="rounded-full border border-line bg-surface-2 px-1.5 py-0.5 text-[9px] font-medium text-muted">
+                    Optional
+                  </span>
+                </label>
+                <span className="font-mono text-[10px] text-muted">
+                  PDF only · Max 5 MB
+                </span>
+              </div>
+
+              <input
+                ref={pdfInputRef}
+                id="res-pdf"
+                type="file"
+                accept="application/pdf,.pdf"
+                onChange={(e) =>
+                  handleSelectPdf(e.target.files?.[0] ?? null)
+                }
+                className="sr-only"
+              />
+
+              {pdfFile ? (
+                <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-500/35 bg-emerald-500/8 px-3.5 py-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15 font-mono text-[10px] font-bold uppercase text-accent">
+                      PDF
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-fg">
+                        {pdfFile.name}
+                      </p>
+                      <p className="font-mono text-[10px] text-muted">
+                        {formatFileSize(pdfFile.size)} · Ready to attach
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => pdfInputRef.current?.click()}
+                      className="rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted hover:border-fg hover:text-fg"
+                    >
+                      Change
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPdf(null)}
+                      className="rounded-full border border-red-500/35 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-red-500 hover:bg-red-500/10"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => pdfInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      pdfInputRef.current?.click();
+                    }
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingPdf(true);
+                  }}
+                  onDragLeave={() => setIsDraggingPdf(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDraggingPdf(false);
+                    handleSelectPdf(e.dataTransfer.files?.[0] ?? null);
+                  }}
+                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed px-3.5 py-3 transition-colors ${
+                    isDraggingPdf
+                      ? "border-accent bg-accent/8"
+                      : "border-line-strong bg-input/70 hover:border-fg hover:bg-surface"
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                        />
+                        <polyline
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          points="14 2 14 8 20 8"
+                        />
+                        <line x1="12" y1="18" x2="12" y2="12" />
+                        <polyline points="9 15 12 12 15 15" />
+                      </svg>
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-fg">
+                        Attach your project PDF (instructions, structure, or
+                        wireframes)
+                      </p>
+                      <p className="text-[11px] text-muted">
+                        Click to browse or drag &amp; drop a .pdf file here so{" "}
+                        {ownerName} can follow your specs
+                      </p>
+                    </div>
+                  </div>
+                  <span className="hidden sm:inline-block shrink-0 rounded-full border border-line bg-surface px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-fg">
+                    Browse PDF
+                  </span>
+                </div>
+              )}
+            </div>
+
             {/* Live Required Fields Checklist */}
             <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-input/70 px-3 py-2.5">
               <span className="font-mono text-[10px] uppercase tracking-wider text-muted mr-1">
@@ -1543,8 +1735,9 @@ export function ReservationPortal({
             </div>
 
             <p className="text-[11px] text-muted leading-relaxed">
-              Private by design: your project title, brief, budget, email, and
-              contact details are encrypted in storage and visible{" "}
+              Private by design: your project title, brief, attached PDF,
+              budget, email, and contact details are stored privately and
+              visible{" "}
               <strong className="font-medium text-fg">
                 only in {ownerName}&apos;s Owner Admin Console
               </strong>
