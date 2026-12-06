@@ -77,7 +77,7 @@ export function ResumeSection() {
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-48 right-0 h-[440px] w-[440px] rounded-full blur-3xl opacity-[0.07] transition-colors duration-700"
+        className="pointer-events-none absolute -top-40 right-0 h-[440px] w-[440px] rounded-full blur-3xl opacity-[0.12] transition-colors duration-700"
         style={{ backgroundColor: activeAccent }}
       />
 
@@ -87,7 +87,12 @@ export function ResumeSection() {
           {...reveal}
           className="mb-6 sm:mb-8 border-b border-line pb-4 sm:pb-6"
         >
-          <p className="text-[11px] font-mono uppercase tracking-[0.26em] text-muted mb-2.5">
+          <p className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-[0.26em] text-muted mb-2.5">
+            <span
+              aria-hidden="true"
+              className="h-[2px] w-4 rounded-full transition-colors duration-500"
+              style={{ backgroundColor: activeAccent }}
+            />
             Curriculum Vitae
           </p>
           <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase leading-[0.92] sm:leading-[0.9] tracking-tight text-metallic break-words">
@@ -309,9 +314,9 @@ export function ResumeSection() {
                             key={skill.name}
                             onMouseEnter={() => setCursor("link")}
                             onMouseLeave={() => setCursor("default")}
-                            className="flex items-center justify-between rounded-xl border border-line bg-surface-2/60 px-3 py-2 transition-all duration-200 hover:border-line-strong hover:bg-surface-2"
+                            className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 shadow-2xs transition-all duration-200 hover:border-line-strong hover:-translate-y-0.5"
                           >
-                            <span className="text-[13px] font-normal tracking-[-0.01em] text-fg/90 truncate">
+                            <span className="text-[13px] font-medium tracking-[-0.01em] text-fg/90 truncate">
                               {skill.name}
                             </span>
                           </div>

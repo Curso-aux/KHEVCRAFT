@@ -17,7 +17,7 @@ export function Navbar() {
   const navLinks = navigation && navigation.length > 0 ? navigation : DEFAULT_NAV_LINKS;
 
   return (
-    <header className="fixed top-0 inset-x-0 z-40 px-4 sm:px-6 lg:px-10 py-2.5 sm:py-3.5 pt-[max(0.625rem,env(safe-area-inset-top))] flex items-center justify-between gap-2 sm:gap-4 bg-bg/85 backdrop-blur-md border-b border-line/70 transition-colors">
+    <header className="fixed top-0 inset-x-0 z-40 px-4 sm:px-6 lg:px-10 h-14 sm:h-15 pt-[env(safe-area-inset-top)] flex items-center justify-between gap-2 sm:gap-4 bg-bg/92 backdrop-blur-xl border-b border-line transition-colors">
       <a
         href="#work"
         onMouseEnter={() => setCursor("link")}
@@ -27,10 +27,10 @@ export function Navbar() {
         {profile.brand}
       </a>
 
-      <div className="flex items-center gap-3 sm:gap-6 lg:gap-7">
+      <div className="flex items-center gap-2.5 sm:gap-5 lg:gap-6">
         <nav
           aria-label="Primary"
-          className="flex items-center gap-3.5 sm:gap-6 lg:gap-7"
+          className="flex items-center gap-1 sm:gap-1.5"
         >
           {navLinks.map((link) => (
             <a
@@ -38,7 +38,7 @@ export function Navbar() {
               href={link.href}
               onMouseEnter={() => setCursor("link")}
               onMouseLeave={() => setCursor("default")}
-              className="py-1 text-[11px] sm:text-xs font-medium uppercase tracking-[0.14em] sm:tracking-[0.16em] text-muted hover:text-fg transition-colors whitespace-nowrap"
+              className="rounded-full px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] text-muted hover:text-fg hover:bg-surface-2/80 transition-colors whitespace-nowrap"
             >
               {link.label}
             </a>
@@ -48,9 +48,9 @@ export function Navbar() {
         <div
           onMouseEnter={() => setCursor("link")}
           onMouseLeave={() => setCursor("default")}
-          className="shrink-0"
+          className="shrink-0 pl-1 border-l border-line"
         >
-          <ThemeToggle />
+          <ThemeToggle showLabel />
         </div>
       </div>
     </header>

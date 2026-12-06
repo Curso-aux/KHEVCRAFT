@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { useTheme } from "@/components/providers/ThemeProvider";
 import { KineticTitle } from "@/components/ui/KineticTitle";
 import { ProjectInfo } from "@/components/ui/ProjectInfo";
 import { CarouselHints } from "@/components/ui/CarouselHints";
@@ -17,6 +18,8 @@ const Scene = dynamic(() => import("@/components/three/Scene"), {
 
 export function HeroSplit() {
   const { profile, projects, site } = usePortfolio();
+  const { theme } = useTheme();
+  const isLight = theme === "light";
   const activeIndex = useCarouselStore((s) => s.activeIndex);
   const setIntroDone = useCarouselStore((s) => s.setIntroDone);
   const setCursor = useCarouselStore((s) => s.setCursor);
@@ -71,11 +74,21 @@ export function HeroSplit() {
   return (
     <section
       id="work"
-      className="relative flex flex-col pt-12 sm:pt-14 lg:pt-0 lg:grid lg:grid-cols-[55%_45%] min-h-0 lg:h-[92svh] lg:min-h-[620px] lg:max-h-[840px] overflow-x-clip lg:overflow-hidden"
+      className="relative flex flex-col pt-14 sm:pt-15 lg:grid lg:grid-cols-[54%_46%] min-h-0 lg:h-[94svh] lg:min-h-[640px] lg:max-h-[860px] overflow-x-clip lg:overflow-hidden"
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-grid"
+      />
+      {/* Dynamic Ambient Studio Aura synced with active project accent */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 transition-all duration-700"
+        style={{
+          background: isLight
+            ? `radial-gradient(ellipse 52% 58% at 28% 52%, ${activeAccent}20 0%, transparent 70%), radial-gradient(ellipse 46% 50% at 84% 22%, ${activeAccent}14 0%, transparent 68%)`
+            : `radial-gradient(ellipse 48% 54% at 28% 50%, ${activeAccent}1f 0%, transparent 68%)`,
+        }}
       />
 
       {/* Left Column: 3D Laptop Carousel */}
@@ -86,22 +99,26 @@ export function HeroSplit() {
           }
         }}
         onMouseLeave={() => setCursor("default")}
-        className="relative h-[38svh] min-h-[260px] max-h-[370px] sm:h-[44svh] sm:max-h-[430px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none"
+        className="relative h-[38svh] min-h-[265px] max-h-[380px] sm:h-[44svh] sm:max-h-[430px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none overflow-hidden"
       >
         <Scene projects={projects} />
+
+        {/* Soft top & bottom studio fades so neighboring carousel laptops glide cleanly */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-60 transition-all duration-700"
-          style={{
-            background: `radial-gradient(circle at 50% 50%, ${activeAccent}1c 0%, transparent 60%)`,
-          }}
+          className="pointer-events-none hidden lg:block absolute inset-x-0 top-0 h-16 z-10 bg-gradient-to-b from-bg via-bg/65 to-transparent"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute inset-x-0 bottom-0 h-20 z-10 bg-gradient-to-t from-bg via-bg/70 to-transparent"
+        />
+
         <Loader />
         <CarouselHints />
       </div>
 
       {/* Right Column: Developer Profile Badge + Eyebrow + Kinetic Headline + Details */}
-      <div className="relative z-10 flex flex-col justify-center px-4 sm:px-6 pt-3 pb-8 sm:pt-4 sm:pb-10 lg:py-0 lg:pr-10 lg:pl-6">
+      <div className="relative z-10 flex flex-col justify-center px-4 sm:px-6 pt-3 pb-8 sm:pt-4 sm:pb-10 lg:py-6 lg:pr-10 lg:pl-6">
         {/* Studio Developer Profile Pill */}
         <a
           href="#resume"
@@ -113,10 +130,10 @@ export function HeroSplit() {
             setCardHovered(false);
             setCursor("default");
           }}
-          className="studio-card group mb-3.5 lg:mb-5 inline-flex w-full max-w-lg items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 lg:px-4 lg:py-2.5 backdrop-blur-md transition-all duration-200 hover:border-line-strong"
+          className="studio-card group mb-4 lg:mb-5 inline-flex w-full max-w-lg items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 lg:px-4 lg:py-3 backdrop-blur-md transition-all duration-200 hover:border-line-strong hover:-translate-y-0.5"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="relative h-10 w-10 lg:h-11 lg:w-11 shrink-0 overflow-hidden rounded-full ring-1 ring-line-strong bg-bg">
+            <div className="relative h-10 w-10 lg:h-11 lg:w-11 shrink-0 overflow-hidden rounded-full ring-2 ring-line bg-bg">
               <Image
                 src={profile.photo}
                 alt={profile.name}
@@ -124,19 +141,15 @@ export function HeroSplit() {
                 unoptimized
                 priority
                 sizes="44px"
-                className="object-cover object-[42%_28%] scale-[1.16] contrast-[1.04] saturate-[0.88] brightness-[0.96] transition-transform duration-500 ease-out group-hover:scale-[1.22]"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_12px_rgba(11,11,12,0.5)]"
+                className="object-cover object-[42%_28%] scale-[1.16] contrast-[1.04] saturate-[0.9] brightness-[0.97] transition-transform duration-500 ease-out group-hover:scale-[1.22]"
               />
             </div>
 
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium tracking-[-0.015em] text-fg leading-tight">
+              <p className="truncate text-sm font-semibold tracking-[-0.015em] text-fg leading-tight">
                 {profile.name}
               </p>
-              <p className="truncate text-xs font-light tracking-[-0.005em] text-fg/50 mt-0.5">
+              <p className="truncate text-xs font-normal tracking-[-0.005em] text-muted mt-0.5">
                 {profile.program} · {profile.school}
               </p>
             </div>
@@ -145,20 +158,21 @@ export function HeroSplit() {
           <span
             className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium tracking-wide transition-colors duration-200 ${
               cardHovered
-                ? "border-line-strong bg-surface-2 text-fg"
-                : "border-line bg-surface-2/60 text-muted"
+                ? "border-fg bg-fg text-bg"
+                : "border-line bg-surface-2 text-fg/80"
             }`}
           >
             Resume ↓
           </span>
         </a>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           <span
             aria-hidden="true"
-            className="h-px w-5 bg-fg/35"
+            className="h-[2px] w-5 rounded-full transition-colors duration-500"
+            style={{ backgroundColor: activeAccent }}
           />
-          <span className="font-mono text-[11px] uppercase tracking-[0.26em] text-fg/50">
+          <span className="font-mono text-[11px] uppercase tracking-[0.24em] text-muted">
             {site?.heroEyebrow ?? "Selected Projects"}
           </span>
         </div>

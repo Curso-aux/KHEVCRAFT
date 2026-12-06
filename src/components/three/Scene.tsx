@@ -19,30 +19,30 @@ export default function Scene({ projects }: SceneProps) {
   const { theme } = useTheme();
   const isLight = theme === "light";
 
-  const bgColor = isLight ? "#f5f5f7" : "#0b0b0c";
+  const bgColor = isLight ? "#f6f4ef" : "#0b0b0c";
 
   return (
     <Canvas
       dpr={[1, isDesktop ? 2 : 1.5]}
       camera={{ position: [0, 0.4, 6.5], fov: 35 }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
+      gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       className={
         isDesktop ? "h-full w-full touch-none" : "h-full w-full touch-pan-y"
       }
     >
-      <color attach="background" args={[bgColor]} />
-      <fog attach="fog" args={[bgColor, isLight ? 9.2 : 8.5, isLight ? 17.5 : 16.5]} />
+      {!isLight && <color attach="background" args={[bgColor]} />}
+      <fog attach="fog" args={[bgColor, isLight ? 8.8 : 8.5, 16.5]} />
 
-      <ambientLight intensity={isLight ? 0.85 : 0.42} />
+      <ambientLight intensity={isLight ? 0.9 : 0.42} />
       <directionalLight
         position={[3.5, 5.5, 4.5]}
-        intensity={isLight ? 1.55 : 1.35}
-        color={isLight ? "#ffffff" : "#f8fafc"}
+        intensity={isLight ? 1.65 : 1.35}
+        color={isLight ? "#fffdf9" : "#f8fafc"}
       />
       <directionalLight
         position={[-4.5, 2.5, -2]}
-        intensity={isLight ? 0.65 : 0.5}
-        color={isLight ? "#e2e8f0" : "#cbd5e1"}
+        intensity={isLight ? 0.72 : 0.5}
+        color={isLight ? "#f1efe9" : "#cbd5e1"}
       />
 
       <Environment resolution={256}>

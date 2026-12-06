@@ -163,6 +163,7 @@ export function ReviewsSection({
   supabasePublishableKey,
 }: ReviewsSectionProps) {
   const setCursor = useCarouselStore((s) => s.setCursor);
+  const activeAccent = useCarouselStore((s) => s.activeAccent);
   const { theme } = useTheme();
   const isLight = theme === "light";
   const prefersReducedMotion = useReducedMotion();
@@ -404,6 +405,11 @@ export function ReviewsSection({
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-grid opacity-30"
       />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-36 -left-24 h-[400px] w-[400px] rounded-full blur-3xl opacity-[0.11] transition-colors duration-700"
+        style={{ backgroundColor: activeAccent }}
+      />
 
       <div className="relative z-10 mx-auto max-w-6xl">
         {/* Section Header */}
@@ -412,7 +418,12 @@ export function ReviewsSection({
           className="mb-6 sm:mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between border-b border-line pb-4 sm:pb-6"
         >
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-muted mb-2.5">
+            <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.26em] text-muted mb-2.5">
+              <span
+                aria-hidden="true"
+                className="h-[2px] w-4 rounded-full transition-colors duration-500"
+                style={{ backgroundColor: activeAccent }}
+              />
               Client Feedback
             </p>
             <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase leading-[0.92] sm:leading-[0.9] tracking-tight text-metallic">

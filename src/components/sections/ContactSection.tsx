@@ -10,6 +10,7 @@ type ContactKey = "email" | "facebook" | "phone";
 export function ContactSection() {
   const { profile, site } = usePortfolio();
   const setCursor = useCarouselStore((s) => s.setCursor);
+  const activeAccent = useCarouselStore((s) => s.activeAccent);
   const prefersReducedMotion = useReducedMotion();
 
   const [copiedKey, setCopiedKey] = useState<ContactKey | null>(null);
@@ -126,6 +127,11 @@ export function ContactSection() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-grid opacity-30"
       />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-32 right-0 h-[380px] w-[380px] rounded-full blur-3xl opacity-[0.11] transition-colors duration-700"
+        style={{ backgroundColor: activeAccent }}
+      />
 
       <div className="relative z-10 mx-auto max-w-6xl">
         {/* Header */}
@@ -134,7 +140,12 @@ export function ContactSection() {
           className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between mb-6 sm:mb-8 border-b border-line pb-4 sm:pb-6"
         >
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-muted mb-2.5">
+            <p className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.26em] text-muted mb-2.5">
+              <span
+                aria-hidden="true"
+                className="h-[2px] w-4 rounded-full transition-colors duration-500"
+                style={{ backgroundColor: activeAccent }}
+              />
               Contact · {profile.address}
             </p>
             <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl uppercase leading-[0.94] sm:leading-[0.92] tracking-tight text-metallic max-w-2xl">
