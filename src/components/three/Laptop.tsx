@@ -8,6 +8,7 @@ import { easing } from "maath";
 import type { Project } from "@/lib/types";
 import type { Theme } from "@/components/providers/ThemeProvider";
 import { useCarouselStore } from "@/store/useCarouselStore";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { LaptopScreenOS } from "./LaptopScreenOS";
 
 type LaptopProps = {
@@ -271,10 +272,15 @@ export function Laptop({
   const camLedRef = useRef<THREE.MeshBasicMaterial>(null);
 
   const selectedSlug = useCarouselStore((s) => s.selectedSlug);
+  const activeSlide = useCarouselStore((s) => s.activeSlide);
+  const setActiveSlide = useCarouselStore((s) => s.setActiveSlide);
+  const setMobileZoomOpen = useCarouselStore((s) => s.setMobileZoomOpen);
   const goTo = useCarouselStore((s) => s.goTo);
   const openProject = useCarouselStore((s) => s.openProject);
+  const switchFocusedProject = useCarouselStore((s) => s.switchFocusedProject);
   const closeProject = useCarouselStore((s) => s.closeProject);
   const setCursor = useCarouselStore((s) => s.setCursor);
+  const isMobileViewport = useMediaQuery("(max-width: 767px)");
   const isFocused = selectedSlug === project.slug;
 
   const isLight = theme === "light";
@@ -767,10 +773,13 @@ export function Laptop({
                 projectIndex={index}
                 projects={projects}
                 theme={theme}
+                activeSlide={activeSlide}
+                onSlideChange={setActiveSlide}
+                mobileStageOnly={isMobileViewport}
+                onOpenMobileZoom={() => setMobileZoomOpen(true)}
                 onClose={closeProject}
                 onSelectProject={(idx, slug) => {
-                  goTo(idx);
-                  openProject(slug);
+                  switchFocusedProject(idx, slug);
                 }}
               />
             </Html>

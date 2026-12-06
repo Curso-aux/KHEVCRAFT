@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { KineticTitle } from "@/components/ui/KineticTitle";
 import { ProjectInfo } from "@/components/ui/ProjectInfo";
 import { CarouselHints } from "@/components/ui/CarouselHints";
@@ -22,10 +23,40 @@ export function HeroSplit() {
   const isLight = theme === "light";
   const activeIndex = useCarouselStore((s) => s.activeIndex);
   const selectedSlug = useCarouselStore((s) => s.selectedSlug);
+  const activeSlide = useCarouselStore((s) => s.activeSlide);
+  const setActiveSlide = useCarouselStore((s) => s.setActiveSlide);
+  const mobileZoomOpen = useCarouselStore((s) => s.mobileZoomOpen);
+  const setMobileZoomOpen = useCarouselStore((s) => s.setMobileZoomOpen);
+  const switchFocusedProject = useCarouselStore((s) => s.switchFocusedProject);
   const closeProject = useCarouselStore((s) => s.closeProject);
   const setIntroDone = useCarouselStore((s) => s.setIntroDone);
   const setCursor = useCarouselStore((s) => s.setCursor);
+  const isMobile = useMediaQuery("(max-width: 767px)");
   const isLaptopZoomed = selectedSlug !== null;
+  const mobileSwipeRef = useRef<{ x: number; y: number } | null>(null);
+
+  const focusedProjectIndex = projects.findIndex((p) => p.slug === selectedSlug);
+  const focusedProject =
+    focusedProjectIndex >= 0 ? projects[focusedProjectIndex] : null;
+  const focusedGallery = focusedProject
+    ? focusedProject.gallery.length > 0
+      ? focusedProject.gallery
+      : [focusedProject.cover]
+    : [];
+  const safeFocusedSlide =
+    focusedGallery.length > 0
+      ? ((activeSlide % focusedGallery.length) + focusedGallery.length) %
+        focusedGallery.length
+      : 0;
+  const focusedActiveSrc =
+    focusedGallery[safeFocusedSlide] ?? focusedProject?.cover ?? "";
+
+  const stepMobileSlide = (delta: number) => {
+    if (focusedGallery.length <= 1) return;
+    setActiveSlide(
+      (safeFocusedSlide + delta + focusedGallery.length) % focusedGallery.length
+    );
+  };
   const [cardHovered, setCardHovered] = useState(false);
   const [cardSpotlight, setCardSpotlight] = useState<{ x: number; y: number }>({
     x: 50,
@@ -132,55 +163,379 @@ export function HeroSplit() {
 
       {/* Left Column: Real 3D Executive Office Room + 3D Laptop Carousel (expands seamlessly on laptop zoom) */}
       <div
-        onMouseEnter={() => {
-          if (useCarouselStore.getState().selectedSlug === null) {
-            setCursor("scroll");
-          }
-        }}
-        onMouseLeave={() => setCursor("default")}
         className={
           isLaptopZoomed
-            ? "fixed inset-0 z-50 h-[100dvh] w-screen bg-bg overflow-hidden"
-            : "relative h-[40svh] min-h-[275px] max-h-[400px] sm:h-[46svh] sm:max-h-[450px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none overflow-hidden"
+            ? "fixed inset-0 z-50 flex flex-col bg-bg overflow-hidden"
+            : "contents"
         }
       >
-        <div className="relative z-10 h-full w-full">
-          <Scene projects={projects} />
+        <div
+          onMouseEnter={() => {
+            if (useCarouselStore.getState().selectedSlug === null) {
+              setCursor("scroll");
+            }
+          }}
+          onMouseLeave={() => setCursor("default")}
+          onPointerDown={(e) => {
+            if (!isLaptopZoomed || !isMobile) return;
+            mobileSwipeRef.current = { x: e.clientX, y: e.clientY };
+          }}
+          onPointerUp={(e) => {
+            if (!isLaptopZoomed || !isMobile || !mobileSwipeRef.current) return;
+            const start = mobileSwipeRef.current;
+            mobileSwipeRef.current = null;
+            const dx = e.clientX - start.x;
+            const dy = e.clientY - start.y;
+            if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy)) {
+              stepMobileSlide(dx < 0 ? 1 : -1);
+            }
+          }}
+          onPointerCancel={() => {
+            mobileSwipeRef.current = null;
+          }}
+          className={
+            isLaptopZoomed
+              ? isMobile
+                ? "relative h-[38dvh] min-h-[240px] max-h-[340px] w-full shrink-0 overflow-hidden touch-pan-y"
+                : "relative flex-1 h-full w-full overflow-hidden"
+              : "relative h-[43svh] min-h-[290px] max-h-[410px] sm:h-[46svh] sm:max-h-[450px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none overflow-hidden"
+          }
+        >
+          <div className="relative z-10 h-full w-full">
+            <Scene projects={projects} />
+          </div>
+
+          {/* Floating Exit Bar When Zoomed Inside the 3D Laptop */}
+          {isLaptopZoomed && (
+            <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 right-3 sm:top-4 sm:left-4 sm:right-4 z-[60] flex items-center justify-between pointer-events-none">
+              <button
+                type="button"
+                onClick={closeProject}
+                className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface/90 px-3.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10.5px] sm:text-[11px] uppercase tracking-wider text-fg shadow-xl backdrop-blur-md transition-colors hover:border-fg active:scale-95"
+              >
+                <span aria-hidden="true">←</span>
+                <span>{isMobile ? "Back" : "Back to Studio"}</span>
+              </button>
+
+              {isMobile && focusedGallery.length > 0 ? (
+                <div className="pointer-events-auto flex items-center gap-1.5">
+                  <span className="inline-flex items-center rounded-full border border-line bg-surface/85 px-2.5 py-1 font-mono text-[10px] text-fg tabular-nums backdrop-blur-md">
+                    {safeFocusedSlide + 1}/{focusedGallery.length}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setMobileZoomOpen(true)}
+                    aria-label="Zoom screenshot fullscreen"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line-strong bg-surface/90 text-xs text-fg shadow-md backdrop-blur-md active:scale-95"
+                  >
+                    ⤢
+                  </button>
+                </div>
+              ) : (
+                <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted backdrop-blur-md">
+                  <span>ESC to exit · ← → slides</span>
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Seamless studio edge blending into the Hero layout */}
+          {!isLaptopZoomed && (
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-20 xl:w-28 z-[15] bg-gradient-to-l from-bg via-bg/55 to-transparent"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-[15] bg-gradient-to-t from-bg/85 via-bg/30 to-transparent"
+              />
+              <CarouselHints />
+            </>
+          )}
+
+          <Loader />
         </div>
 
-        {/* Floating Exit Bar When Zoomed Inside the 3D Laptop */}
-        {isLaptopZoomed && (
-          <div className="fixed top-4 left-4 right-4 z-[60] flex items-center justify-between pointer-events-none">
-            <button
-              type="button"
-              onClick={closeProject}
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/90 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg shadow-xl backdrop-blur-md transition-colors hover:border-fg active:scale-95"
-            >
-              <span aria-hidden="true">←</span>
-              <span>Back to Studio</span>
-            </button>
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted backdrop-blur-md">
-              <span>ESC to exit · ← → slides</span>
-            </span>
+        {/* Mobile Companion Project Sheet Below Zoomed 3D Laptop (Thumb-Friendly & Fully Readable) */}
+        {isLaptopZoomed && isMobile && focusedProject && (
+          <div
+            className={`relative z-20 flex flex-1 flex-col min-h-0 border-t border-line ${
+              isLight ? "bg-surface" : "bg-[#111116]"
+            }`}
+          >
+            {/* Scrollable Mobile Project Info */}
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-3 pb-4 space-y-3.5">
+              {/* Swipe Hint + Thumbnail Filmstrip */}
+              {focusedGallery.length > 1 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                      <span>← Swipe laptop screen →</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => stepMobileSlide(-1)}
+                        aria-label="Previous screenshot"
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface-2 text-xs text-fg active:scale-95"
+                      >
+                        ‹
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => stepMobileSlide(1)}
+                        aria-label="Next screenshot"
+                        className="flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface-2 text-xs text-fg active:scale-95"
+                      >
+                        ›
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+                    {focusedGallery.map((src, i) => {
+                      const active = i === safeFocusedSlide;
+                      return (
+                        <button
+                          key={`m-thumb-${src}-${i}`}
+                          type="button"
+                          onClick={() => setActiveSlide(i)}
+                          style={{
+                            borderColor: active
+                              ? focusedProject.accent
+                              : undefined,
+                          }}
+                          className={`relative h-12 aspect-[16/9] shrink-0 overflow-hidden rounded-lg border-2 transition-opacity ${
+                            active
+                              ? "opacity-100"
+                              : "border-line opacity-55"
+                          } ${isLight ? "bg-[#eae7df]" : "bg-[#08080c]"}`}
+                        >
+                          <Image
+                            src={src}
+                            alt={`Slide ${i + 1}`}
+                            fill
+                            unoptimized
+                            sizes="96px"
+                            className="object-contain p-0.5"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Title + Metadata */}
+              <div>
+                <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] font-semibold text-fg tabular-nums">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ backgroundColor: focusedProject.accent }}
+                    />
+                    {String(focusedProjectIndex + 1).padStart(2, "0")}/
+                    {String(projects.length).padStart(2, "0")}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                    {focusedProject.year} · {focusedProject.role}
+                  </span>
+                </div>
+
+                <h2 className="font-display text-3xl uppercase leading-[0.94] tracking-tight text-fg">
+                  {focusedProject.title}
+                </h2>
+                {focusedProject.tagline && (
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
+                    {focusedProject.tagline}
+                  </p>
+                )}
+              </div>
+
+              {/* Overview */}
+              <div className="rounded-xl border border-line bg-input/75 p-3">
+                <p className="font-mono text-[9.5px] uppercase tracking-[0.18em] text-muted mb-1">
+                  Overview
+                </p>
+                <p className="text-xs leading-relaxed text-fg/85">
+                  {focusedProject.description}
+                </p>
+              </div>
+
+              {/* Tech Stack */}
+              <div className="flex flex-wrap gap-1.5">
+                {focusedProject.stack.map((tech) => (
+                  <span
+                    key={tech}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-fg/85"
+                  >
+                    <TechIcon name={tech} className="h-3.5 w-3.5 shrink-0" />
+                    <span>{tech}</span>
+                  </span>
+                ))}
+              </div>
+
+              {/* Action Links */}
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {focusedProject.liveUrl &&
+                focusedProject.liveUrl.trim() !== "" &&
+                focusedProject.liveUrl.trim() !== "#" ? (
+                  <a
+                    href={focusedProject.liveUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ backgroundColor: focusedProject.accent }}
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-white"
+                  >
+                    <span>Live Site</span>
+                    <span aria-hidden="true">↗</span>
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                    <span className="h-1.5 w-1.5 rounded-full bg-muted" />
+                    <span>Local-Hosted</span>
+                  </span>
+                )}
+
+                {focusedProject.repoUrl &&
+                  focusedProject.repoUrl.trim() !== "" &&
+                  focusedProject.repoUrl.trim() !== "#" && (
+                    <a
+                      href={focusedProject.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface-2 px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-fg"
+                    >
+                      <span>GitHub</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+              </div>
+            </div>
+
+            {/* Sticky Bottom Mobile Project Switcher Dock */}
+            {projects.length > 1 && (
+              <div className="shrink-0 border-t border-line bg-surface/95 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+                <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  {projects.map((item, idx) => {
+                    const isCurrent = item.slug === focusedProject.slug;
+                    return (
+                      <button
+                        key={`m-dock-${item.slug}`}
+                        type="button"
+                        onClick={() => {
+                          if (!isCurrent) {
+                            switchFocusedProject(idx, item.slug);
+                          }
+                        }}
+                        style={
+                          isCurrent
+                            ? { backgroundColor: item.accent }
+                            : undefined
+                        }
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider transition-colors ${
+                          isCurrent
+                            ? "border-transparent text-white font-semibold"
+                            : "border-line bg-surface-2 text-muted"
+                        }`}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{
+                            backgroundColor: isCurrent
+                              ? "#ffffff"
+                              : item.accent,
+                          }}
+                        />
+                        <span className="max-w-[110px] truncate">
+                          {item.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
-        {/* Seamless studio edge blending into the Hero layout */}
-        {!isLaptopZoomed && (
-          <>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-20 xl:w-28 z-[15] bg-gradient-to-l from-bg via-bg/55 to-transparent"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-[15] bg-gradient-to-t from-bg/85 via-bg/30 to-transparent"
-            />
-            <CarouselHints />
-          </>
-        )}
+        {/* Mobile Fullscreen Swipeable Screenshot Lightbox */}
+        {isLaptopZoomed && isMobile && mobileZoomOpen && focusedProject && (
+          <div
+            onClick={() => setMobileZoomOpen(false)}
+            onTouchStart={(e) => {
+              const t = e.touches[0];
+              if (t) mobileSwipeRef.current = { x: t.clientX, y: t.clientY };
+            }}
+            onTouchEnd={(e) => {
+              if (!mobileSwipeRef.current) return;
+              const t = e.changedTouches[0];
+              const start = mobileSwipeRef.current;
+              mobileSwipeRef.current = null;
+              if (!t) return;
+              const dx = t.clientX - start.x;
+              const dy = t.clientY - start.y;
+              if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy)) {
+                stepMobileSlide(dx < 0 ? 1 : -1);
+              }
+            }}
+            className="fixed inset-0 z-[80] flex flex-col items-center justify-center bg-black/95 p-3 backdrop-blur-lg"
+          >
+            <div className="fixed top-[max(1rem,env(safe-area-inset-top))] left-4 right-4 flex items-center justify-between">
+              <span className="rounded-full border border-white/15 bg-black/60 px-3 py-1 font-mono text-[11px] text-white/85 tabular-nums">
+                {safeFocusedSlide + 1} / {focusedGallery.length}
+              </span>
+              <button
+                type="button"
+                aria-label="Close fullscreen image"
+                onClick={() => setMobileZoomOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white"
+              >
+                ✕
+              </button>
+            </div>
 
-        <Loader />
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative h-[78dvh] w-full"
+            >
+              <Image
+                src={focusedActiveSrc}
+                alt={`${focusedProject.title} fullscreen screenshot`}
+                fill
+                unoptimized
+                sizes="100vw"
+                className="object-contain"
+              />
+            </div>
+
+            {focusedGallery.length > 1 && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="mt-3 flex items-center gap-3"
+              >
+                <button
+                  type="button"
+                  onClick={() => stepMobileSlide(-1)}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-lg text-white active:scale-95"
+                >
+                  ‹
+                </button>
+                <span className="font-mono text-[10px] uppercase tracking-wider text-white/60">
+                  Swipe left / right
+                </span>
+                <button
+                  type="button"
+                  onClick={() => stepMobileSlide(1)}
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-lg text-white active:scale-95"
+                >
+                  ›
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Right Column: Developer Profile Badge + Eyebrow + Kinetic Headline + Details */}

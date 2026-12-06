@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Project } from "@/lib/types";
 import type { Theme } from "@/components/providers/ThemeProvider";
 import { TechIcon } from "@/components/ui/TechIcon";
@@ -10,6 +10,10 @@ type LaptopScreenOSProps = {
   projectIndex: number;
   projects: Project[];
   theme: Theme;
+  activeSlide: number;
+  onSlideChange: (slide: number) => void;
+  mobileStageOnly?: boolean;
+  onOpenMobileZoom?: () => void;
   onClose: () => void;
   onSelectProject: (index: number, slug: string) => void;
 };
@@ -30,25 +34,62 @@ export function LaptopScreenOS({
   projectIndex,
   projects,
   theme,
+  activeSlide,
+  onSlideChange,
+  mobileStageOnly = false,
+  onOpenMobileZoom,
   onClose,
   onSelectProject,
 }: LaptopScreenOSProps) {
   const isLight = theme === "light";
-  const [slideIndex, setSlideIndex] = useState(0);
   const [viewMode, setViewMode] = useState<ViewMode>("preview");
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
 
   const gallery =
     project.gallery.length > 0 ? project.gallery : [project.cover];
-  const safeSlide = slideIndex % gallery.length;
+  const safeSlide =
+    ((activeSlide % gallery.length) + gallery.length) % gallery.length;
   const activeSrc = gallery[safeSlide] ?? project.cover;
 
   const prevSlide = useCallback(() => {
-    setSlideIndex((i) => (i - 1 + gallery.length) % gallery.length);
-  }, [gallery.length]);
+    onSlideChange((safeSlide - 1 + gallery.length) % gallery.length);
+  }, [gallery.length, onSlideChange, safeSlide]);
 
   const nextSlide = useCallback(() => {
-    setSlideIndex((i) => (i + 1) % gallery.length);
-  }, [gallery.length]);
+    onSlideChange((safeSlide + 1) % gallery.length);
+  }, [gallery.length, onSlideChange, safeSlide]);
+
+  const handleSwipeStart = (clientX: number, clientY: number) => {
+    swipeStartRef.current = { x: clientX, y: clientY };
+    swipedRef.current = false;
+    setDragOffsetX(0);
+  };
+
+  const handleSwipeMove = (clientX: number, clientY: number) => {
+    const start = swipeStartRef.current;
+    if (!start || gallery.length <= 1) return;
+    const dx = clientX - start.x;
+    const dy = clientY - start.y;
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) {
+      setDragOffsetX(Math.max(-180, Math.min(180, dx * 0.85)));
+    }
+  };
+
+  const handleSwipeEnd = (clientX: number, clientY: number) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    setDragOffsetX(0);
+    if (!start || gallery.length <= 1) return;
+    const dx = clientX - start.x;
+    const dy = clientY - start.y;
+    if (Math.abs(dx) >= 34 && Math.abs(dx) > Math.abs(dy)) {
+      swipedRef.current = true;
+      if (dx < 0) nextSlide();
+      else prevSlide();
+    }
+  };
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -73,6 +114,116 @@ export function LaptopScreenOS({
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [viewMode, onClose, prevSlide, nextSlide]);
+
+  // Mobile Phone Mode: Full-screen uncropped swipeable gallery directly on the 3D laptop glass
+  // (Project details, tech stack, links, & dock render cleanly at readable mobile scale below the 3D laptop)
+  if (mobileStageOnly) {
+    return (
+      <div
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          handleSwipeStart(e.clientX, e.clientY);
+        }}
+        onPointerMove={(e) => {
+          if (swipeStartRef.current) {
+            e.stopPropagation();
+            handleSwipeMove(e.clientX, e.clientY);
+          }
+        }}
+        onPointerUp={(e) => {
+          e.stopPropagation();
+          handleSwipeEnd(e.clientX, e.clientY);
+        }}
+        onPointerCancel={(e) => {
+          e.stopPropagation();
+          swipeStartRef.current = null;
+          setDragOffsetX(0);
+        }}
+        style={{
+          width: 980,
+          height: 574,
+          touchAction: "pan-y",
+        }}
+        className={`relative flex flex-col overflow-hidden select-none ${
+          isLight ? "bg-[#ece8e0]" : "bg-[#08080c]"
+        }`}
+      >
+        {/* Full-Screen Sliding Gallery Track Inside the 3D Laptop */}
+        <div
+          className="relative flex-1 overflow-hidden flex items-center justify-center p-2"
+          onClick={() => {
+            if (!swipedRef.current && onOpenMobileZoom) {
+              onOpenMobileZoom();
+            }
+          }}
+        >
+          <div
+            style={{
+              transform: `translate3d(${dragOffsetX}px, 0, 0)`,
+              transition:
+                dragOffsetX === 0 ? "transform 220ms cubic-bezier(0.22,1,0.36,1)" : "none",
+            }}
+            className="flex h-full w-full items-center justify-center"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activeSrc}
+              alt={`${project.title} screenshot ${safeSlide + 1}`}
+              draggable={false}
+              className="max-h-full max-w-full object-contain rounded-lg shadow-xl pointer-events-none"
+            />
+          </div>
+
+          {/* Large Touch-Friendly Slide Arrows Inside the 3D Screen */}
+          {gallery.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous screenshot"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  prevSlide();
+                }}
+                className="absolute left-4 top-1/2 -translate-y-1/2 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/25 bg-black/65 text-3xl text-white shadow-xl backdrop-blur-md active:scale-90"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label="Next screenshot"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  nextSlide();
+                }}
+                className="absolute right-4 top-1/2 -translate-y-1/2 flex h-14 w-14 items-center justify-center rounded-full border-2 border-white/25 bg-black/65 text-3xl text-white shadow-xl backdrop-blur-md active:scale-90"
+              >
+                ›
+              </button>
+            </>
+          )}
+
+          {/* Bottom Floating Slide Dots Inside the 3D Screen */}
+          {gallery.length > 1 && (
+            <div className="pointer-events-none absolute bottom-4 inset-x-0 flex justify-center">
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/65 px-4 py-2 backdrop-blur-md">
+                {gallery.map((_, i) => (
+                  <span
+                    key={i}
+                    style={{
+                      backgroundColor:
+                        i === safeSlide ? project.accent : "rgba(255,255,255,0.35)",
+                      width: i === safeSlide ? 26 : 10,
+                    }}
+                    className="h-2.5 rounded-full transition-all"
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   const hasLiveSite = Boolean(
     project.liveUrl &&
@@ -197,12 +348,25 @@ export function LaptopScreenOS({
 
       {/* Main Interactive Workspace Inside the Laptop */}
       {viewMode === "fullscreen" ? (
-        <div className="relative z-10 flex-1 flex flex-col overflow-hidden bg-black/95 p-2.5">
+        <div
+          onPointerDown={(e) => handleSwipeStart(e.clientX, e.clientY)}
+          onPointerMove={(e) => {
+            if (swipeStartRef.current) handleSwipeMove(e.clientX, e.clientY);
+          }}
+          onPointerUp={(e) => handleSwipeEnd(e.clientX, e.clientY)}
+          className="relative z-10 flex-1 flex flex-col overflow-hidden bg-black/95 p-2.5"
+        >
           <div className="relative flex-1 flex items-center justify-center overflow-hidden rounded-lg">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={activeSrc}
               alt={`${project.title} screenshot ${safeSlide + 1}`}
+              draggable={false}
+              style={{
+                transform: `translate3d(${dragOffsetX}px, 0, 0)`,
+                transition:
+                  dragOffsetX === 0 ? "transform 220ms ease" : "none",
+              }}
               className="max-h-full max-w-full object-contain rounded"
             />
 
@@ -318,7 +482,7 @@ export function LaptopScreenOS({
           </div>
         </div>
       ) : (
-        /* Default Split Preview Workspace: Uncropped Browser Stage + Project Inspector */
+        /* Default Split Preview Workspace: Uncropped Swipeable Browser Stage + Project Inspector */
         <div className="relative z-10 flex-1 grid grid-cols-[1.68fr_1fr] gap-3 p-3 min-h-0">
           {/* Left: Uncropped Interactive Browser Preview */}
           <div
@@ -382,8 +546,17 @@ export function LaptopScreenOS({
               </div>
             </div>
 
-            {/* Uncropped Image Stage */}
+            {/* Uncropped Swipeable Image Stage */}
             <div
+              onPointerDown={(e) => handleSwipeStart(e.clientX, e.clientY)}
+              onPointerMove={(e) => {
+                if (swipeStartRef.current) handleSwipeMove(e.clientX, e.clientY);
+              }}
+              onPointerUp={(e) => handleSwipeEnd(e.clientX, e.clientY)}
+              onPointerCancel={() => {
+                swipeStartRef.current = null;
+                setDragOffsetX(0);
+              }}
               className={`relative flex-1 flex items-center justify-center overflow-hidden p-2 min-h-0 ${
                 isLight ? "bg-[#eae7df]" : "bg-[#07070a]"
               }`}
@@ -392,7 +565,15 @@ export function LaptopScreenOS({
               <img
                 src={activeSrc}
                 alt={`${project.title} screenshot ${safeSlide + 1}`}
-                onClick={() => setViewMode("fullscreen")}
+                draggable={false}
+                onClick={() => {
+                  if (!swipedRef.current) setViewMode("fullscreen");
+                }}
+                style={{
+                  transform: `translate3d(${dragOffsetX}px, 0, 0)`,
+                  transition:
+                    dragOffsetX === 0 ? "transform 220ms ease" : "none",
+                }}
                 className="max-h-full max-w-full object-contain rounded-md cursor-zoom-in shadow-md"
               />
 
@@ -400,7 +581,10 @@ export function LaptopScreenOS({
                 <>
                   <button
                     type="button"
-                    onClick={prevSlide}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      prevSlide();
+                    }}
                     aria-label="Previous screenshot"
                     className={`absolute left-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border text-sm shadow-md backdrop-blur-md transition-colors ${
                       isLight
@@ -412,7 +596,10 @@ export function LaptopScreenOS({
                   </button>
                   <button
                     type="button"
-                    onClick={nextSlide}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      nextSlide();
+                    }}
                     aria-label="Next screenshot"
                     className={`absolute right-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border text-sm shadow-md backdrop-blur-md transition-colors ${
                       isLight
@@ -441,7 +628,7 @@ export function LaptopScreenOS({
                     <button
                       key={`${src}-${i}`}
                       type="button"
-                      onClick={() => setSlideIndex(i)}
+                      onClick={() => onSlideChange(i)}
                       style={{
                         borderColor: active ? project.accent : undefined,
                       }}

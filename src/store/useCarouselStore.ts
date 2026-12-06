@@ -19,6 +19,8 @@ type CarouselState = {
   target: number;
   activeIndex: number;
   selectedSlug: string | null;
+  activeSlide: number;
+  mobileZoomOpen: boolean;
   modalOpen: boolean;
   cursor: CursorMode;
   introDone: boolean;
@@ -27,6 +29,9 @@ type CarouselState = {
   prev: () => void;
   step: (n: number) => void;
   goTo: (index: number) => void;
+  switchFocusedProject: (index: number, slug: string) => void;
+  setActiveSlide: (slide: number) => void;
+  setMobileZoomOpen: (open: boolean) => void;
   setCursor: (cursor: CursorMode) => void;
   setIntroDone: (done: boolean) => void;
   openProject: (slug: string) => void;
@@ -40,6 +45,8 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
   target: 0,
   activeIndex: 0,
   selectedSlug: null,
+  activeSlide: 0,
+  mobileZoomOpen: false,
   modalOpen: false,
   cursor: "default",
   introDone: false,
@@ -108,12 +115,38 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
     });
   },
 
+  switchFocusedProject: (index: number, slug: string) => {
+    const { activeIndex, target, count, accents } = get();
+    if (count <= 0) return;
+    const raw = (((index - activeIndex) % count) + count) % count;
+    const delta = raw > count / 2 ? raw - count : raw;
+    const nextTarget = target + delta;
+    const nextActive = mod(nextTarget, count);
+    set({
+      target: nextTarget,
+      activeIndex: nextActive,
+      activeAccent: accents[nextActive] ?? "#E8173A",
+      selectedSlug: slug,
+      activeSlide: 0,
+      mobileZoomOpen: false,
+      modalOpen: true,
+      cursor: "default",
+    });
+  },
+
+  setActiveSlide: (slide: number) => set({ activeSlide: Math.max(0, slide) }),
+  setMobileZoomOpen: (open: boolean) => set({ mobileZoomOpen: open }),
   setCursor: (cursor) => set({ cursor }),
   setIntroDone: (done) => set({ introDone: done }),
 
   openProject: (slug) => {
     if (openTimer) clearTimeout(openTimer);
-    set({ selectedSlug: slug, cursor: "default" });
+    set({
+      selectedSlug: slug,
+      activeSlide: 0,
+      mobileZoomOpen: false,
+      cursor: "default",
+    });
     openTimer = setTimeout(() => {
       if (get().selectedSlug === slug) {
         set({ modalOpen: true });
@@ -127,6 +160,11 @@ export const useCarouselStore = create<CarouselState>((set, get) => ({
       clearTimeout(openTimer);
       openTimer = null;
     }
-    set({ modalOpen: false, selectedSlug: null });
+    set({
+      modalOpen: false,
+      mobileZoomOpen: false,
+      selectedSlug: null,
+      activeSlide: 0,
+    });
   },
 }));
