@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { INPUT_LIMITS } from "@/lib/validation";
+import {
+  clearSessionDraft,
+  scheduleSessionRestore,
+  SESSION_DRAFT_KEYS,
+  writeSessionDraft,
+} from "@/lib/session-draft";
 import type {
   ClientReview,
   ReviewerCooldownState,
@@ -226,6 +232,53 @@ export function ReviewsSection({
   const [expandedOriginals, setExpandedOriginals] = useState<
     Record<number, boolean>
   >({});
+  const draftRestoredRef = useRef(false);
+
+  // Restore & persist review composer inputs across refresh & Google OAuth redirects
+  useEffect(() => {
+    type ReviewSessionDraft = {
+      rating?: number;
+      isAnonymous?: boolean;
+      authorRole?: string;
+      comment?: string;
+    };
+    return scheduleSessionRestore<ReviewSessionDraft>(
+      SESSION_DRAFT_KEYS.reviewForm,
+      (draft) => {
+        if (draft) {
+          if (
+            typeof draft.rating === "number" &&
+            draft.rating >= 1 &&
+            draft.rating <= 5
+          ) {
+            setRating(Math.round(draft.rating));
+          }
+          if (typeof draft.isAnonymous === "boolean" && !initialReviewer) {
+            setIsAnonymous(draft.isAnonymous);
+          }
+          if (typeof draft.authorRole === "string") {
+            setAuthorRole(
+              draft.authorRole.slice(0, INPUT_LIMITS.reviewAuthorRoleMax)
+            );
+          }
+          if (typeof draft.comment === "string") {
+            setComment(draft.comment.slice(0, INPUT_LIMITS.reviewCommentMax));
+          }
+        }
+        draftRestoredRef.current = true;
+      }
+    );
+  }, [initialReviewer]);
+
+  useEffect(() => {
+    if (!draftRestoredRef.current) return;
+    writeSessionDraft(SESSION_DRAFT_KEYS.reviewForm, {
+      rating,
+      isAnonymous,
+      authorRole,
+      comment,
+    });
+  }, [rating, isAnonymous, authorRole, comment]);
 
   const resolvedSupabaseUrl =
     supabaseUrl?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
@@ -455,6 +508,7 @@ export function ReviewsSection({
       setComment("");
       setAuthorRole("");
       setRating(5);
+      clearSessionDraft(SESSION_DRAFT_KEYS.reviewForm);
       setSuccess("Thank you! Your rating and comment have been published.");
     } catch {
       setError("Network error while submitting your review.");

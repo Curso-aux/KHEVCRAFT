@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import {
@@ -18,6 +18,11 @@ import {
   isPdfFilename,
   RESERVATION_CATEGORIES,
 } from "@/lib/validation";
+import {
+  scheduleSessionRestore,
+  SESSION_DRAFT_KEYS,
+  writeSessionDraft,
+} from "@/lib/session-draft";
 import type {
   AvailabilityOverride,
   AvailabilityRule,
@@ -128,6 +133,117 @@ export function ReservationsManager({
   );
   const [newBlockReason, setNewBlockReason] = useState<string>("");
   const [savingSchedule, setSavingSchedule] = useState(false);
+  const inquiriesHydratedRef = useRef(false);
+
+  // Restore & persist Admin inquiry reply drafts, filters, and blocked-date form across refresh
+  useEffect(() => {
+    type AdminInquiriesDraft = {
+      subView?: SubView;
+      filter?: StatusFilter;
+      searchQuery?: string;
+      categoryFilter?: string;
+      dateFilter?: string;
+      fileFilter?: FileFilter;
+      sortOrder?: SortOrder;
+      noteDrafts?: Record<number, string>;
+      urlDrafts?: Record<number, string>;
+      newBlockDate?: string;
+      newBlockReason?: string;
+    };
+    return scheduleSessionRestore<AdminInquiriesDraft>(
+      SESSION_DRAFT_KEYS.adminInquiries,
+      (draft) => {
+        if (draft) {
+          if (draft.subView === "queue" || draft.subView === "schedule") {
+            setSubView(draft.subView);
+          }
+          if (
+            draft.filter === "active" ||
+            draft.filter === "pending" ||
+            draft.filter === "confirmed" ||
+            draft.filter === "completed" ||
+            draft.filter === "rejected" ||
+            draft.filter === "cancelled" ||
+            draft.filter === "all" ||
+            draft.filter === "archived"
+          ) {
+            setFilter(draft.filter);
+          }
+          if (typeof draft.searchQuery === "string") {
+            setSearchQuery(draft.searchQuery);
+          }
+          if (typeof draft.categoryFilter === "string") {
+            setCategoryFilter(draft.categoryFilter);
+          }
+          if (typeof draft.dateFilter === "string") {
+            setDateFilter(draft.dateFilter);
+          }
+          if (
+            draft.fileFilter === "all" ||
+            draft.fileFilter === "with_file" ||
+            draft.fileFilter === "no_file"
+          ) {
+            setFileFilter(draft.fileFilter);
+          }
+          if (
+            draft.sortOrder === "slot_asc" ||
+            draft.sortOrder === "slot_desc" ||
+            draft.sortOrder === "newest" ||
+            draft.sortOrder === "oldest"
+          ) {
+            setSortOrder(draft.sortOrder);
+          }
+          if (draft.noteDrafts && typeof draft.noteDrafts === "object") {
+            setNoteDrafts(draft.noteDrafts);
+          }
+          if (draft.urlDrafts && typeof draft.urlDrafts === "object") {
+            setUrlDrafts(draft.urlDrafts);
+          }
+          if (typeof draft.newBlockDate === "string" && draft.newBlockDate) {
+            setNewBlockDate(draft.newBlockDate);
+          }
+          if (typeof draft.newBlockReason === "string") {
+            setNewBlockReason(
+              draft.newBlockReason.slice(
+                0,
+                INPUT_LIMITS.availabilityOverrideReasonMax
+              )
+            );
+          }
+        }
+        inquiriesHydratedRef.current = true;
+      }
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!inquiriesHydratedRef.current) return;
+    writeSessionDraft(SESSION_DRAFT_KEYS.adminInquiries, {
+      subView,
+      filter,
+      searchQuery,
+      categoryFilter,
+      dateFilter,
+      fileFilter,
+      sortOrder,
+      noteDrafts,
+      urlDrafts,
+      newBlockDate,
+      newBlockReason,
+    });
+  }, [
+    subView,
+    filter,
+    searchQuery,
+    categoryFilter,
+    dateFilter,
+    fileFilter,
+    sortOrder,
+    noteDrafts,
+    urlDrafts,
+    newBlockDate,
+    newBlockReason,
+  ]);
 
   const counts = useMemo(() => {
     let inProgress = 0;

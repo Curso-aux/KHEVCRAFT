@@ -33,6 +33,12 @@ import {
   RESERVATION_CHANNELS,
   RESERVATION_TIMELINES,
 } from "@/lib/validation";
+import {
+  clearSessionDraft,
+  scheduleSessionRestore,
+  SESSION_DRAFT_KEYS,
+  writeSessionDraft,
+} from "@/lib/session-draft";
 import type {
   ClientReservation,
   PublicScheduleQueueData,
@@ -230,6 +236,7 @@ export function ReservationPortal({
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [isDraggingPdf, setIsDraggingPdf] = useState(false);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
+  const draftRestoredRef = useRef(false);
 
   const [signingIn, setSigningIn] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -251,6 +258,109 @@ export function ReservationPortal({
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
     "";
   const oauthAvailable = Boolean(resolvedSupabaseUrl && resolvedPublishableKey);
+
+  // Restore & persist inquiry form inputs across page refresh and Google OAuth redirects
+  useEffect(() => {
+    type InquirySessionDraft = {
+      selectedDate?: string;
+      selectedTime?: string;
+      selectedEndTime?: string;
+      projectCategory?: string;
+      projectTitle?: string;
+      projectDetails?: string;
+      targetTimeline?: string;
+      budgetRange?: string;
+      preferredChannel?: string;
+      contactHandle?: string;
+    };
+
+    return scheduleSessionRestore<InquirySessionDraft>(
+      SESSION_DRAFT_KEYS.inquiryForm,
+      (draft) => {
+        if (draft) {
+          if (
+            typeof draft.selectedDate === "string" &&
+            draft.selectedDate >= todayPht &&
+            draft.selectedDate <= maxDatePht
+          ) {
+            setSelectedDate(draft.selectedDate);
+            const [y, m] = draft.selectedDate.split("-").map(Number);
+            if (y && m) setViewMonth({ year: y, month: m - 1 });
+          }
+          if (typeof draft.selectedTime === "string") {
+            setSelectedTime(draft.selectedTime);
+          }
+          if (typeof draft.selectedEndTime === "string") {
+            setSelectedEndTime(draft.selectedEndTime);
+          }
+          if (typeof draft.projectCategory === "string" && draft.projectCategory) {
+            setProjectCategory(draft.projectCategory);
+          }
+          if (typeof draft.projectTitle === "string") {
+            setProjectTitle(
+              draft.projectTitle.slice(0, INPUT_LIMITS.reservationProjectTitleMax)
+            );
+          }
+          if (typeof draft.projectDetails === "string") {
+            setProjectDetails(
+              draft.projectDetails.slice(
+                0,
+                INPUT_LIMITS.reservationProjectDetailsMax
+              )
+            );
+          }
+          if (typeof draft.targetTimeline === "string" && draft.targetTimeline) {
+            setTargetTimeline(draft.targetTimeline);
+          }
+          if (typeof draft.budgetRange === "string" && draft.budgetRange) {
+            setBudgetRange(draft.budgetRange);
+          }
+          if (
+            typeof draft.preferredChannel === "string" &&
+            draft.preferredChannel
+          ) {
+            setPreferredChannel(draft.preferredChannel);
+          }
+          if (typeof draft.contactHandle === "string") {
+            setContactHandle(
+              draft.contactHandle.slice(
+                0,
+                INPUT_LIMITS.reservationContactHandleMax
+              )
+            );
+          }
+        }
+        draftRestoredRef.current = true;
+      }
+    );
+  }, [todayPht, maxDatePht]);
+
+  useEffect(() => {
+    if (!draftRestoredRef.current) return;
+    writeSessionDraft(SESSION_DRAFT_KEYS.inquiryForm, {
+      selectedDate,
+      selectedTime,
+      selectedEndTime,
+      projectCategory,
+      projectTitle,
+      projectDetails,
+      targetTimeline,
+      budgetRange,
+      preferredChannel,
+      contactHandle,
+    });
+  }, [
+    selectedDate,
+    selectedTime,
+    selectedEndTime,
+    projectCategory,
+    projectTitle,
+    projectDetails,
+    targetTimeline,
+    budgetRange,
+    preferredChannel,
+    contactHandle,
+  ]);
 
   // Sync browser auth state on return from Google OAuth
   useEffect(() => {
@@ -728,6 +838,7 @@ export function ReservationPortal({
       setContactHandle("");
       setPdfFile(null);
       if (pdfInputRef.current) pdfInputRef.current.value = "";
+      clearSessionDraft(SESSION_DRAFT_KEYS.inquiryForm);
       setSuccess(
         `Project inquiry submitted for ${formatFriendlyDate(selectedDate)}! You are now in the live client queue.`
       );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -15,6 +15,12 @@ import type {
 } from "@/lib/types";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
+import {
+  clearSessionDraft,
+  scheduleSessionRestore,
+  SESSION_DRAFT_KEYS,
+  writeSessionDraft,
+} from "@/lib/session-draft";
 import { ProjectsEditor } from "./ProjectsEditor";
 import { ResumeEditor } from "./ResumeEditor";
 import { ContactEditor } from "./ContactEditor";
@@ -49,11 +55,62 @@ export function AdminDashboard({
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [toast, setToast] = useState<ToastState>(null);
+  const adminSessionHydratedRef = useRef(false);
 
   const isDirty = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(savedSnapshot),
     [draft, savedSnapshot]
   );
+
+  // Restore active tab & unsaved portfolio draft across browser refresh
+  useEffect(() => {
+    const cancelTab = scheduleSessionRestore<TabId>(
+      SESSION_DRAFT_KEYS.adminTab,
+      (savedTab) => {
+        if (
+          savedTab === "projects" ||
+          savedTab === "resume" ||
+          savedTab === "contact" ||
+          savedTab === "reviews" ||
+          savedTab === "reservations"
+        ) {
+          setActiveTab(savedTab);
+        }
+      }
+    );
+    const cancelDraft = scheduleSessionRestore<PortfolioData>(
+      SESSION_DRAFT_KEYS.adminPortfolio,
+      (savedDraft) => {
+        if (
+          savedDraft &&
+          typeof savedDraft === "object" &&
+          savedDraft.profile &&
+          Array.isArray(savedDraft.projects)
+        ) {
+          setDraft(savedDraft);
+        }
+        adminSessionHydratedRef.current = true;
+      }
+    );
+    return () => {
+      cancelTab();
+      cancelDraft();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!adminSessionHydratedRef.current) return;
+    writeSessionDraft(SESSION_DRAFT_KEYS.adminTab, activeTab);
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (!adminSessionHydratedRef.current) return;
+    if (isDirty) {
+      writeSessionDraft(SESSION_DRAFT_KEYS.adminPortfolio, draft);
+    } else {
+      clearSessionDraft(SESSION_DRAFT_KEYS.adminPortfolio);
+    }
+  }, [draft, isDirty]);
 
   const showToast = (type: "success" | "error", message: string) => {
     setToast({ type, message });
@@ -116,6 +173,7 @@ export function AdminDashboard({
 
       setSavedSnapshot(payload.data);
       setDraft(payload.data);
+      clearSessionDraft(SESSION_DRAFT_KEYS.adminPortfolio);
       showToast("success", "Portfolio updated and synced to live site.");
     } catch {
       showToast("error", "Network error while saving portfolio.");
@@ -128,6 +186,9 @@ export function AdminDashboard({
     if (signingOut) return;
     setSigningOut(true);
     try {
+      clearSessionDraft(SESSION_DRAFT_KEYS.adminPortfolio);
+      clearSessionDraft(SESSION_DRAFT_KEYS.adminTab);
+      clearSessionDraft(SESSION_DRAFT_KEYS.adminInquiries);
       await fetch("/api/admin/logout", { method: "POST" });
     } finally {
       router.push("/");
@@ -460,7 +521,10 @@ export function AdminDashboard({
             {isDirty && (
               <button
                 type="button"
-                onClick={() => setDraft(savedSnapshot)}
+                onClick={() => {
+                  setDraft(savedSnapshot);
+                  clearSessionDraft(SESSION_DRAFT_KEYS.adminPortfolio);
+                }}
                 className="rounded-full border border-line bg-surface px-3 py-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-muted hover:border-fg hover:text-fg"
               >
                 Discard
