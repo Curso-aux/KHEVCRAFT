@@ -90,7 +90,7 @@ export function ResumeSection() {
           <p className="text-[11px] font-mono uppercase tracking-[0.26em] text-fg/45 mb-4">
             Curriculum Vitae
           </p>
-          <h2 className="font-serif font-normal text-5xl sm:text-7xl lg:text-[5.25rem] leading-[0.95] tracking-[-0.02em] text-metallic break-words">
+          <h2 className="font-display text-4xl sm:text-6xl lg:text-7xl uppercase leading-[0.92] sm:leading-[0.9] tracking-tight text-metallic break-words">
             {profile.name}
           </h2>
           <p className="mt-4 text-sm sm:text-[15px] font-light tracking-[-0.01em] text-fg/55 leading-relaxed">
@@ -186,7 +186,7 @@ export function ResumeSection() {
                 </span>
               </div>
 
-              <p className="font-serif font-normal text-[1.4rem] sm:text-[1.8rem] lg:text-[2.05rem] leading-[1.35] tracking-[-0.01em] text-fg/95 text-pretty">
+              <p className="font-sans font-light text-base sm:text-lg lg:text-[1.25rem] leading-[1.68] tracking-[-0.014em] text-fg/90 text-pretty">
                 {profile.objective}
               </p>
             </motion.div>
@@ -299,7 +299,7 @@ export function ResumeSection() {
                 >
                   {categoriesToShow.map((group) => (
                     <div key={group.title}>
-                      <h4 className="font-serif italic text-lg sm:text-xl font-normal tracking-[-0.01em] text-fg/75 mb-3.5">
+                      <h4 className="font-mono text-[11px] uppercase tracking-[0.2em] text-fg/55 mb-3.5">
                         {group.title}
                       </h4>
 

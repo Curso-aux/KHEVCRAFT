@@ -116,9 +116,6 @@ export function ContactSection() {
 
   const contactHeading =
     site?.contactHeading ?? "Let's build something memorable.";
-  const headingParts = contactHeading.trim().split(/\s+/);
-  const headingTail = headingParts.length > 1 ? headingParts.pop() : "";
-  const headingLead = headingParts.join(" ");
 
   return (
     <section
@@ -140,14 +137,8 @@ export function ContactSection() {
             <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-fg/45 mb-4">
               Contact · {profile.address}
             </p>
-            <h2 className="font-serif font-normal text-4xl sm:text-6xl lg:text-[4.5rem] leading-[0.98] tracking-[-0.02em] text-metallic max-w-2xl">
-              {headingLead}
-              {headingTail ? (
-                <>
-                  {" "}
-                  <span className="italic text-fg/90">{headingTail}</span>
-                </>
-              ) : null}
+            <h2 className="font-display text-4xl sm:text-6xl uppercase leading-[0.94] sm:leading-[0.92] tracking-tight text-metallic max-w-2xl">
+              {contactHeading}
             </h2>
           </div>
 

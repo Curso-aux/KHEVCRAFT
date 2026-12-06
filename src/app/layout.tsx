@@ -32,23 +32,6 @@ const anton = localFont({
   display: "swap",
 });
 
-const instrumentSerif = localFont({
-  src: [
-    {
-      path: "./fonts/instrument-serif-regular.woff2",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "./fonts/instrument-serif-italic.woff2",
-      weight: "400",
-      style: "italic",
-    },
-  ],
-  variable: "--font-instrument-serif",
-  display: "swap",
-});
-
 export async function generateMetadata(): Promise<Metadata> {
   const site = await readSiteSettings();
   return {
@@ -61,7 +44,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${anton.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${anton.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-bg text-fg font-sans antialiased">
         <CustomCursor />
