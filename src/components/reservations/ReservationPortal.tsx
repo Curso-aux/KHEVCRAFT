@@ -1260,35 +1260,74 @@ export function ReservationPortal({
         <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] items-start">
           {/* Left: Schedule Calendar & Open Time Slots */}
           <section className="studio-card rounded-2xl p-4 sm:p-6 space-y-5">
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-                  Step 01
-                </p>
-                <h2 className="text-base font-semibold text-fg">
-                  Select a Free Date &amp; Time
-                </h2>
+            <div className="flex items-center justify-between gap-3 border-b border-line pb-3.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="4" width="18" height="18" rx="2.5" />
+                    <path d="M16 2v4M8 2v4M3 10h18" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted leading-none">
+                    01
+                  </p>
+                  <h2 className="mt-1 text-base font-semibold text-fg leading-tight">
+                    Date &amp; Time
+                  </h2>
+                </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => shiftMonth(-1)}
                   aria-label="Previous month"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-xs text-fg hover:border-line-strong"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-fg transition-colors hover:border-line-strong hover:bg-surface-2"
                 >
-                  ←
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
                 </button>
-                <span className="min-w-[116px] text-center font-mono text-xs font-medium text-fg">
+                <span className="min-w-[114px] text-center font-mono text-xs font-medium text-fg">
                   {monthLabel}
                 </span>
                 <button
                   type="button"
                   onClick={() => shiftMonth(1)}
                   aria-label="Next month"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-xs text-fg hover:border-line-strong"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface text-fg transition-colors hover:border-line-strong hover:bg-surface-2"
                 >
-                  →
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -1361,7 +1400,7 @@ export function ReservationPortal({
               <div className="mt-3 flex flex-wrap items-center gap-4 text-[11px] text-muted">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                  Free slots
+                  Open
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-amber-500/80" />
@@ -1369,7 +1408,7 @@ export function ReservationPortal({
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-2 rounded-full bg-line-strong" />
-                  Unavailable / Off
+                  Off
                 </span>
               </div>
             </div>
@@ -1377,27 +1416,68 @@ export function ReservationPortal({
             {/* Flexible Time Selection for Selected Date */}
             <div className="border-t border-line pt-4 space-y-3.5">
               <div className="flex items-center justify-between gap-2">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-fg">
-                  {formatFriendlyDate(selectedDate)}
+                <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-fg">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5 text-muted"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  <span>{formatFriendlyDate(selectedDate)}</span>
                 </p>
-                <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                  Flexible · PHT (UTC+8)
+                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                  PHT
                 </span>
               </div>
 
               {selectedDayInfo.status === "blocked" ? (
-                <p className="rounded-xl border border-line bg-input px-3.5 py-3 text-xs text-muted">
-                  Unavailable on this date
-                  {selectedDayInfo.blockedReason
-                    ? ` — ${selectedDayInfo.blockedReason}`
-                    : ""}
-                  . Please choose another date with a green dot.
-                </p>
+                <div className="flex items-center gap-3 rounded-xl border border-line bg-input px-3.5 py-3 text-xs text-muted">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="m5.6 5.6 12.8 12.8" />
+                    </svg>
+                  </span>
+                  <span className="min-w-0">
+                    {selectedDayInfo.blockedReason
+                      ? `${selectedDayInfo.blockedReason} · Pick a green date`
+                      : "Unavailable · Pick a green date"}
+                  </span>
+                </div>
               ) : selectedDayInfo.slots.length === 0 ? (
-                <p className="rounded-xl border border-line bg-input px-3.5 py-3 text-xs text-muted">
-                  Day off — no inquiries accepted on this date. Pick a date
-                  marked with a green dot.
-                </p>
+                <div className="flex items-center gap-3 rounded-xl border border-line bg-input px-3.5 py-3 text-xs text-muted">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                    </svg>
+                  </span>
+                  <span>Day off · Pick a green date</span>
+                </div>
               ) : (
                 <div className="space-y-3.5">
                   {/* Flexible Time Range Picker (Between Start & End) */}
@@ -1405,13 +1485,46 @@ export function ReservationPortal({
                     <div className="flex items-center justify-between gap-2">
                       <label
                         htmlFor="custom-time-start"
-                        className="font-mono text-[10px] uppercase tracking-[0.18em] text-fg"
+                        className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-fg"
                       >
-                        Preferred Time Window (Between)
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-3.5 w-3.5 text-muted"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="12" r="9" />
+                          <path d="M12 7v5l3 2" />
+                        </svg>
+                        <span>Time Window</span>
+                        <span
+                          className="text-accent font-bold"
+                          aria-label="Required"
+                        >
+                          *
+                        </span>
                       </label>
-                      <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-accent">
-                        Required
-                      </span>
+                      {isSlotValid && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-500">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="h-3 w-3"
+                            aria-hidden="true"
+                          >
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                          Open
+                        </span>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -1453,8 +1566,22 @@ export function ReservationPortal({
                         />
                       </div>
 
-                      <span className="pt-4 font-mono text-[11px] uppercase text-muted">
-                        to
+                      <span
+                        className="pt-4 text-muted"
+                        aria-hidden="true"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-4 w-4"
+                        >
+                          <path d="M5 12h14" />
+                          <path d="m13 6 6 6-6 6" />
+                        </svg>
                       </span>
 
                       <div className="space-y-1">
@@ -1474,49 +1601,56 @@ export function ReservationPortal({
                       </div>
                     </div>
 
-                    <p className="text-xs text-muted">
-                      {selectedTime && selectedEndTime ? (
-                        !isRangeOrderValid ? (
+                    {selectedTime && selectedEndTime ? (
+                      <p className="text-xs text-muted">
+                        {!isRangeOrderValid ? (
                           <span className="text-red-500 font-medium">
-                            End time must be after start time (e.g. 7:00 PM –
-                            8:00 PM).
+                            End time must be after start time.
                           </span>
                         ) : !isRangeDurationValid ? (
                           <span className="text-amber-500 font-medium">
-                            Pick a window between {MIN_SLOT_DURATION_MINUTES}{" "}
-                            minutes and {MAX_SLOT_DURATION_MINUTES / 60} hours.
+                            Duration: {MIN_SLOT_DURATION_MINUTES}m –{" "}
+                            {MAX_SLOT_DURATION_MINUTES / 60}h.
                           </span>
                         ) : overlappingTakenRange ? (
                           <span className="text-red-500 font-medium">
-                            Overlaps with a taken window (
+                            Overlaps{" "}
                             {formatTimeRange12h(
                               overlappingTakenRange.start,
                               overlappingTakenRange.end
                             )}
-                            ) — pick another time range.
+                            .
                           </span>
                         ) : isSelectedTimePassed ? (
                           <span className="text-amber-500 font-medium">
-                            That start time today has passed — pick a later
-                            time.
+                            Time passed — pick a later slot.
                           </span>
                         ) : (
                           <span className="text-emerald-500 font-medium">
-                            ✓ Between{" "}
                             {formatTimeRange12h(selectedTime, selectedEndTime)}{" "}
-                            PHT is open
+                            PHT
                           </span>
-                        )
-                      ) : (
-                        "Pick a From & To window (e.g. 7:00 PM to 8:00 PM) or tap a quick range below"
-                      )}
-                    </p>
+                        )}
+                      </p>
+                    ) : null}
                   </div>
 
                   {/* Quick Suggested 1-Hour Time Ranges */}
                   <div>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2">
-                      Or Tap a Quick Suggested Window
+                    <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-3 w-3"
+                        aria-hidden="true"
+                      >
+                        <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+                      </svg>
+                      <span>Quick Slots</span>
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {selectedDayInfo.slots.map((slot) => {
@@ -1535,7 +1669,7 @@ export function ReservationPortal({
                               setSelectedEndTime(slot.endTime);
                               setError(null);
                             }}
-                            className={`flex flex-col items-center justify-center rounded-xl border px-3 py-2 font-mono text-xs transition-all ${
+                            className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 font-mono text-xs transition-all ${
                               active
                                 ? "border-accent bg-accent text-white font-semibold shadow-sm"
                                 : unavailable
@@ -1547,16 +1681,21 @@ export function ReservationPortal({
                               {formatTimeRange12h(slot.time, slot.endTime)}
                             </span>
                             <span
-                              className={`text-[9px] uppercase tracking-wider mt-0.5 ${
-                                active ? "text-white/85" : "text-muted"
+                              className={`h-2 w-2 shrink-0 rounded-full ${
+                                active
+                                  ? "bg-white"
+                                  : unavailable
+                                    ? "bg-muted/35"
+                                    : "bg-emerald-500"
                               }`}
-                            >
-                              {slot.booked
-                                ? "Taken"
-                                : slot.passed
-                                  ? "Passed"
-                                  : "Open"}
-                            </span>
+                              title={
+                                slot.booked
+                                  ? "Taken"
+                                  : slot.passed
+                                    ? "Passed"
+                                    : "Open"
+                              }
+                            />
                           </button>
                         );
                       })}
@@ -1565,8 +1704,24 @@ export function ReservationPortal({
 
                   {takenRangesOnSelectedDate.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-muted">
-                      <span className="font-mono text-[10px] uppercase tracking-wider">
-                        Taken on this date:
+                      <span
+                        className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider"
+                        title="Already booked on this date"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-3 w-3"
+                          aria-hidden="true"
+                        >
+                          <rect x="4" y="11" width="16" height="10" rx="2" />
+                          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                        </svg>
+                        <span>Taken:</span>
                       </span>
                       {takenRangesOnSelectedDate.map((r) => (
                         <span
@@ -1588,23 +1743,57 @@ export function ReservationPortal({
             onSubmit={handleSubmit}
             className="studio-card rounded-2xl p-4 sm:p-6 space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted">
-                  Step 02
-                </p>
-                <h2 className="text-base font-semibold text-fg">
-                  Account &amp; Private Project Brief
-                </h2>
+            <div className="flex items-center justify-between gap-3 border-b border-line pb-3.5">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <path d="M14 2v6h6" />
+                    <path d="M8 13h8M8 17h5" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-muted leading-none">
+                    02
+                  </p>
+                  <h2 className="mt-1 text-base font-semibold text-fg leading-tight">
+                    Project Brief
+                  </h2>
+                </div>
               </div>
-              <span className="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
-                Admin-Only Info
+              <span
+                title={`Private — visible only to ${ownerName}`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface-2 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-3 w-3 text-emerald-500"
+                  aria-hidden="true"
+                >
+                  <rect x="4" y="11" width="16" height="10" rx="2" />
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                </svg>
+                <span>Private</span>
               </span>
             </div>
 
             {/* Client Google Login Identity Box */}
             {client ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-input px-3.5 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-input px-3.5 py-2.5">
                 <div className="flex items-center gap-3 min-w-0">
                   <ClientAvatar
                     name={client.name}
@@ -1617,7 +1806,7 @@ export function ReservationPortal({
                     <p className="flex items-center gap-1.5 truncate text-[11px] text-muted">
                       <GoogleGlyph />
                       <span className="truncate">
-                        {client.email || "Verified Google Account"}
+                        {client.email || "Google Verified"}
                       </span>
                     </p>
                   </div>
@@ -1626,30 +1815,54 @@ export function ReservationPortal({
                   type="button"
                   onClick={handleGoogleSignOut}
                   disabled={signingOut}
-                  className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-fg"
+                  title="Sign out"
+                  aria-label="Sign out"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors hover:border-line-strong hover:text-fg disabled:opacity-50"
                 >
-                  {signingOut ? "..." : "Sign out"}
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                    <polyline points="16 17 21 12 16 7" />
+                    <line x1="21" y1="12" x2="9" y2="12" />
+                  </svg>
                 </button>
               </div>
             ) : (
-              <div className="space-y-3 rounded-xl border border-line bg-input p-4">
-                <p className="text-xs leading-relaxed text-muted">
-                  Sign in with your Google account to submit a project inquiry,
-                  pick a free time to talk, and show your verified profile face
-                  in the live client queue.
-                </p>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl border border-line bg-input px-3.5 py-3">
+                <div className="flex items-center gap-2.5 text-xs text-muted">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    >
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M20 21a8 8 0 0 0-16 0" />
+                    </svg>
+                  </span>
+                  <span>Sign in to book a slot</span>
+                </div>
                 <button
                   type="button"
                   disabled={signingIn || !oauthAvailable}
                   onClick={handleGoogleSignIn}
-                  className="flex w-full items-center justify-center gap-2.5 rounded-full border border-line-strong bg-surface px-4 py-2.5 text-xs font-medium tracking-wide text-fg transition-colors hover:border-fg hover:bg-surface-2 disabled:opacity-50 active:scale-[0.99]"
+                  className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-fg transition-colors hover:border-fg hover:bg-surface-2 disabled:opacity-50 active:scale-[0.99]"
                 >
                   <GoogleGlyph />
-                  <span>
-                    {signingIn
-                      ? "Redirecting to Google..."
-                      : "Continue with Google"}
-                  </span>
+                  <span>{signingIn ? "Connecting..." : "Sign in"}</span>
                 </button>
               </div>
             )}
@@ -1658,35 +1871,71 @@ export function ReservationPortal({
             {client && activeMyCount >= 1 && (
               <div
                 role="status"
-                className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
+                className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
                   isLight
                     ? "border-amber-600/35 bg-amber-500/10 text-amber-900"
                     : "border-amber-500/35 bg-amber-500/12 text-amber-200"
                 }`}
               >
-                <strong className="font-semibold">
-                  1 active project per account:
-                </strong>{" "}
-                You currently have an active inquiry in the queue above. You can
-                submit a new project once your current one is{" "}
-                <strong>completed</strong>, <strong>cancelled</strong>, or{" "}
-                <strong>rejected</strong>.
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 8v4M12 16h.01" />
+                </svg>
+                <span>
+                  1 active inquiry limit — re-submit once completed, cancelled,
+                  or rejected.
+                </span>
               </div>
             )}
 
             {/* Selected Slot Confirmation Pill */}
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                Selected Slot
+            <div
+              className={`flex items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 ${
+                isSlotValid
+                  ? "border-emerald-500/35 bg-emerald-500/8"
+                  : "border-line bg-surface-2/60"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2 min-w-0 font-mono text-xs font-medium text-fg truncate">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`h-4 w-4 shrink-0 ${
+                    isSlotValid ? "text-emerald-500" : "text-muted"
+                  }`}
+                  aria-hidden="true"
+                >
+                  <rect x="3" y="4" width="18" height="18" rx="2.5" />
+                  <path d="M16 2v4M8 2v4M3 10h18" />
+                </svg>
+                <span className="truncate">
+                  {selectedTime && selectedEndTime
+                    ? `${formatFriendlyDate(selectedDate)} · ${formatTimeRange12h(
+                        selectedTime,
+                        selectedEndTime
+                      )} PHT`
+                    : "Pick a date & time"}
+                </span>
               </span>
-              <span className="font-mono text-xs font-semibold text-fg">
-                {selectedTime && selectedEndTime
-                  ? `${formatFriendlyDate(selectedDate)} · ${formatTimeRange12h(
-                      selectedTime,
-                      selectedEndTime
-                    )} PHT`
-                  : "Pick an open time range on the left"}
-              </span>
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  isSlotValid ? "bg-emerald-500" : "bg-muted/40"
+                }`}
+                aria-hidden="true"
+              />
             </div>
 
             {/* Project Intake Fields (Strictly Private — Admin Only) */}
@@ -1694,9 +1943,23 @@ export function ReservationPortal({
               <div>
                 <label
                   htmlFor="res-category"
-                  className="block font-mono text-[10px] uppercase tracking-[0.2em] text-muted mb-1.5"
+                  className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
                 >
-                  Project Type
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2 2 7l10 5 10-5-10-5Z" />
+                    <path d="m2 17 10 5 10-5" />
+                    <path d="m2 12 10 5 10-5" />
+                  </svg>
+                  <span>Type</span>
                 </label>
                 <select
                   id="res-category"
@@ -1715,9 +1978,22 @@ export function ReservationPortal({
               <div>
                 <label
                   htmlFor="res-timeline"
-                  className="block font-mono text-[10px] uppercase tracking-[0.2em] text-muted mb-1.5"
+                  className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
                 >
-                  Target Timeline
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 7v5l3 2" />
+                  </svg>
+                  <span>Timeline</span>
                 </label>
                 <select
                   id="res-timeline"
@@ -1738,21 +2014,51 @@ export function ReservationPortal({
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor="res-title"
-                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
+                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
                 >
-                  <span>Project Title / Name</span>
-                  <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[9px] font-semibold text-accent">
-                    Required
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                  <span>Title</span>
+                  <span
+                    className="text-accent font-bold"
+                    aria-label="Required"
+                  >
+                    *
                   </span>
                 </label>
                 <span
-                  className={`font-mono text-[10px] tabular-nums ${
+                  className={`inline-flex items-center gap-1 font-mono text-[10px] tabular-nums ${
                     isTitleValid ? "text-emerald-500" : "text-muted"
                   }`}
                 >
-                  {isTitleValid ? "✓ " : `Min ${INPUT_LIMITS.reservationProjectTitleMin} · `}
-                  {projectTitle.length} /{" "}
-                  {INPUT_LIMITS.reservationProjectTitleMax}
+                  {isTitleValid && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3 w-3"
+                      aria-hidden="true"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  )}
+                  <span>
+                    {projectTitle.length}/{INPUT_LIMITS.reservationProjectTitleMax}
+                  </span>
                 </span>
               </div>
               <input
@@ -1768,7 +2074,7 @@ export function ReservationPortal({
                     )
                   )
                 }
-                placeholder="e.g. Clinic Appointment System, Portfolio Redesign"
+                placeholder="Project name (e.g. Clinic System)"
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2 text-base sm:text-sm text-fg placeholder:text-muted/60 focus:border-line-strong focus:outline-none"
               />
             </div>
@@ -1777,9 +2083,22 @@ export function ReservationPortal({
               <div>
                 <label
                   htmlFor="res-budget"
-                  className="block font-mono text-[10px] uppercase tracking-[0.2em] text-muted mb-1.5"
+                  className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
                 >
-                  Estimated Budget
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <rect x="2" y="6" width="20" height="12" rx="2" />
+                    <circle cx="12" cy="12" r="2.5" />
+                  </svg>
+                  <span>Budget</span>
                 </label>
                 <select
                   id="res-budget"
@@ -1798,9 +2117,22 @@ export function ReservationPortal({
               <div>
                 <label
                   htmlFor="res-channel"
-                  className="block font-mono text-[10px] uppercase tracking-[0.2em] text-muted mb-1.5"
+                  className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
                 >
-                  Preferred Meeting Mode
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="m16 13 5.2 3.2a1 1 0 0 0 1.5-.85V8.65a1 1 0 0 0-1.5-.85L16 11" />
+                    <rect x="2" y="6" width="14" height="12" rx="2" />
+                  </svg>
+                  <span>Meeting</span>
                 </label>
                 <select
                   id="res-channel"
@@ -1821,12 +2153,24 @@ export function ReservationPortal({
               <div className="flex items-center justify-between mb-1.5">
                 <label
                   htmlFor="res-contact"
-                  className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
+                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
                 >
-                  Contact Info (Messenger / Phone / Optional)
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                  <span>Contact</span>
                 </label>
                 <span className="font-mono text-[10px] text-muted tabular-nums">
-                  {contactHandle.length} /{" "}
+                  {contactHandle.length}/
                   {INPUT_LIMITS.reservationContactHandleMax}
                 </span>
               </div>
@@ -1843,7 +2187,7 @@ export function ReservationPortal({
                     )
                   )
                 }
-                placeholder="e.g. fb.com/yourname or 09XX-XXX-XXXX"
+                placeholder="Messenger or phone (optional)"
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2 text-base sm:text-sm text-fg placeholder:text-muted/60 focus:border-line-strong focus:outline-none"
               />
             </div>
@@ -1852,15 +2196,30 @@ export function ReservationPortal({
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor="res-details"
-                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
+                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
                 >
-                  <span>Project Requirements / Notes</span>
-                  <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[9px] font-semibold text-accent">
-                    Required
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 6h16M4 12h16M4 18h10" />
+                  </svg>
+                  <span>Notes</span>
+                  <span
+                    className="text-accent font-bold"
+                    aria-label="Required"
+                  >
+                    *
                   </span>
                 </label>
                 <span
-                  className={`font-mono text-[10px] tabular-nums ${
+                  className={`inline-flex items-center gap-1 font-mono text-[10px] tabular-nums ${
                     projectDetails.length >=
                     INPUT_LIMITS.reservationProjectDetailsMax
                       ? "text-amber-500 font-semibold"
@@ -1869,11 +2228,24 @@ export function ReservationPortal({
                         : "text-muted"
                   }`}
                 >
-                  {isDetailsValid
-                    ? "✓ "
-                    : `Min ${INPUT_LIMITS.reservationProjectDetailsMin} · `}
-                  {projectDetails.length} /{" "}
-                  {INPUT_LIMITS.reservationProjectDetailsMax}
+                  {isDetailsValid && (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3 w-3"
+                      aria-hidden="true"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  )}
+                  <span>
+                    {projectDetails.length}/
+                    {INPUT_LIMITS.reservationProjectDetailsMax}
+                  </span>
                 </span>
               </div>
               <textarea
@@ -1889,25 +2261,34 @@ export function ReservationPortal({
                     )
                   )
                 }
-                placeholder="Tell me what you want to build, key features needed, or any questions for our call..."
+                placeholder="Goals, features, or questions..."
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-base sm:text-sm font-light leading-relaxed text-fg placeholder:text-muted/60 focus:border-line-strong focus:outline-none resize-y"
               />
             </div>
 
-            {/* Optional PDF / Word Attachment (Project Instructions / Structure / Wireframes) */}
+            {/* Optional PDF / Word Attachment */}
             <div>
               <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor="res-pdf"
-                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
+                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
                 >
-                  <span>Instructions / Structure File</span>
-                  <span className="rounded-full border border-line bg-surface-2 px-1.5 py-0.5 text-[9px] font-medium text-muted">
-                    Optional
-                  </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5"
+                    aria-hidden="true"
+                  >
+                    <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+                  </svg>
+                  <span>Attachment</span>
                 </label>
                 <span className="font-mono text-[10px] text-muted">
-                  PDF, DOC, DOCX · Max 5 MB
+                  PDF · DOC · DOCX · 5 MB
                 </span>
               </div>
 
@@ -1933,24 +2314,53 @@ export function ReservationPortal({
                         {pdfFile.name}
                       </p>
                       <p className="font-mono text-[10px] text-muted">
-                        {formatFileSize(pdfFile.size)} · Ready to attach
+                        {formatFileSize(pdfFile.size)}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() => pdfInputRef.current?.click()}
-                      className="rounded-full border border-line bg-surface px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted hover:border-fg hover:text-fg"
+                      title="Change file"
+                      aria-label="Change file"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-surface text-muted transition-colors hover:border-fg hover:text-fg"
                     >
-                      Change
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.9"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                        <path d="M16 16h5v5" />
+                      </svg>
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSelectPdf(null)}
-                      className="rounded-full border border-red-500/35 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-red-500 hover:bg-red-500/10"
+                      title="Remove file"
+                      aria-label="Remove file"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-500/35 text-red-500 transition-colors hover:bg-red-500/10"
                     >
-                      Remove
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                      >
+                        <path d="M18 6 6 18M6 6l12 12" />
+                      </svg>
                     </button>
                   </div>
                 </div>
@@ -1975,14 +2385,14 @@ export function ReservationPortal({
                     setIsDraggingPdf(false);
                     handleSelectPdf(e.dataTransfer.files?.[0] ?? null);
                   }}
-                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed px-3.5 py-3 transition-colors ${
+                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-dashed px-3.5 py-2.5 transition-colors ${
                     isDraggingPdf
                       ? "border-accent bg-accent/8"
                       : "border-line-strong bg-input/70 hover:border-fg hover:bg-surface"
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted">
                       <svg
                         viewBox="0 0 24 24"
                         fill="none"
@@ -2007,57 +2417,90 @@ export function ReservationPortal({
                     </span>
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-fg">
-                        Attach your project PDF or Word doc (instructions,
-                        structure, or wireframes)
+                        Attach specs or wireframes
                       </p>
                       <p className="text-[11px] text-muted">
-                        Click to browse or drag &amp; drop a .pdf, .doc, or
-                        .docx file so {ownerName} can follow your specs
+                        Drop file or click to upload
                       </p>
                     </div>
                   </div>
-                  <span className="hidden sm:inline-block shrink-0 rounded-full border border-line bg-surface px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-fg">
-                    Browse File
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-fg">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
                   </span>
                 </div>
               )}
             </div>
 
-            {/* Live Required Fields Checklist */}
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-input/70 px-3 py-2.5">
-              <span className="font-mono text-[10px] uppercase tracking-wider text-muted mr-1">
-                Checklist:
-              </span>
+            {/* Compact Icon Status Checklist */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {[
-                { label: "Google Sign-In", ok: Boolean(client) },
-                { label: "Date & Time", ok: isSlotValid },
-                { label: "Project Title", ok: isTitleValid },
-                { label: "Requirements", ok: isDetailsValid },
+                { label: "Account", ok: Boolean(client) },
+                { label: "Slot", ok: isSlotValid },
+                { label: "Title", ok: isTitleValid },
+                { label: "Notes", ok: isDetailsValid },
               ].map((step) => (
                 <span
                   key={step.label}
-                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] ${
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider ${
                     step.ok
                       ? isLight
                         ? "border-emerald-600/30 bg-emerald-500/12 text-emerald-800"
                         : "border-emerald-500/35 bg-emerald-500/12 text-emerald-300"
-                      : "border-line bg-surface text-muted"
+                      : "border-line bg-input/70 text-muted"
                   }`}
                 >
-                  <span>{step.ok ? "✓" : "○"}</span>
+                  {step.ok ? (
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3 w-3 shrink-0"
+                      aria-hidden="true"
+                    >
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  ) : (
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-muted/50"
+                      aria-hidden="true"
+                    />
+                  )}
                   <span>{step.label}</span>
                 </span>
               ))}
             </div>
 
-            <p className="text-[11px] text-muted leading-relaxed">
-              Private by design: your project title, brief, attached file,
-              budget, email, and contact details are stored privately and
-              visible{" "}
-              <strong className="font-medium text-fg">
-                only in {ownerName}&apos;s Owner Admin Console
-              </strong>
-              .
+            <p className="flex items-center gap-1.5 text-[11px] text-muted">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-3.5 w-3.5 shrink-0 text-emerald-500"
+                aria-hidden="true"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+              <span>Private — visible only to {ownerName}.</span>
             </p>
 
             {error && (
@@ -2085,17 +2528,34 @@ export function ReservationPortal({
             <button
               type="submit"
               disabled={submitting || activeMyCount >= 1}
-              className={`w-full rounded-full px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-all active:scale-[0.99] disabled:opacity-45 ${
+              className={`inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-all active:scale-[0.99] disabled:opacity-45 ${
                 isFormReady
                   ? "bg-fg text-bg hover:opacity-90"
                   : "border border-line-strong bg-surface-2 text-fg hover:border-fg"
               }`}
             >
-              {submitting
-                ? "Submitting Inquiry..."
-                : activeMyCount >= 1
-                  ? "1 Active Project Already In Queue"
-                  : "Submit Project Inquiry →"}
+              <span>
+                {submitting
+                  ? "Submitting..."
+                  : activeMyCount >= 1
+                    ? "1 Active Inquiry in Queue"
+                    : "Submit Inquiry"}
+              </span>
+              {!submitting && activeMyCount < 1 && (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-3.5 w-3.5"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              )}
             </button>
           </form>
         </div>
