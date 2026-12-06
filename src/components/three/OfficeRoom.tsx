@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import { RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import { easing } from "maath";
@@ -375,9 +375,11 @@ const SKYLINE_TOWERS: { x: number; w: number; h: number; z: number }[] = [
 ];
 
 export function OfficeRoom({ theme }: OfficeRoomProps) {
+  const { gl } = useThree();
   const isLight = theme === "light";
 
   const dayMixRef = useRef(isLight ? 1 : 0);
+  const [frameArtTex, setFrameArtTex] = useState<THREE.Texture | null>(null);
   const slatsRef = useRef<THREE.InstancedMesh>(null);
   const moonGroupRef = useRef<THREE.Group>(null);
   const moonMeshRef = useRef<THREE.Mesh>(null);
@@ -534,6 +536,32 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
     vaseGeo,
     cupGeo,
   ]);
+
+  useEffect(() => {
+    let active = true;
+    let loadedTex: THREE.Texture | null = null;
+    const loader = new THREE.TextureLoader();
+    const maxAniso = Math.min(16, gl.capabilities.getMaxAnisotropy());
+
+    loader.load("/studio/wall-frame-1975.jpg", (tex) => {
+      if (!active) {
+        tex.dispose();
+        return;
+      }
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+      loadedTex = tex;
+      setFrameArtTex(tex);
+    });
+
+    return () => {
+      active = false;
+      loadedTex?.dispose();
+    };
+  }, [gl]);
 
   useEffect(() => {
     const mesh = slatsRef.current;
@@ -937,22 +965,42 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
         </RoundedBox>
       </group>
 
-      {/* Minimalist Framed Monochrome Artwork above Shelf */}
-      <group position={[2.6, 1.9, -3.96]}>
-        <RoundedBox args={[1.28, 1.56, 0.06]} radius={0.015} smoothness={2}>
-          <meshStandardMaterial color="#161619" roughness={0.4} metalness={0.4} />
+      {/* Framed 1:1 Gallery Print above Shelf (The 1975 — Matty Healy) */}
+      <group position={[2.6, 1.88, -3.96]}>
+        {/* Matte Black Square Gallery Frame */}
+        <RoundedBox args={[1.46, 1.46, 0.06]} radius={0.015} smoothness={2}>
+          <meshStandardMaterial color="#141417" roughness={0.38} metalness={0.42} />
         </RoundedBox>
-        <mesh position={[0, 0, 0.032]}>
-          <planeGeometry args={[1.14, 1.42]} />
+        {/* Crisp Off-White Gallery Mat Border */}
+        <mesh position={[0, 0, 0.0315]}>
+          <planeGeometry args={[1.34, 1.34]} />
           <meshStandardMaterial color="#ece8df" roughness={0.92} />
         </mesh>
-        <mesh position={[0, -0.08, 0.035]}>
-          <circleGeometry args={[0.34, 32]} />
-          <meshStandardMaterial color="#27272d" roughness={0.9} />
+        {/* 1:1 Square Artwork Print (exact square aspect ratio, zero crop/distortion) */}
+        <mesh position={[0, 0, 0.034]}>
+          <planeGeometry args={[1.22, 1.22]} />
+          <meshStandardMaterial
+            key={frameArtTex ? "art-loaded" : "art-loading"}
+            map={frameArtTex ?? undefined}
+            color={frameArtTex ? "#ffffff" : "#d8d4cc"}
+            emissive={frameArtTex ? "#ffffff" : "#000000"}
+            emissiveMap={frameArtTex ?? undefined}
+            emissiveIntensity={isLight ? 0.06 : 0.2}
+            roughness={0.62}
+            metalness={0.02}
+          />
         </mesh>
-        <mesh position={[0.14, 0.2, 0.036]}>
-          <circleGeometry args={[0.13, 28]} />
-          <meshStandardMaterial color="#b38c5e" roughness={0.85} />
+        {/* Subtle Protective Frame Glass Glaze */}
+        <mesh position={[0, 0, 0.0365]}>
+          <planeGeometry args={[1.34, 1.34]} />
+          <meshPhysicalMaterial
+            color="#ffffff"
+            transparent
+            opacity={0.04}
+            roughness={0.08}
+            metalness={0.1}
+            depthWrite={false}
+          />
         </mesh>
       </group>
 
