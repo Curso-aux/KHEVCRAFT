@@ -213,6 +213,38 @@ export function AdminDashboard({
     }
   };
 
+  const handleResetReviewCooldowns = async (): Promise<string | null> => {
+    try {
+      const res = await fetch("/api/admin/reviews/reset-cooldowns", {
+        method: "POST",
+      });
+      if (res.status === 401) {
+        router.push("/");
+        return null;
+      }
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        resetAt?: string;
+        error?: string;
+      };
+      if (!res.ok || !payload.ok) {
+        showToast(
+          "error",
+          payload.error || "Could not reset commenting cooldowns."
+        );
+        return null;
+      }
+      showToast(
+        "success",
+        "All account & anonymous device commenting cooldowns reset!"
+      );
+      return payload.resetAt ?? new Date().toISOString();
+    } catch {
+      showToast("error", "Network error while resetting cooldowns.");
+      return null;
+    }
+  };
+
   const handleRefreshReservations = async () => {
     try {
       const res = await fetch("/api/admin/reservations", { cache: "no-store" });
@@ -539,6 +571,7 @@ export function AdminDashboard({
             onToggleVisibility={handleToggleReviewVisibility}
             onDelete={handleDeleteReview}
             onRefresh={handleRefreshReviews}
+            onResetCooldowns={handleResetReviewCooldowns}
           />
         )}
 

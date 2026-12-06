@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { Navbar } from "@/components/ui/Navbar";
 import { HeroSplit } from "@/components/sections/HeroSplit";
 import { ResumeSection } from "@/components/sections/ResumeSection";
@@ -6,7 +7,15 @@ import { ContactSection } from "@/components/sections/ContactSection";
 import { PortfolioProvider } from "@/components/providers/PortfolioProvider";
 import { OwnerPortalTrigger } from "@/components/admin/OwnerPortalTrigger";
 import { readPortfolioData } from "@/lib/portfolio-store";
-import { readPublicReviews } from "@/lib/reviews-store";
+import {
+  readPublicReviews,
+  readReviewerCooldownState,
+} from "@/lib/reviews-store";
+import {
+  hashClientIp,
+  hashDeviceToken,
+  readVerifiedDeviceToken,
+} from "@/lib/device-token";
 import { getSupabaseEnv } from "@/lib/env";
 import { getVerifiedReviewer } from "@/lib/supabase-auth";
 
@@ -17,12 +26,29 @@ export default async function Home({
 }: {
   searchParams: Promise<{ auth_error?: string }>;
 }) {
-  const [data, reviewsData, verifiedReviewer, params] = await Promise.all([
+  const [data, verifiedReviewer, deviceToken, hdrs, params] = await Promise.all([
     readPortfolioData(),
-    readPublicReviews(),
     getVerifiedReviewer(),
+    readVerifiedDeviceToken(),
+    headers(),
     searchParams,
   ]);
+
+  const rawIp =
+    hdrs.get("cf-connecting-ip")?.trim() ||
+    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    hdrs.get("x-real-ip")?.trim() ||
+    "";
+
+  const cooldownState = await readReviewerCooldownState({
+    userId: verifiedReviewer?.userId ?? null,
+    deviceHash: hashDeviceToken(deviceToken),
+    ipHash: hashClientIp(rawIp),
+  });
+
+  const reviewsData = await readPublicReviews({
+    editableReviewIds: cooldownState.editableReviewIds,
+  });
 
   const initialReviewer = verifiedReviewer
     ? {
@@ -42,6 +68,7 @@ export default async function Home({
         <ReviewsSection
           initialData={reviewsData}
           initialReviewer={initialReviewer}
+          initialCooldown={cooldownState}
           initialAuthError={params.auth_error === "google"}
           supabaseUrl={supabaseUrl}
           supabasePublishableKey={supabasePublishableKey}

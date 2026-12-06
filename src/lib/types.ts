@@ -76,9 +76,21 @@ export type ClientReview = {
   authProvider: ReviewAuthProvider;
   rating: number;
   comment: string;
+  originalComment: string | null;
+  originalRating: number | null;
+  editedAt: string | null;
+  editCount: number;
   isAnonymous: boolean;
   isVisible: boolean;
+  canEdit?: boolean;
   createdAt: string;
+};
+
+export type ReviewerCooldownState = {
+  editableReviewIds: number[];
+  accountNextAllowedAt: string | null;
+  anonymousNextAllowedAt: string | null;
+  cooldownResetAt: string | null;
 };
 
 export type ReviewsSummary = {

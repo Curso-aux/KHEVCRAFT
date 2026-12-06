@@ -1,44 +1,53 @@
 import { NextResponse } from "next/server";
 import { assertSameOrigin } from "@/lib/auth";
+import {
+  attachDeviceCookie,
+  getClientIpFromRequest,
+  getOrCreateDeviceToken,
+  hashClientIp,
+  hashDeviceToken,
+  readVerifiedDeviceToken,
+} from "@/lib/device-token";
 import { StorageUnavailableError } from "@/lib/portfolio-store";
-import { createClientReview, readPublicReviews } from "@/lib/reviews-store";
+import {
+  createClientReview,
+  readPublicReviews,
+  readReviewerCooldownState,
+  ReviewCooldownError,
+} from "@/lib/reviews-store";
 import { getVerifiedReviewer } from "@/lib/supabase-auth";
 import { INPUT_LIMITS, sanitizeText } from "@/lib/validation";
 
-const RATE_WINDOW_MS = 1000 * 60 * 15; // 15 minutes
-const MAX_REVIEWS_PER_WINDOW = 5;
 const MAX_REVIEW_BODY_BYTES = 4096;
 
-const reviewRateMap = new Map<string, { count: number; resetAt: number }>();
+export async function GET(request: Request) {
+  const [verifiedReviewer, deviceToken] = await Promise.all([
+    getVerifiedReviewer(),
+    readVerifiedDeviceToken(),
+  ]);
 
-function getClientIp(request: Request): string {
-  const cfIp = request.headers.get("cf-connecting-ip");
-  if (cfIp) return cfIp.trim();
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim() || "local";
-  return request.headers.get("x-real-ip") ?? "local";
-}
+  const deviceHash = hashDeviceToken(deviceToken);
+  const ipHash = hashClientIp(getClientIpFromRequest(request));
 
-function checkReviewRateLimit(clientKey: string): boolean {
-  const now = Date.now();
-  const entry = reviewRateMap.get(clientKey);
-  if (!entry || now >= entry.resetAt) {
-    reviewRateMap.set(clientKey, { count: 1, resetAt: now + RATE_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= MAX_REVIEWS_PER_WINDOW) {
-    return false;
-  }
-  entry.count += 1;
-  reviewRateMap.set(clientKey, entry);
-  return true;
-}
-
-export async function GET() {
-  const data = await readPublicReviews();
-  return NextResponse.json(data, {
-    headers: { "Cache-Control": "no-store" },
+  const cooldownState = await readReviewerCooldownState({
+    userId: verifiedReviewer?.userId ?? null,
+    deviceHash,
+    ipHash,
   });
+
+  const data = await readPublicReviews({
+    editableReviewIds: cooldownState.editableReviewIds,
+  });
+
+  return NextResponse.json(
+    {
+      ...data,
+      cooldown: cooldownState,
+    },
+    {
+      headers: { "Cache-Control": "no-store" },
+    }
+  );
 }
 
 export async function POST(request: Request) {
@@ -74,14 +83,6 @@ export async function POST(request: Request) {
   // Silently ignore bot submissions filling the hidden honeypot field
   if (typeof body.website === "string" && body.website.trim().length > 0) {
     return NextResponse.json({ ok: true }, { status: 201 });
-  }
-
-  const clientKey = getClientIp(request);
-  if (!checkReviewRateLimit(clientKey)) {
-    return NextResponse.json(
-      { error: "Too many submissions. Please try again in a few minutes." },
-      { status: 429 }
-    );
   }
 
   const rating = Number(body.rating);
@@ -121,6 +122,10 @@ export async function POST(request: Request) {
   }
   const authorRole = sanitizeText(rawRole, INPUT_LIMITS.reviewAuthorRoleMax);
 
+  const device = await getOrCreateDeviceToken();
+  const deviceHash = hashDeviceToken(device.token);
+  const ipHash = hashClientIp(getClientIpFromRequest(request));
+
   try {
     let userId: string | null = null;
     let authorName = "Anonymous";
@@ -151,20 +156,46 @@ export async function POST(request: Request) {
       rating,
       comment,
       isAnonymous,
+      deviceHash,
+      ipHash,
     });
 
-    const latest = await readPublicReviews();
+    const cooldownState = await readReviewerCooldownState({
+      userId,
+      deviceHash,
+      ipHash,
+    });
+    const latest = await readPublicReviews({
+      editableReviewIds: cooldownState.editableReviewIds,
+    });
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       {
         ok: true,
         review: created,
         summary: latest.summary,
         reviews: latest.reviews,
+        cooldown: cooldownState,
       },
       { status: 201 }
     );
+    attachDeviceCookie(response, device.cookieValue);
+    return response;
   } catch (err) {
+    if (err instanceof ReviewCooldownError) {
+      const response = NextResponse.json(
+        {
+          error: err.message,
+          cooldownKind: err.kind,
+          nextAllowedAt: err.nextAllowedAt,
+        },
+        { status: err.statusCode }
+      );
+      if (device.isNew) {
+        attachDeviceCookie(response, device.cookieValue);
+      }
+      return response;
+    }
     if (err instanceof StorageUnavailableError) {
       return NextResponse.json({ error: err.message }, { status: 503 });
     }

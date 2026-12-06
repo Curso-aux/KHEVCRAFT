@@ -9,6 +9,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { INPUT_LIMITS } from "@/lib/validation";
 import type {
   ClientReview,
+  ReviewerCooldownState,
   ReviewerProfile,
   ReviewsData,
 } from "@/lib/types";
@@ -148,17 +149,39 @@ function formatReviewDate(iso: string): string {
   }
 }
 
+function formatCooldownRemaining(nextAllowedIso: string | null): string {
+  if (!nextAllowedIso) return "";
+  const ms = new Date(nextAllowedIso).getTime() - Date.now();
+  if (!Number.isFinite(ms) || ms <= 0) return "";
+  const totalMinutes = Math.ceil(ms / 60000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const mins = totalMinutes % 60;
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  if (hours > 0) return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  return `${Math.max(1, mins)}m`;
+}
+
 type ReviewsSectionProps = {
   initialData: ReviewsData;
   initialReviewer: ReviewerProfile | null;
+  initialCooldown?: ReviewerCooldownState;
   initialAuthError?: boolean;
   supabaseUrl?: string;
   supabasePublishableKey?: string;
 };
 
+const EMPTY_COOLDOWN: ReviewerCooldownState = {
+  editableReviewIds: [],
+  accountNextAllowedAt: null,
+  anonymousNextAllowedAt: null,
+  cooldownResetAt: null,
+};
+
 export function ReviewsSection({
   initialData,
   initialReviewer,
+  initialCooldown = EMPTY_COOLDOWN,
   initialAuthError = false,
   supabaseUrl,
   supabasePublishableKey,
@@ -171,6 +194,8 @@ export function ReviewsSection({
 
   const [reviews, setReviews] = useState<ClientReview[]>(initialData.reviews);
   const [summary, setSummary] = useState(initialData.summary);
+  const [cooldown, setCooldown] =
+    useState<ReviewerCooldownState>(initialCooldown);
   const [reviewer, setReviewer] = useState<ReviewerProfile | null>(
     initialReviewer
   );
@@ -192,6 +217,16 @@ export function ReviewsSection({
   );
   const [success, setSuccess] = useState<string | null>(null);
 
+  // Inline author edit & Messenger-style "See original" state
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editComment, setEditComment] = useState<string>("");
+  const [editRating, setEditRating] = useState<number>(5);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [expandedOriginals, setExpandedOriginals] = useState<
+    Record<number, boolean>
+  >({});
+
   const resolvedSupabaseUrl =
     supabaseUrl?.trim() || process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
   const resolvedPublishableKey =
@@ -199,6 +234,21 @@ export function ReviewsSection({
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
     "";
   const oauthAvailable = Boolean(resolvedSupabaseUrl && resolvedPublishableKey);
+
+  const refreshReviewsAndState = async () => {
+    try {
+      const res = await fetch("/api/reviews", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as ReviewsData & {
+        cooldown?: ReviewerCooldownState;
+      };
+      if (Array.isArray(data.reviews)) setReviews(data.reviews);
+      if (data.summary) setSummary(data.summary);
+      if (data.cooldown) setCooldown(data.cooldown);
+    } catch {
+      // Ignore background sync failures
+    }
+  };
 
   // Sync browser Supabase Auth state after Google OAuth redirect
   useEffect(() => {
@@ -242,6 +292,7 @@ export function ReviewsSection({
       if (profile) {
         setIsAnonymous(false);
       }
+      void refreshReviewsAndState();
     });
 
     return () => {
@@ -321,6 +372,8 @@ export function ReviewsSection({
       await supabase.auth.signOut();
       setReviewer(null);
       setIsAnonymous(true);
+      setEditingId(null);
+      await refreshReviewsAndState();
     } finally {
       setSigningOut(false);
     }
@@ -373,15 +426,32 @@ export function ReviewsSection({
         error?: string;
         reviews?: ClientReview[];
         summary?: ReviewsData["summary"];
+        cooldown?: ReviewerCooldownState;
+        cooldownKind?: "account" | "device";
+        nextAllowedAt?: string | null;
       };
 
       if (!res.ok || !payload.ok) {
         setError(payload.error || "Could not submit your review.");
+        if (res.status === 429 && payload.nextAllowedAt) {
+          setCooldown((prev) => ({
+            ...prev,
+            accountNextAllowedAt:
+              payload.cooldownKind === "account"
+                ? payload.nextAllowedAt ?? prev.accountNextAllowedAt
+                : prev.accountNextAllowedAt,
+            anonymousNextAllowedAt:
+              payload.cooldownKind === "device"
+                ? payload.nextAllowedAt ?? prev.anonymousNextAllowedAt
+                : prev.anonymousNextAllowedAt,
+          }));
+        }
         return;
       }
 
       if (payload.reviews) setReviews(payload.reviews);
       if (payload.summary) setSummary(payload.summary);
+      if (payload.cooldown) setCooldown(payload.cooldown);
       setComment("");
       setAuthorRole("");
       setRating(5);
@@ -392,6 +462,70 @@ export function ReviewsSection({
       setSubmitting(false);
     }
   };
+
+  const startEditingReview = (review: ClientReview) => {
+    setEditingId(review.id);
+    setEditComment(review.comment);
+    setEditRating(review.rating);
+    setEditError(null);
+  };
+
+  const handleSaveEdit = async (reviewId: number) => {
+    if (editSaving) return;
+    const trimmed = editComment.trim();
+    if (trimmed.length < INPUT_LIMITS.reviewCommentMin) {
+      setEditError(
+        `Comment must be at least ${INPUT_LIMITS.reviewCommentMin} characters.`
+      );
+      return;
+    }
+    if (trimmed.length > INPUT_LIMITS.reviewCommentMax) {
+      setEditError(
+        `Comment cannot exceed ${INPUT_LIMITS.reviewCommentMax} characters.`
+      );
+      return;
+    }
+
+    setEditSaving(true);
+    setEditError(null);
+    try {
+      const res = await fetch(`/api/reviews/${reviewId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          comment: trimmed,
+          rating: editRating,
+        }),
+      });
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        reviews?: ClientReview[];
+        summary?: ReviewsData["summary"];
+        cooldown?: ReviewerCooldownState;
+      };
+      if (!res.ok || !payload.ok) {
+        setEditError(payload.error || "Could not save your edited comment.");
+        return;
+      }
+      if (payload.reviews) setReviews(payload.reviews);
+      if (payload.summary) setSummary(payload.summary);
+      if (payload.cooldown) setCooldown(payload.cooldown);
+      setEditingId(null);
+    } catch {
+      setEditError("Network error while saving your edit.");
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const activeCooldownIso = isAnonymous
+    ? cooldown.anonymousNextAllowedAt
+    : reviewer
+      ? cooldown.accountNextAllowedAt
+      : null;
+  const activeCooldownRemaining = formatCooldownRemaining(activeCooldownIso);
+  const isOnCooldown = Boolean(activeCooldownRemaining);
 
   const reveal = {
     initial: prefersReducedMotion ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 },
@@ -742,6 +876,26 @@ export function ReviewsSection({
                 />
               </div>
 
+              {isOnCooldown && (
+                <p
+                  role="status"
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
+                    isLight
+                      ? "border-amber-600/35 bg-amber-500/10 text-amber-900"
+                      : "border-amber-500/35 bg-amber-500/12 text-amber-200"
+                  }`}
+                >
+                  <strong className="font-semibold">
+                    {isAnonymous
+                      ? "1 anonymous review / week per device:"
+                      : "1 review / week per account:"}
+                  </strong>{" "}
+                  You can post a new comment in{" "}
+                  <strong className="font-mono">{activeCooldownRemaining}</strong>{" "}
+                  — or click <strong>Edit</strong> on your existing comment.
+                </p>
+              )}
+
               {error && (
                 <p
                   role="alert"
@@ -768,7 +922,8 @@ export function ReviewsSection({
                 type="submit"
                 disabled={
                   submitting ||
-                  comment.trim().length < 3 ||
+                  isOnCooldown ||
+                  comment.trim().length < INPUT_LIMITS.reviewCommentMin ||
                   (!isAnonymous && !reviewer)
                 }
                 onMouseEnter={() => setCursor("link")}
@@ -777,9 +932,11 @@ export function ReviewsSection({
               >
                 {submitting
                   ? "Publishing..."
-                  : isAnonymous
-                    ? "Post Anonymous Review"
-                    : "Publish Review"}
+                  : isOnCooldown
+                    ? `Weekly Limit · Wait ${activeCooldownRemaining}`
+                    : isAnonymous
+                      ? "Post Anonymous Review"
+                      : "Publish Review"}
               </button>
             </form>
           </motion.div>
@@ -802,69 +959,225 @@ export function ReviewsSection({
                 </p>
               </div>
             ) : (
-              reviews.map((review) => (
-                <article
-                  key={review.id}
-                  className="studio-card rounded-2xl p-4 sm:p-5 transition-colors duration-200 hover:border-line-strong"
-                >
-                  <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <ReviewAvatar
-                        name={review.authorName}
-                        avatarUrl={review.avatarUrl}
-                        isAnonymous={review.isAnonymous}
-                      />
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="truncate text-sm font-medium tracking-[-0.01em] text-fg">
-                            {review.authorName}
-                          </h3>
-                          {review.authProvider === "google" &&
-                            !review.isAnonymous && (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
-                                <GoogleGlyph />
-                                <span>Verified</span>
+              reviews.map((review) => {
+                const isEditing = editingId === review.id;
+                const hasOriginal = Boolean(review.originalComment);
+                const showOriginal = Boolean(expandedOriginals[review.id]);
+
+                return (
+                  <article
+                    key={review.id}
+                    className="studio-card rounded-2xl p-4 sm:p-5 transition-colors duration-200 hover:border-line-strong"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <ReviewAvatar
+                          name={review.authorName}
+                          avatarUrl={review.avatarUrl}
+                          isAnonymous={review.isAnonymous}
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="truncate text-sm font-medium tracking-[-0.01em] text-fg">
+                              {review.authorName}
+                            </h3>
+                            {review.authProvider === "google" &&
+                              !review.isAnonymous && (
+                                <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
+                                  <GoogleGlyph />
+                                  <span>Verified</span>
+                                </span>
+                              )}
+                            {review.isAnonymous && (
+                              <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                                Anonymous
                               </span>
                             )}
-                          {review.isAnonymous && (
-                            <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
-                              Anonymous
-                            </span>
-                          )}
+                            {hasOriginal && (
+                              <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                                Edited
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-xs font-light text-muted">
+                            {review.authorRole ? (
+                              <>
+                                {review.authorRole}
+                                <span className="mx-1.5 text-fg/25">·</span>
+                              </>
+                            ) : null}
+                            <time dateTime={review.createdAt}>
+                              {formatReviewDate(review.createdAt)}
+                            </time>
+                          </p>
                         </div>
-                        <p className="mt-0.5 text-xs font-light text-muted">
-                          {review.authorRole ? (
-                            <>
-                              {review.authorRole}
-                              <span className="mx-1.5 text-fg/25">·</span>
-                            </>
-                          ) : null}
-                          <time dateTime={review.createdAt}>
-                            {formatReviewDate(review.createdAt)}
-                          </time>
-                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0 pt-0.5">
+                        <div
+                          className="flex items-center gap-0.5 text-amber-500"
+                          aria-label={`Rated ${review.rating} out of 5 stars`}
+                        >
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <StarIcon
+                              key={star}
+                              filled={star <= review.rating}
+                              className="h-3.5 w-3.5"
+                            />
+                          ))}
+                        </div>
+
+                        {review.canEdit && !isEditing && (
+                          <button
+                            type="button"
+                            onClick={() => startEditingReview(review)}
+                            onMouseEnter={() => setCursor("link")}
+                            onMouseLeave={() => setCursor("default")}
+                            className="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted transition-colors hover:border-fg hover:text-fg"
+                          >
+                            Edit
+                          </button>
+                        )}
                       </div>
                     </div>
 
-                    <div
-                      className="flex items-center gap-0.5 text-amber-500 shrink-0 pt-0.5"
-                      aria-label={`Rated ${review.rating} out of 5 stars`}
-                    >
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <StarIcon
-                          key={star}
-                          filled={star <= review.rating}
-                          className="h-3.5 w-3.5"
-                        />
-                      ))}
-                    </div>
-                  </div>
+                    {isEditing ? (
+                      <div className="space-y-3 rounded-xl border border-line bg-input p-3.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1">
+                            {[1, 2, 3, 4, 5].map((star) => {
+                              const active = star <= editRating;
+                              return (
+                                <button
+                                  key={star}
+                                  type="button"
+                                  aria-label={`Set rating to ${star} star${star === 1 ? "" : "s"}`}
+                                  onClick={() => setEditRating(star)}
+                                  className={`flex h-7 w-7 items-center justify-center rounded-lg border transition-colors ${
+                                    active
+                                      ? "border-amber-500/40 bg-amber-500/12 text-amber-500"
+                                      : "border-line bg-surface text-muted/60 hover:text-fg"
+                                  }`}
+                                >
+                                  <StarIcon filled={active} className="h-3.5 w-3.5" />
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <span className="font-mono text-[10px] text-muted tabular-nums">
+                            {editComment.length} / {INPUT_LIMITS.reviewCommentMax}
+                          </span>
+                        </div>
 
-                  <p className="text-sm sm:text-[15px] font-light leading-[1.65] tracking-[-0.008em] text-fg/90 whitespace-pre-line break-words">
-                    {review.comment}
-                  </p>
-                </article>
-              ))
+                        <textarea
+                          rows={3}
+                          maxLength={INPUT_LIMITS.reviewCommentMax}
+                          value={editComment}
+                          onChange={(e) =>
+                            setEditComment(
+                              e.target.value.slice(0, INPUT_LIMITS.reviewCommentMax)
+                            )
+                          }
+                          className="w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg focus:border-line-strong focus:outline-none resize-y"
+                        />
+
+                        <p className="text-[11px] text-muted">
+                          Your original comment stays viewable via{" "}
+                          <strong className="font-medium text-fg">
+                            See original
+                          </strong>{" "}
+                          to keep feedback transparent.
+                        </p>
+
+                        {editError && (
+                          <p
+                            role="alert"
+                            className={`text-xs ${
+                              isLight ? "text-red-700" : "text-red-300"
+                            }`}
+                          >
+                            {editError}
+                          </p>
+                        )}
+
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            disabled={editSaving}
+                            onClick={() => {
+                              setEditingId(null);
+                              setEditError(null);
+                            }}
+                            className="rounded-full border border-line px-3.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-fg disabled:opacity-50"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={
+                              editSaving ||
+                              editComment.trim().length <
+                                INPUT_LIMITS.reviewCommentMin
+                            }
+                            onClick={() => handleSaveEdit(review.id)}
+                            className="rounded-full bg-fg px-4 py-1 font-mono text-[10px] font-medium uppercase tracking-wider text-bg hover:opacity-90 disabled:opacity-45"
+                          >
+                            {editSaving ? "Saving..." : "Save Edit"}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <p className="text-sm sm:text-[15px] font-light leading-[1.65] tracking-[-0.008em] text-fg/90 whitespace-pre-line break-words">
+                          {review.comment}
+                        </p>
+
+                        {hasOriginal && (
+                          <div className="mt-2.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedOriginals((prev) => ({
+                                  ...prev,
+                                  [review.id]: !prev[review.id],
+                                }))
+                              }
+                              onMouseEnter={() => setCursor("link")}
+                              onMouseLeave={() => setCursor("default")}
+                              className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-muted underline decoration-line-strong underline-offset-4 transition-colors hover:text-fg"
+                            >
+                              <span>
+                                {showOriginal
+                                  ? "Hide original"
+                                  : "See original"}
+                              </span>
+                            </button>
+
+                            {showOriginal && review.originalComment && (
+                              <div className="mt-2 rounded-xl border border-dashed border-line-strong bg-input/75 px-3.5 py-2.5 space-y-1">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                                    Original Comment
+                                  </span>
+                                  {review.originalRating !== null &&
+                                    review.originalRating !== review.rating && (
+                                      <span className="font-mono text-[10px] text-amber-500">
+                                        Originally rated {review.originalRating}★
+                                      </span>
+                                    )}
+                                </div>
+                                <p className="text-xs sm:text-sm font-light leading-relaxed text-muted whitespace-pre-line break-words">
+                                  {review.originalComment}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </article>
+                );
+              })
             )}
           </motion.div>
         </div>

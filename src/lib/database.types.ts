@@ -160,9 +160,13 @@ export type Database = {
           avatar_url: string
           comment: string
           created_at: string
+          edit_count: number
+          edited_at: string | null
           id: number
           is_anonymous: boolean
           is_visible: boolean
+          original_comment: string | null
+          original_rating: number | null
           rating: number
           updated_at: string
           user_id: string | null
@@ -175,9 +179,13 @@ export type Database = {
           avatar_url?: string
           comment: string
           created_at?: string
+          edit_count?: number
+          edited_at?: string | null
           id?: never
           is_anonymous?: boolean
           is_visible?: boolean
+          original_comment?: string | null
+          original_rating?: number | null
           rating: number
           updated_at?: string
           user_id?: string | null
@@ -189,9 +197,13 @@ export type Database = {
           avatar_url?: string
           comment?: string
           created_at?: string
+          edit_count?: number
+          edited_at?: string | null
           id?: never
           is_anonymous?: boolean
           is_visible?: boolean
+          original_comment?: string | null
+          original_rating?: number | null
           rating?: number
           updated_at?: string
           user_id?: string | null
@@ -570,6 +582,64 @@ export type Database = {
           },
         ]
       }
+      review_cooldown_state: {
+        Row: {
+          id: number
+          reset_at: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          reset_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          reset_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      review_fingerprints: {
+        Row: {
+          created_at: string
+          device_hash: string
+          id: number
+          ip_hash: string
+          is_anonymous: boolean
+          review_id: number
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          device_hash?: string
+          id?: never
+          ip_hash?: string
+          is_anonymous?: boolean
+          review_id: number
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          device_hash?: string
+          id?: never
+          ip_hash?: string
+          is_anonymous?: boolean
+          review_id?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_fingerprints_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: true
+            referencedRelation: "client_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_settings: {
         Row: {
           brand: string
@@ -689,6 +759,8 @@ export type Database = {
           p_author_role: string
           p_avatar_url: string
           p_comment: string
+          p_device_hash?: string
+          p_ip_hash?: string
           p_is_anonymous: boolean
           p_rating: number
           p_token: string
@@ -704,9 +776,29 @@ export type Database = {
         Args: { p_id: number; p_token: string }
         Returns: boolean
       }
+      admin_edit_review: {
+        Args: {
+          p_comment: string
+          p_device_hash: string
+          p_id: number
+          p_rating?: number
+          p_token: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       admin_get_projects: { Args: { p_token: string }; Returns: Json }
       admin_get_reservation_attachment: {
         Args: { p_reservation_id: number; p_token: string }
+        Returns: Json
+      }
+      admin_get_reviewer_state: {
+        Args: {
+          p_device_hash?: string
+          p_ip_hash?: string
+          p_token: string
+          p_user_id?: string
+        }
         Returns: Json
       }
       admin_get_user_reservation_attachment: {
@@ -718,6 +810,10 @@ export type Database = {
       admin_list_user_reservations: {
         Args: { p_token: string; p_user_id: string }
         Returns: Json
+      }
+      admin_reset_review_cooldowns: {
+        Args: { p_token: string }
+        Returns: string
       }
       admin_save_availability: {
         Args: { p_overrides: Json; p_rules: Json; p_token: string }

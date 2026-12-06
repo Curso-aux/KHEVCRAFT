@@ -12,6 +12,7 @@ type ReviewsModeratorProps = {
   onToggleVisibility: (id: number, nextVisible: boolean) => Promise<void>;
   onDelete: (id: number) => Promise<void>;
   onRefresh: () => Promise<void>;
+  onResetCooldowns: () => Promise<string | null>;
 };
 
 function StarRow({ rating }: { rating: number }) {
@@ -99,6 +100,7 @@ export function ReviewsModerator({
   onToggleVisibility,
   onDelete,
   onRefresh,
+  onResetCooldowns,
 }: ReviewsModeratorProps) {
   const { theme } = useTheme();
   const isLight = theme === "light";
@@ -106,6 +108,12 @@ export function ReviewsModerator({
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resettingCooldowns, setResettingCooldowns] = useState(false);
+  const [lastResetAt, setLastResetAt] = useState<string | null>(null);
+  const [expandedOriginals, setExpandedOriginals] = useState<
+    Record<number, boolean>
+  >({});
 
   const visibleCount = useMemo(
     () => reviews.filter((r) => r.isVisible).length,
@@ -157,6 +165,20 @@ export function ReviewsModerator({
     }
   };
 
+  const handleResetCooldownsClick = async () => {
+    if (resettingCooldowns) return;
+    setResettingCooldowns(true);
+    try {
+      const ts = await onResetCooldowns();
+      if (ts) {
+        setLastResetAt(ts);
+        setConfirmReset(false);
+      }
+    } finally {
+      setResettingCooldowns(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       {/* Summary & Controls Bar */}
@@ -166,9 +188,15 @@ export function ReviewsModerator({
             Client Ratings &amp; Comment Moderation
           </p>
           <p className="text-xs sm:text-sm text-muted">
-            Hide comments to archive them off the public site, or permanently
-            delete spam. Changes apply immediately.
+            Hide comments to archive them off the public site, reset all weekly
+            commenting cooldowns (accounts &amp; anonymous devices), or delete
+            spam.
           </p>
+          {lastResetAt && (
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-emerald-500">
+              Cooldowns reset: {formatDateTime(lastResetAt)}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -183,6 +211,39 @@ export function ReviewsModerator({
               {hiddenCount} Hidden
             </span>
           </div>
+
+          {confirmReset ? (
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={resettingCooldowns}
+                onClick={() => setConfirmReset(false)}
+                className="rounded-full border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-fg"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={resettingCooldowns}
+                onClick={handleResetCooldownsClick}
+                className="rounded-full bg-accent px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-50"
+              >
+                {resettingCooldowns ? "Resetting..." : "Confirm Reset All"}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmReset(true)}
+              className={`rounded-full border px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
+                isLight
+                  ? "border-amber-600/45 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20"
+                  : "border-amber-500/40 bg-amber-500/12 text-amber-300 hover:bg-amber-500/20"
+              }`}
+            >
+              Reset Cooldowns
+            </button>
+          )}
 
           <button
             type="button"
@@ -281,6 +342,11 @@ export function ReviewsModerator({
                               ? "Google PFP"
                               : "Client"}
                         </span>
+                        {review.originalComment && (
+                          <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                            Edited
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted">
@@ -351,6 +417,44 @@ export function ReviewsModerator({
                 <p className="mt-3 rounded-xl border border-line bg-input p-3.5 text-sm leading-relaxed text-fg/90 whitespace-pre-line break-words">
                   {review.comment}
                 </p>
+
+                {review.originalComment && (
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedOriginals((prev) => ({
+                          ...prev,
+                          [review.id]: !prev[review.id],
+                        }))
+                      }
+                      className="font-mono text-[10px] uppercase tracking-wider text-muted underline decoration-line-strong underline-offset-4 hover:text-fg"
+                    >
+                      {expandedOriginals[review.id]
+                        ? "Hide original comment"
+                        : "See original comment"}
+                    </button>
+
+                    {expandedOriginals[review.id] && (
+                      <div className="mt-2 rounded-xl border border-dashed border-line-strong bg-input/70 p-3 space-y-1">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                            Original Comment
+                          </span>
+                          {review.originalRating !== null &&
+                            review.originalRating !== review.rating && (
+                              <span className="font-mono text-[10px] text-amber-500">
+                                Originally rated {review.originalRating}★
+                              </span>
+                            )}
+                        </div>
+                        <p className="text-xs leading-relaxed text-muted whitespace-pre-line break-words">
+                          {review.originalComment}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
