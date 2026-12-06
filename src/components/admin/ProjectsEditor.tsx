@@ -22,12 +22,41 @@ export function ProjectsEditor({
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [editingLiveUrlByIdx, setEditingLiveUrlByIdx] = useState<
+    Record<number, boolean>
+  >({});
 
   const coverInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
+  const liveUrlInputRef = useRef<HTMLInputElement>(null);
+  const stashedLiveUrlRef = useRef<Record<number, string>>({});
 
   const safeIdx = Math.min(selectedIndex, Math.max(0, projects.length - 1));
   const current = projects[safeIdx];
+
+  const hasValidLiveUrl = Boolean(
+    current?.liveUrl &&
+      current.liveUrl.trim() !== "" &&
+      current.liveUrl.trim() !== "#"
+  );
+  const isLocalOnly = !hasValidLiveUrl && !editingLiveUrlByIdx[safeIdx];
+
+  const handleToggleLocalOnly = (checked: boolean) => {
+    if (checked) {
+      if (hasValidLiveUrl && current?.liveUrl) {
+        stashedLiveUrlRef.current[safeIdx] = current.liveUrl;
+      }
+      setEditingLiveUrlByIdx((prev) => ({ ...prev, [safeIdx]: false }));
+      updateCurrent({ liveUrl: "" });
+    } else {
+      const restored = stashedLiveUrlRef.current[safeIdx] ?? "";
+      setEditingLiveUrlByIdx((prev) => ({ ...prev, [safeIdx]: true }));
+      if (restored) {
+        updateCurrent({ liveUrl: restored });
+      }
+      setTimeout(() => liveUrlInputRef.current?.focus(), 20);
+    }
+  };
 
   const updateCurrent = (patch: Partial<Project>) => {
     const next = projects.map((p, idx) =>
@@ -479,42 +508,89 @@ export function ProjectsEditor({
           </div>
         </div>
 
-        {/* Links */}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-              Live Site URL
-            </label>
+        {/* Links & Deployment Status */}
+        <div className="space-y-3">
+          <label className="flex items-center justify-between gap-4 rounded-xl border border-line bg-input px-4 py-3 cursor-pointer">
+            <div>
+              <p className="text-sm font-medium text-fg">
+                Not deployed (Local-hosted only)
+              </p>
+              <p className="text-xs text-muted">
+                Check this if the project has no live website. Hides the Live
+                Site button on your portfolio.
+              </p>
+            </div>
             <input
-              type="text"
-              maxLength={INPUT_LIMITS.urlMax}
-              value={current.liveUrl ?? ""}
-              onChange={(e) =>
-                updateCurrent({
-                  liveUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
-                })
-              }
-              placeholder="https://example.com"
-              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+              type="checkbox"
+              checked={isLocalOnly}
+              onChange={(e) => handleToggleLocalOnly(e.target.checked)}
+              className="h-4 w-4 shrink-0 accent-[#E8173A]"
             />
-          </div>
+          </label>
 
-          <div>
-            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-              GitHub Repo URL
-            </label>
-            <input
-              type="text"
-              maxLength={INPUT_LIMITS.urlMax}
-              value={current.repoUrl ?? ""}
-              onChange={(e) =>
-                updateCurrent({
-                  repoUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
-                })
-              }
-              placeholder="https://github.com/username/repo"
-              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label
+                  htmlFor="project-live-url-input"
+                  className="font-mono text-[11px] uppercase tracking-widest text-muted"
+                >
+                  Live Site URL
+                </label>
+                {isLocalOnly && (
+                  <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted">
+                    Local Only
+                  </span>
+                )}
+              </div>
+              <input
+                ref={liveUrlInputRef}
+                id="project-live-url-input"
+                type="url"
+                maxLength={INPUT_LIMITS.urlMax}
+                disabled={isLocalOnly}
+                value={
+                  isLocalOnly
+                    ? ""
+                    : current.liveUrl === "#"
+                      ? ""
+                      : (current.liveUrl ?? "")
+                }
+                onChange={(e) =>
+                  updateCurrent({
+                    liveUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
+                  })
+                }
+                placeholder={
+                  isLocalOnly
+                    ? "Local-hosted — Live Site button hidden"
+                    : "https://example.com"
+                }
+                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="project-repo-url-input"
+                className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5"
+              >
+                GitHub Repo URL
+              </label>
+              <input
+                id="project-repo-url-input"
+                type="url"
+                maxLength={INPUT_LIMITS.urlMax}
+                value={current.repoUrl === "#" ? "" : (current.repoUrl ?? "")}
+                onChange={(e) =>
+                  updateCurrent({
+                    repoUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
+                  })
+                }
+                placeholder="https://github.com/username/repo"
+                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+              />
+            </div>
           </div>
         </div>
 

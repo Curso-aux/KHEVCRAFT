@@ -28,7 +28,11 @@ export function ProjectInfo() {
   const totalLabel = String(projects.length).padStart(2, "0");
   const baseDur = prefersReducedMotion ? 0.01 : 0.36;
   const stepDelay = prefersReducedMotion ? 0 : 0.06;
-  const hasRealLiveUrl = Boolean(project.liveUrl && project.liveUrl !== "#");
+  const hasRealLiveUrl = Boolean(
+    project.liveUrl &&
+      project.liveUrl.trim() !== "" &&
+      project.liveUrl.trim() !== "#"
+  );
 
   return (
     <div className="min-h-[168px] sm:min-h-[184px]">

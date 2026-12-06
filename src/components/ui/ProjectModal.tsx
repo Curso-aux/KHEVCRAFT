@@ -254,43 +254,70 @@ export function ProjectModal() {
                   </div>
                 </div>
 
-                {(project.liveUrl || project.repoUrl) && (
-                  <div className="flex flex-wrap gap-2.5 sm:gap-3">
-                    {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target={project.liveUrl === "#" ? undefined : "_blank"}
-                        rel={project.liveUrl === "#" ? undefined : "noopener noreferrer"}
-                        onClick={(e) => {
-                          if (project.liveUrl === "#") e.preventDefault();
-                        }}
-                        onMouseEnter={() => setCursor("link")}
-                        onMouseLeave={() => setCursor("default")}
-                        style={{ backgroundColor: project.accent }}
-                        className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-full px-5 py-3 sm:py-2.5 font-mono text-xs uppercase tracking-wider text-white transition-opacity hover:opacity-90"
-                      >
-                        <span>Live Site</span>
-                        <span aria-hidden="true">↗</span>
-                      </a>
-                    )}
-                    {project.repoUrl && (
-                      <a
-                        href={project.repoUrl}
-                        target={project.repoUrl === "#" ? undefined : "_blank"}
-                        rel={project.repoUrl === "#" ? undefined : "noopener noreferrer"}
-                        onClick={(e) => {
-                          if (project.repoUrl === "#") e.preventDefault();
-                        }}
-                        onMouseEnter={() => setCursor("link")}
-                        onMouseLeave={() => setCursor("default")}
-                        className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-full border border-line px-5 py-3 sm:py-2.5 font-mono text-xs uppercase tracking-wider text-fg transition-colors hover:border-fg"
-                      >
-                        <span>GitHub</span>
-                        <span aria-hidden="true">↗</span>
-                      </a>
-                    )}
-                  </div>
-                )}
+                {(() => {
+                  const hasLiveSite = Boolean(
+                    project.liveUrl &&
+                      project.liveUrl.trim() !== "" &&
+                      project.liveUrl.trim() !== "#"
+                  );
+                  const hasRepoUrl = Boolean(
+                    project.repoUrl &&
+                      project.repoUrl.trim() !== "" &&
+                      project.repoUrl.trim() !== "#"
+                  );
+
+                  if (!hasLiveSite && !hasRepoUrl) {
+                    return (
+                      <div className="inline-flex items-center gap-2 self-start rounded-full border border-line bg-surface-2 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-muted">
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-muted"
+                        />
+                        <span>Local-Hosted Project</span>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                      {hasLiveSite ? (
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onMouseEnter={() => setCursor("link")}
+                          onMouseLeave={() => setCursor("default")}
+                          style={{ backgroundColor: project.accent }}
+                          className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-full px-5 py-3 sm:py-2.5 font-mono text-xs uppercase tracking-wider text-white transition-opacity hover:opacity-90"
+                        >
+                          <span>Live Site</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3.5 py-2 font-mono text-[11px] uppercase tracking-wider text-muted">
+                          <span
+                            aria-hidden="true"
+                            className="h-1.5 w-1.5 rounded-full bg-muted"
+                          />
+                          <span>Local-Hosted</span>
+                        </span>
+                      )}
+                      {hasRepoUrl && (
+                        <a
+                          href={project.repoUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onMouseEnter={() => setCursor("link")}
+                          onMouseLeave={() => setCursor("default")}
+                          className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-full border border-line px-5 py-3 sm:py-2.5 font-mono text-xs uppercase tracking-wider text-fg transition-colors hover:border-fg"
+                        >
+                          <span>GitHub</span>
+                          <span aria-hidden="true">↗</span>
+                        </a>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </motion.div>

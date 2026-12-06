@@ -224,12 +224,8 @@ function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
           .slice(0, INPUT_LIMITS.maxProjectTechCount)
       : [];
 
-    const liveUrl = sanitizeExternalUrl(p.liveUrl ?? "", INPUT_LIMITS.urlMax, {
-      allowHash: true,
-    });
-    const repoUrl = sanitizeExternalUrl(p.repoUrl ?? "", INPUT_LIMITS.urlMax, {
-      allowHash: true,
-    });
+    const liveUrl = sanitizeExternalUrl(p.liveUrl ?? "", INPUT_LIMITS.urlMax);
+    const repoUrl = sanitizeExternalUrl(p.repoUrl ?? "", INPUT_LIMITS.urlMax);
 
     return {
       slug,
