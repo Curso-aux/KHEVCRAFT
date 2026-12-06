@@ -38,6 +38,10 @@ export function ContactSection() {
     },
   };
 
+  const gmailComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    profile.contact.email
+  )}&su=${encodeURIComponent(`Project Inquiry — ${profile.brand}`)}`;
+
   const items: {
     key: ContactKey;
     label: string;
@@ -50,7 +54,7 @@ export function ContactSection() {
       key: "email",
       label: "Email",
       value: profile.contact.email,
-      href: `mailto:${profile.contact.email}`,
+      href: gmailComposeUrl,
       actionLabel: "Send Email",
       icon: (
         <svg
