@@ -11,6 +11,7 @@ import { ProjectInfo } from "@/components/ui/ProjectInfo";
 import { CarouselHints } from "@/components/ui/CarouselHints";
 import { Loader } from "@/components/ui/Loader";
 import { ProjectModal } from "@/components/ui/ProjectModal";
+import { TechIcon } from "@/components/ui/TechIcon";
 
 const Scene = dynamic(() => import("@/components/three/Scene"), {
   ssr: false,
@@ -31,6 +32,27 @@ export function HeroSplit() {
 
   const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
   const activeAccent = projects[safeIndex]?.accent ?? "#E8173A";
+
+  const frontEndSkills = profile.skills.filter(
+    (s) => s.category === "Front-End"
+  );
+  const backEndSkills = profile.skills.filter(
+    (s) => s.category !== "Front-End"
+  );
+  const maxShowcaseIcons = 7;
+  const feTake = Math.min(
+    frontEndSkills.length,
+    Math.max(4, maxShowcaseIcons - backEndSkills.length)
+  );
+  const beTake = Math.min(backEndSkills.length, maxShowcaseIcons - feTake);
+  const showcaseSkills = [
+    ...frontEndSkills.slice(0, feTake),
+    ...backEndSkills.slice(0, beTake),
+  ];
+  const remainingSkillsCount = Math.max(
+    0,
+    profile.skills.length - showcaseSkills.length
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -155,25 +177,25 @@ export function HeroSplit() {
                 ? "0 12px 30px -20px rgba(20,20,24,0.18), 0 1px 2px rgba(20,20,24,0.06)"
                 : "0 16px 36px -22px rgba(0,0,0,0.75)",
           }}
-          className="group relative mb-4 lg:mb-5 block w-full max-w-lg rounded-[20px] p-[1px] transition-all duration-300 hover:-translate-y-0.5"
+          className="group relative mb-4 lg:mb-5 block w-full max-w-[560px] rounded-[22px] p-[1px] transition-all duration-300 hover:-translate-y-0.5"
         >
           <div
             style={{
               background: isLight
                 ? "linear-gradient(160deg, #ffffff 0%, #faf8f4 100%)"
-                : "linear-gradient(160deg, rgba(24,24,29,0.95) 0%, rgba(13,13,16,0.98) 100%)",
+                : "linear-gradient(160deg, rgba(24,24,29,0.96) 0%, rgba(13,13,16,0.98) 100%)",
               boxShadow: isLight
                 ? "inset 0 1px 0 rgba(255,255,255,1)"
                 : "inset 0 1px 0 rgba(255,255,255,0.09)",
             }}
-            className="relative overflow-hidden rounded-[19px] backdrop-blur-xl"
+            className="relative overflow-hidden rounded-[21px] backdrop-blur-xl"
           >
             {/* Subtle corner ambient tint + cursor-following spotlight */}
             <span
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 transition-opacity duration-500"
               style={{
-                background: `radial-gradient(240px circle at 0% 0%, ${activeAccent}${isLight ? "14" : "18"}, transparent 65%)`,
+                background: `radial-gradient(280px circle at 0% 0%, ${activeAccent}${isLight ? "14" : "1a"}, transparent 65%)`,
               }}
             />
             <span
@@ -181,20 +203,20 @@ export function HeroSplit() {
               className="pointer-events-none absolute inset-0 transition-opacity duration-300"
               style={{
                 opacity: cardHovered ? 1 : 0,
-                background: `radial-gradient(240px circle at ${cardSpotlight.x}% ${cardSpotlight.y}%, ${activeAccent}${isLight ? "1c" : "24"}, transparent 68%)`,
+                background: `radial-gradient(280px circle at ${cardSpotlight.x}% ${cardSpotlight.y}%, ${activeAccent}${isLight ? "1c" : "24"}, transparent 68%)`,
               }}
             />
 
             {/* Main Identity Row */}
-            <div className="relative z-10 flex items-center justify-between gap-3 px-3.5 py-3 lg:px-4">
-              <div className="flex items-center gap-3.5 min-w-0">
+            <div className="relative z-10 flex items-center justify-between gap-3.5 px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
                 {/* Editorial Squircle Studio Portrait */}
-                <div className="relative h-12 w-12 lg:h-[52px] lg:w-[52px] shrink-0">
+                <div className="relative h-14 w-14 sm:h-[66px] sm:w-[66px] shrink-0">
                   <div
                     style={{
                       borderColor: cardHovered ? `${activeAccent}88` : undefined,
                     }}
-                    className="relative h-full w-full overflow-hidden rounded-[14px] border border-line-strong/80 bg-bg shadow-sm transition-colors duration-300"
+                    className="relative h-full w-full overflow-hidden rounded-[16px] border border-line-strong/80 bg-bg shadow-sm transition-colors duration-300"
                   >
                     <Image
                       src={profile.photo}
@@ -202,51 +224,84 @@ export function HeroSplit() {
                       fill
                       unoptimized
                       priority
-                      sizes="52px"
-                      className="object-cover object-[42%_26%] scale-[1.12] contrast-[1.05] saturate-[0.94] transition-transform duration-500 ease-out group-hover:scale-[1.2]"
+                      sizes="66px"
+                      className="object-cover object-[42%_26%] scale-[1.12] contrast-[1.05] saturate-[0.94] transition-transform duration-500 ease-out group-hover:scale-[1.18]"
                     />
                     <div
                       aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[14px] ring-1 ring-inset ring-black/15"
+                      className="pointer-events-none absolute inset-0 rounded-[16px] ring-1 ring-inset ring-black/15"
                     />
                   </div>
                   {/* Pulsing Live Availability Beacon */}
                   <span
                     title="Available for projects & collaborations"
-                    className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-surface shadow-xs"
+                    className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-surface shadow-xs"
                   >
-                    <span className="absolute inline-flex h-2.5 w-2.5 animate-ping rounded-full bg-emerald-400 opacity-55" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                    <span className="absolute inline-flex h-3 w-3 animate-ping rounded-full bg-emerald-400 opacity-55" />
+                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
                   </span>
                 </div>
 
-                {/* Structured Editorial Identity Copy */}
+                {/* Concise Icon-Paired Identity */}
                 <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 mb-0.5">
+                  <div className="mb-1 flex items-center gap-2">
                     <span
-                      className="font-mono text-[9.5px] font-medium uppercase tracking-[0.2em]"
-                      style={{ color: isLight ? "#059669" : "#34d399" }}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-medium uppercase tracking-[0.16em] ${
+                        isLight
+                          ? "border-emerald-600/20 bg-emerald-500/10 text-emerald-700"
+                          : "border-emerald-400/20 bg-emerald-500/10 text-emerald-300"
+                      }`}
                     >
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+                      />
                       Available
-                    </span>
-                    <span className="text-fg/25 text-[10px]" aria-hidden="true">
-                      ·
-                    </span>
-                    <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted truncate">
-                      {profile.currentYear}
                     </span>
                   </div>
 
-                  <p className="truncate text-[15px] lg:text-base font-semibold tracking-[-0.02em] text-fg leading-snug">
+                  <p className="truncate text-[17px] sm:text-[19px] font-semibold tracking-[-0.025em] text-fg leading-tight">
                     {profile.name}
                   </p>
-                  <p className="truncate text-xs font-normal tracking-[-0.005em] text-muted mt-0.5">
-                    {profile.program} · {profile.school}
-                  </p>
+
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                    <span className="inline-flex items-center gap-1.5 min-w-0 truncate">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-3.5 w-3.5 shrink-0 text-fg/55"
+                        aria-hidden="true"
+                      >
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+                        <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5" />
+                      </svg>
+                      <span className="truncate">{profile.school}</span>
+                    </span>
+                    <span className="hidden sm:inline-flex items-center gap-1 min-w-0 truncate">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-3.5 w-3.5 shrink-0 text-fg/55"
+                        aria-hidden="true"
+                      >
+                        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+                        <circle cx="12" cy="10" r="2.5" />
+                      </svg>
+                      <span className="truncate">{profile.address}</span>
+                    </span>
+                  </div>
                 </div>
               </div>
 
-              {/* Elevated Tactile Resume Action Button */}
+              {/* Elevated Tactile Icon-Forward CV Action Button */}
               <span
                 style={
                   cardHovered
@@ -254,55 +309,137 @@ export function HeroSplit() {
                         backgroundColor: activeAccent,
                         borderColor: activeAccent,
                         color: "#ffffff",
-                        boxShadow: `0 8px 20px -8px ${activeAccent}aa`,
+                        boxShadow: `0 10px 22px -8px ${activeAccent}aa`,
                       }
                     : undefined
                 }
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-line-strong/80 bg-surface-2/85 px-3.5 py-1.5 text-[11px] font-semibold tracking-wide text-fg shadow-2xs transition-all duration-200"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-full border border-line-strong/80 bg-surface-2/85 px-3.5 py-2 sm:px-4 text-xs font-semibold tracking-wide text-fg shadow-2xs transition-all duration-200"
               >
-                <span>Resume</span>
-                <span
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.9"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-3.5 w-3.5 shrink-0 opacity-85"
                   aria-hidden="true"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-fg/10 text-[10px] leading-none transition-transform duration-200 group-hover:translate-y-0.5"
                 >
-                  ↓
-                </span>
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 2v6h6" />
+                  <path d="M8 13h8" />
+                  <path d="M8 17h5" />
+                </svg>
+                <span>CV</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:translate-y-0.5"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14" />
+                  <path d="m19 12-7 7-7-7" />
+                </svg>
               </span>
             </div>
 
-            {/* Subtle Engineered Credential Meta Strip */}
+            {/* Visual Tech Stack Icon Dock + Compact Icon Counters */}
             <div
-              className={`relative z-10 flex items-center justify-between gap-3 border-t px-3.5 py-1.5 lg:px-4 font-mono text-[10px] uppercase tracking-[0.14em] text-muted ${
+              className={`relative z-10 flex items-center justify-between gap-3 border-t px-4 py-2.5 sm:px-5 sm:py-3 ${
                 isLight
                   ? "border-line/80 bg-surface-2/50"
                   : "border-white/[0.06] bg-white/[0.02]"
               }`}
             >
-              <div className="flex items-center gap-2.5 min-w-0 truncate tabular-nums">
-                <span>
-                  <strong className="font-semibold text-fg/85">
-                    {projects.length}
-                  </strong>{" "}
-                  Projects
-                </span>
-                <span className="text-fg/20" aria-hidden="true">
-                  /
-                </span>
-                <span>
-                  <strong className="font-semibold text-fg/85">
-                    {profile.skills.length}
-                  </strong>{" "}
-                  Skills
-                </span>
-                <span className="hidden sm:inline text-fg/20" aria-hidden="true">
-                  /
-                </span>
-                <span className="hidden sm:inline truncate">{profile.address}</span>
+              {/* Software & Database Icon Strip */}
+              <div
+                className="flex items-center gap-1.5 sm:gap-2 min-w-0"
+                aria-label={`${profile.skills.length} technical skills`}
+              >
+                {showcaseSkills.map((skill) => (
+                  <span
+                    key={skill.name}
+                    title={skill.name}
+                    className={`inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-[10px] border ${
+                      isLight
+                        ? "border-line/85 bg-white shadow-2xs"
+                        : "border-white/[0.08] bg-white/[0.045]"
+                    }`}
+                  >
+                    <TechIcon
+                      name={skill.name}
+                      category={skill.category}
+                      className="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+                    />
+                  </span>
+                ))}
+                {remainingSkillsCount > 0 && (
+                  <span
+                    title={`+${remainingSkillsCount} more tools & skills in Resume`}
+                    className={`inline-flex h-7 sm:h-8 shrink-0 items-center justify-center rounded-[10px] border px-2 font-mono text-[10.5px] font-medium tabular-nums text-muted ${
+                      isLight
+                        ? "border-line/85 bg-white/80"
+                        : "border-white/[0.08] bg-white/[0.03]"
+                    }`}
+                  >
+                    +{remainingSkillsCount}
+                  </span>
+                )}
               </div>
 
-              <span className="shrink-0 text-[9.5px] tracking-[0.18em] text-fg/55 transition-colors group-hover:text-fg">
-                View CV →
-              </span>
+              {/* Icon-First Project Count + Jump Arrow */}
+              <div className="flex items-center gap-2 shrink-0">
+                <span
+                  title={`${projects.length} Featured Projects`}
+                  className={`inline-flex h-7 sm:h-8 items-center gap-1.5 rounded-[10px] border px-2.5 font-mono text-[11px] font-semibold tabular-nums text-fg/85 ${
+                    isLight
+                      ? "border-line/85 bg-white shadow-2xs"
+                      : "border-white/[0.08] bg-white/[0.045]"
+                  }`}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.9"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5 text-muted"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2 2 7l10 5 10-5-10-5Z" />
+                    <path d="m2 17 10 5 10-5" />
+                    <path d="m2 12 10 5 10-5" />
+                  </svg>
+                  <span>{projects.length}</span>
+                </span>
+
+                <span
+                  aria-hidden="true"
+                  className={`inline-flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full border text-fg/60 transition-all duration-200 group-hover:text-fg ${
+                    isLight
+                      ? "border-line/85 bg-white"
+                      : "border-white/[0.08] bg-white/[0.045]"
+                  }`}
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </span>
+              </div>
             </div>
           </div>
         </a>
