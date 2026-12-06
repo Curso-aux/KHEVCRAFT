@@ -40,6 +40,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
 export const DEFAULT_NAVIGATION: NavigationLink[] = [
   { label: "Work", href: "#work" },
   { label: "Resume", href: "#resume" },
+  { label: "Reviews", href: "#reviews" },
   { label: "Contact", href: "#contact" },
 ];
 

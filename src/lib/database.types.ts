@@ -14,6 +14,52 @@ export type Database = {
   }
   public: {
     Tables: {
+      client_reviews: {
+        Row: {
+          auth_provider: string
+          author_name: string
+          author_role: string
+          avatar_url: string
+          comment: string
+          created_at: string
+          id: number
+          is_anonymous: boolean
+          is_visible: boolean
+          rating: number
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          auth_provider?: string
+          author_name: string
+          author_role?: string
+          avatar_url?: string
+          comment: string
+          created_at?: string
+          id?: never
+          is_anonymous?: boolean
+          is_visible?: boolean
+          rating: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          auth_provider?: string
+          author_name?: string
+          author_role?: string
+          avatar_url?: string
+          comment?: string
+          created_at?: string
+          id?: never
+          is_anonymous?: boolean
+          is_visible?: boolean
+          rating?: number
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       contact_info: {
         Row: {
           created_at: string
@@ -431,7 +477,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_create_review: {
+        Args: {
+          p_auth_provider: string
+          p_author_name: string
+          p_author_role: string
+          p_avatar_url: string
+          p_comment: string
+          p_is_anonymous: boolean
+          p_rating: number
+          p_token: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      admin_delete_review: {
+        Args: { p_id: number; p_token: string }
+        Returns: boolean
+      }
       admin_get_projects: { Args: { p_token: string }; Returns: Json }
+      admin_list_reviews: { Args: { p_token: string }; Returns: Json }
       admin_save_photo: {
         Args: {
           p_alt_text: string
@@ -447,6 +512,10 @@ export type Database = {
       admin_save_portfolio: {
         Args: { p_token: string; payload: Json }
         Returns: undefined
+      }
+      admin_set_review_visibility: {
+        Args: { p_id: number; p_token: string; p_visible: boolean }
+        Returns: Json
       }
       replace_portfolio_data: { Args: { payload: Json }; Returns: undefined }
     }

@@ -4,12 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import type { PortfolioData } from "@/lib/types";
+import type { ClientReview, PortfolioData } from "@/lib/types";
 import { ProjectsEditor } from "./ProjectsEditor";
 import { ResumeEditor } from "./ResumeEditor";
 import { ContactEditor } from "./ContactEditor";
+import { ReviewsModerator } from "./ReviewsModerator";
 
-type TabId = "projects" | "resume" | "contact";
+type TabId = "projects" | "resume" | "contact" | "reviews";
 
 type ToastState = {
   type: "success" | "error";
@@ -18,12 +19,15 @@ type ToastState = {
 
 export function AdminDashboard({
   initialData,
+  initialReviews = [],
 }: {
   initialData: PortfolioData;
+  initialReviews?: ClientReview[];
 }) {
   const router = useRouter();
   const [savedSnapshot, setSavedSnapshot] = useState<PortfolioData>(initialData);
   const [draft, setDraft] = useState<PortfolioData>(initialData);
+  const [reviews, setReviews] = useState<ClientReview[]>(initialReviews);
   const [activeTab, setActiveTab] = useState<TabId>("projects");
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -114,10 +118,89 @@ export function AdminDashboard({
     }
   };
 
+  const handleRefreshReviews = async () => {
+    try {
+      const res = await fetch("/api/admin/reviews", { cache: "no-store" });
+      if (res.status === 401) {
+        router.push("/");
+        return;
+      }
+      if (!res.ok) {
+        showToast("error", "Could not load reviews.");
+        return;
+      }
+      const data = (await res.json()) as { reviews?: ClientReview[] };
+      if (Array.isArray(data.reviews)) {
+        setReviews(data.reviews);
+      }
+    } catch {
+      showToast("error", "Network error while refreshing reviews.");
+    }
+  };
+
+  const handleToggleReviewVisibility = async (
+    id: number,
+    nextVisible: boolean
+  ) => {
+    try {
+      const res = await fetch(`/api/admin/reviews/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isVisible: nextVisible }),
+      });
+      if (res.status === 401) {
+        router.push("/");
+        return;
+      }
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        review?: ClientReview;
+        error?: string;
+      };
+      if (!res.ok || !payload.review) {
+        showToast("error", payload.error || "Could not update review.");
+        return;
+      }
+      setReviews((prev) =>
+        prev.map((r) => (r.id === id ? payload.review! : r))
+      );
+      showToast(
+        "success",
+        nextVisible
+          ? "Review is now visible on your live site."
+          : "Review hidden from your live site."
+      );
+    } catch {
+      showToast("error", "Network error while updating review.");
+    }
+  };
+
+  const handleDeleteReview = async (id: number) => {
+    try {
+      const res = await fetch(`/api/admin/reviews/${id}`, {
+        method: "DELETE",
+      });
+      if (res.status === 401) {
+        router.push("/");
+        return;
+      }
+      const payload = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !payload.ok) {
+        showToast("error", payload.error || "Could not delete review.");
+        return;
+      }
+      setReviews((prev) => prev.filter((r) => r.id !== id));
+      showToast("success", "Review permanently deleted.");
+    } catch {
+      showToast("error", "Network error while deleting review.");
+    }
+  };
+
   const tabs: { id: TabId; label: string }[] = [
     { id: "projects", label: `Projects (${draft.projects.length})` },
     { id: "resume", label: `Resume & Skills (${draft.profile.skills.length})` },
     { id: "contact", label: "Contact & Socials" },
+    { id: "reviews", label: `Reviews (${reviews.length})` },
   ];
 
   return (
@@ -275,6 +358,15 @@ export function AdminDashboard({
                 profile: { ...prev.profile, contact },
               }))
             }
+          />
+        )}
+
+        {activeTab === "reviews" && (
+          <ReviewsModerator
+            reviews={reviews}
+            onToggleVisibility={handleToggleReviewVisibility}
+            onDelete={handleDeleteReview}
+            onRefresh={handleRefreshReviews}
           />
         )}
       </main>

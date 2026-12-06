@@ -24,5 +24,9 @@
       "enabled": true,
       "head_sampling_rate": 0.1
     }
+  },
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://fnrmfmknaobsirxjfhsj.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_SrqTi8ZRy5NA6-N84tZq4g_1wz5kKaX"
   }
 }

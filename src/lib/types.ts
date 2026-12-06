@@ -65,3 +65,34 @@ export type PortfolioData = {
   site?: SiteSettings;
   navigation?: NavigationLink[];
 };
+
+export type ReviewAuthProvider = "google" | "anonymous";
+
+export type ClientReview = {
+  id: number;
+  authorName: string;
+  authorRole: string;
+  avatarUrl: string;
+  authProvider: ReviewAuthProvider;
+  rating: number;
+  comment: string;
+  isAnonymous: boolean;
+  isVisible: boolean;
+  createdAt: string;
+};
+
+export type ReviewsSummary = {
+  average: number;
+  total: number;
+  distribution: Record<1 | 2 | 3 | 4 | 5, number>;
+};
+
+export type ReviewsData = {
+  reviews: ClientReview[];
+  summary: ReviewsSummary;
+};
+
+export type ReviewerProfile = {
+  name: string;
+  avatarUrl: string;
+};

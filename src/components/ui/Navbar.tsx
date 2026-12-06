@@ -6,6 +6,7 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 const DEFAULT_NAV_LINKS = [
   { label: "Work", href: "#work" },
   { label: "Resume", href: "#resume" },
+  { label: "Reviews", href: "#reviews" },
   { label: "Contact", href: "#contact" },
 ];
 
