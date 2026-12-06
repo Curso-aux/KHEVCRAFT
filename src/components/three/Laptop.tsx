@@ -2,15 +2,17 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
-import { RoundedBox, useTexture } from "@react-three/drei";
+import { Html, RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { easing } from "maath";
 import type { Project } from "@/lib/types";
 import type { Theme } from "@/components/providers/ThemeProvider";
 import { useCarouselStore } from "@/store/useCarouselStore";
+import { LaptopScreenOS } from "./LaptopScreenOS";
 
 type LaptopProps = {
   project: Project;
+  projects: Project[];
   index: number;
   distRef: React.RefObject<Float32Array>;
   theme: Theme;
@@ -253,7 +255,13 @@ function getScreenSheenTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-export function Laptop({ project, index, distRef, theme }: LaptopProps) {
+export function Laptop({
+  project,
+  projects,
+  index,
+  distRef,
+  theme,
+}: LaptopProps) {
   const { gl } = useThree();
   const outerRef = useRef<THREE.Group>(null);
   const innerRef = useRef<THREE.Group>(null);
@@ -265,7 +273,9 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
   const selectedSlug = useCarouselStore((s) => s.selectedSlug);
   const goTo = useCarouselStore((s) => s.goTo);
   const openProject = useCarouselStore((s) => s.openProject);
+  const closeProject = useCarouselStore((s) => s.closeProject);
   const setCursor = useCarouselStore((s) => s.setCursor);
+  const isFocused = selectedSlug === project.slug;
 
   const isLight = theme === "light";
 
@@ -363,7 +373,7 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
     const isSelected = selectedSlug !== null;
 
     if (hingeRef.current) {
-      const targetAngle = isActive ? -0.08 : 0.96;
+      const targetAngle = isFocused ? 0 : isActive ? -0.08 : 0.96;
       easing.damp(hingeRef.current.rotation, "x", targetAngle, 0.25, delta);
     }
 
@@ -394,8 +404,9 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
 
     if (innerRef.current) {
       const targetRotY = isActive && !isSelected ? state.pointer.x * 0.1 : 0;
-      const targetRotX =
-        0.02 + (isActive && !isSelected ? -state.pointer.y * 0.02 : 0);
+      const targetRotX = isFocused
+        ? 0
+        : 0.02 + (isActive && !isSelected ? -state.pointer.y * 0.02 : 0);
 
       easing.damp(innerRef.current.rotation, "y", targetRotY, 0.25, delta);
       easing.damp(innerRef.current.rotation, "x", targetRotX, 0.25, delta);
@@ -735,6 +746,34 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
                 depthWrite={false}
               />
             </mesh>
+          )}
+
+          {/* Interactive Virtual OS Directly Inside the 3D Laptop Screen When Zoomed In */}
+          {isFocused && (
+            <Html
+              transform
+              distanceFactor={1.2}
+              position={[0, 1.005, 0.0308]}
+              zIndexRange={[40, 0]}
+              style={{
+                width: "980px",
+                height: "574px",
+                pointerEvents: "auto",
+              }}
+            >
+              <LaptopScreenOS
+                key={project.slug}
+                project={project}
+                projectIndex={index}
+                projects={projects}
+                theme={theme}
+                onClose={closeProject}
+                onSelectProject={(idx, slug) => {
+                  goTo(idx);
+                  openProject(slug);
+                }}
+              />
+            </Html>
           )}
 
           {/* Top-Center Camera Notch Housing */}

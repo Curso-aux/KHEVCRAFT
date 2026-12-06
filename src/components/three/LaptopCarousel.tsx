@@ -246,6 +246,7 @@ export function LaptopCarousel({
         >
           <Laptop
             project={project}
+            projects={projects}
             index={index}
             distRef={distRef}
             theme={theme}

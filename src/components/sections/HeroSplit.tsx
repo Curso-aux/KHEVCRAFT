@@ -10,7 +10,6 @@ import { KineticTitle } from "@/components/ui/KineticTitle";
 import { ProjectInfo } from "@/components/ui/ProjectInfo";
 import { CarouselHints } from "@/components/ui/CarouselHints";
 import { Loader } from "@/components/ui/Loader";
-import { ProjectModal } from "@/components/ui/ProjectModal";
 import { TechIcon } from "@/components/ui/TechIcon";
 
 const Scene = dynamic(() => import("@/components/three/Scene"), {
@@ -22,8 +21,11 @@ export function HeroSplit() {
   const { theme } = useTheme();
   const isLight = theme === "light";
   const activeIndex = useCarouselStore((s) => s.activeIndex);
+  const selectedSlug = useCarouselStore((s) => s.selectedSlug);
+  const closeProject = useCarouselStore((s) => s.closeProject);
   const setIntroDone = useCarouselStore((s) => s.setIntroDone);
   const setCursor = useCarouselStore((s) => s.setCursor);
+  const isLaptopZoomed = selectedSlug !== null;
   const [cardHovered, setCardHovered] = useState(false);
   const [cardSpotlight, setCardSpotlight] = useState<{ x: number; y: number }>({
     x: 50,
@@ -60,6 +62,17 @@ export function HeroSplit() {
     }, 1800);
     return () => clearTimeout(timer);
   }, [setIntroDone]);
+
+  // Lock page scroll and reset custom cursor while zoomed directly into the 3D laptop
+  useEffect(() => {
+    if (!isLaptopZoomed) return;
+    setCursor("default");
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isLaptopZoomed, setCursor]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -117,7 +130,7 @@ export function HeroSplit() {
         }}
       />
 
-      {/* Left Column: Real 3D Executive Office Room + 3D Laptop Carousel */}
+      {/* Left Column: Real 3D Executive Office Room + 3D Laptop Carousel (expands seamlessly on laptop zoom) */}
       <div
         onMouseEnter={() => {
           if (useCarouselStore.getState().selectedSlug === null) {
@@ -125,24 +138,49 @@ export function HeroSplit() {
           }
         }}
         onMouseLeave={() => setCursor("default")}
-        className="relative h-[40svh] min-h-[275px] max-h-[400px] sm:h-[46svh] sm:max-h-[450px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none overflow-hidden"
+        className={
+          isLaptopZoomed
+            ? "fixed inset-0 z-50 h-[100dvh] w-screen bg-bg overflow-hidden"
+            : "relative h-[40svh] min-h-[275px] max-h-[400px] sm:h-[46svh] sm:max-h-[450px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none overflow-hidden"
+        }
       >
         <div className="relative z-10 h-full w-full">
           <Scene projects={projects} />
         </div>
 
+        {/* Floating Exit Bar When Zoomed Inside the 3D Laptop */}
+        {isLaptopZoomed && (
+          <div className="fixed top-4 left-4 right-4 z-[60] flex items-center justify-between pointer-events-none">
+            <button
+              type="button"
+              onClick={closeProject}
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/90 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg shadow-xl backdrop-blur-md transition-colors hover:border-fg active:scale-95"
+            >
+              <span aria-hidden="true">←</span>
+              <span>Back to Studio</span>
+            </button>
+            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted backdrop-blur-md">
+              <span>ESC to exit · ← → slides</span>
+            </span>
+          </div>
+        )}
+
         {/* Seamless studio edge blending into the Hero layout */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-20 xl:w-28 z-[15] bg-gradient-to-l from-bg via-bg/55 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-[15] bg-gradient-to-t from-bg/85 via-bg/30 to-transparent"
-        />
+        {!isLaptopZoomed && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-20 xl:w-28 z-[15] bg-gradient-to-l from-bg via-bg/55 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-[15] bg-gradient-to-t from-bg/85 via-bg/30 to-transparent"
+            />
+            <CarouselHints />
+          </>
+        )}
 
         <Loader />
-        <CarouselHints />
       </div>
 
       {/* Right Column: Developer Profile Badge + Eyebrow + Kinetic Headline + Details */}
@@ -457,8 +495,6 @@ export function HeroSplit() {
         <KineticTitle />
         <ProjectInfo />
       </div>
-
-      <ProjectModal />
     </section>
   );
 }
