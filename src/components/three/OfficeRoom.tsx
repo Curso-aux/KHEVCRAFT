@@ -392,8 +392,6 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
   const beam1MatRef = useRef<THREE.MeshBasicMaterial>(null);
   const beam2MatRef = useRef<THREE.MeshBasicMaterial>(null);
   const coveLedMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const lampBulbMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const deskLampLightRef = useRef<THREE.PointLight>(null);
   const coveLightRef = useRef<THREE.PointLight>(null);
   const windowLightRef = useRef<THREE.DirectionalLight>(null);
   const sharedMatsRef = useRef<{
@@ -631,18 +629,12 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       beam2MatRef.current.opacity = THREE.MathUtils.lerp(0.045, 0.12, d);
     }
 
-    // Interior night accent lights (warm cove LED + desk lamp)
+    // Interior night accent light (warm cove LED)
     if (coveLedMatRef.current) {
       coveLedMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(2.5, 0.22, d);
     }
-    if (lampBulbMatRef.current) {
-      lampBulbMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(3.4, 0.25, d);
-    }
-    if (deskLampLightRef.current) {
-      deskLampLightRef.current.intensity = THREE.MathUtils.lerp(4.6, 0.35, d);
-    }
     if (coveLightRef.current) {
-      coveLightRef.current.intensity = THREE.MathUtils.lerp(2.6, 0.3, d);
+      coveLightRef.current.intensity = THREE.MathUtils.lerp(3.2, 0.35, d);
     }
 
     // Directional Sun / Moon light streaming through the window
@@ -1035,49 +1027,6 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
             metalness={0.08}
           />
         </RoundedBox>
-
-        {/* Minimalist Brushed Brass & Obsidian Architectural Desk Lamp (Right) */}
-        <group position={[2.68, 0.06, -0.68]} rotation={[0, -0.48, 0]}>
-          <mesh position={[0, 0.025, 0]}>
-            <cylinderGeometry args={[0.28, 0.3, 0.05, 32]} />
-            <meshStandardMaterial color="#17171b" metalness={0.7} roughness={0.35} />
-          </mesh>
-          <mesh position={[-0.08, 0.62, 0]}>
-            <cylinderGeometry args={[0.02, 0.02, 1.2, 16]} />
-            <meshStandardMaterial color="#c7a05e" metalness={0.9} roughness={0.24} />
-          </mesh>
-          <mesh position={[0.14, 1.2, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.016, 0.016, 0.46, 16]} />
-            <meshStandardMaterial color="#c7a05e" metalness={0.9} roughness={0.24} />
-          </mesh>
-          <mesh position={[0.32, 1.12, 0]} rotation={[0, 0, 0.14]}>
-            <cylinderGeometry args={[0.08, 0.28, 0.2, 28, 1, true]} />
-            <meshStandardMaterial
-              color="#19191e"
-              metalness={0.6}
-              roughness={0.38}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <mesh position={[0.33, 1.07, 0]}>
-            <sphereGeometry args={[0.075, 20, 20]} />
-            <meshStandardMaterial
-              ref={lampBulbMatRef}
-              color="#fff1d6"
-              emissive="#ffba66"
-              emissiveIntensity={isLight ? 0.25 : 3.4}
-              toneMapped={false}
-            />
-          </mesh>
-          <pointLight
-            ref={deskLampLightRef}
-            position={[0.35, 0.92, 0.1]}
-            color="#ffbe73"
-            intensity={isLight ? 0.35 : 4.6}
-            distance={6.8}
-            decay={2}
-          />
-        </group>
 
         {/* Minimalist Linen Notebook & Ceramic Espresso Cup (Left) */}
         <group position={[-2.62, 0.06, -0.45]}>
