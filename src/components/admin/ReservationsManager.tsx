@@ -756,15 +756,20 @@ export function ReservationsManager({
                                 {res.clientEmail}
                               </a>
                             )}
+                            {res.preferredChannel && (
+                              <>
+                                {res.clientEmail && <span>·</span>}
+                                <span>{res.preferredChannel}</span>
+                              </>
+                            )}
                             {res.contactHandle && (
                               <>
-                                <span>·</span>
-                                <span>
-                                  {res.preferredChannel}:{" "}
-                                  <strong className="font-medium text-fg/85">
-                                    {res.contactHandle}
-                                  </strong>
-                                </span>
+                                {(res.clientEmail || res.preferredChannel) && (
+                                  <span>·</span>
+                                )}
+                                <strong className="font-medium text-fg/85">
+                                  {res.contactHandle}
+                                </strong>
                               </>
                             )}
                           </div>
