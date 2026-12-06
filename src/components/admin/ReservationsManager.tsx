@@ -16,6 +16,7 @@ import {
   getAttachmentBadgeLabel,
   INPUT_LIMITS,
   isPdfFilename,
+  RESERVATION_CATEGORIES,
 } from "@/lib/validation";
 import type {
   AvailabilityOverride,
@@ -31,7 +32,10 @@ type StatusFilter =
   | "confirmed"
   | "completed"
   | "cancelled"
-  | "all";
+  | "all"
+  | "archived";
+type FileFilter = "all" | "with_file" | "no_file";
+type SortOrder = "slot_asc" | "slot_desc" | "newest" | "oldest";
 
 type ReservationsManagerProps = {
   reservations: ClientReservation[];
@@ -44,6 +48,7 @@ type ReservationsManagerProps = {
       status?: ReservationStatus;
       adminNote?: string;
       meetingUrl?: string;
+      isArchived?: boolean;
     }
   ) => Promise<void>;
   onDeleteReservation: (id: number) => Promise<void>;
@@ -100,6 +105,11 @@ export function ReservationsManager({
 
   const [subView, setSubView] = useState<SubView>("queue");
   const [filter, setFilter] = useState<StatusFilter>("active");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("");
+  const [fileFilter, setFileFilter] = useState<FileFilter>("all");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("slot_asc");
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
@@ -124,7 +134,14 @@ export function ReservationsManager({
     let pending = 0;
     let completed = 0;
     let cancelled = 0;
+    let archived = 0;
+    let nonArchivedTotal = 0;
     for (const r of reservations) {
+      if (r.isArchived) {
+        archived++;
+        continue;
+      }
+      nonArchivedTotal++;
       if (r.status === "in_progress") inProgress++;
       else if (r.status === "confirmed") confirmed++;
       else if (r.status === "pending") pending++;
@@ -138,21 +155,103 @@ export function ReservationsManager({
       pending,
       completed,
       cancelled,
+      nonArchivedTotal,
+      archived,
     };
   }, [reservations]);
 
-  const filtered = useMemo(() => {
+  const categoryOptions = useMemo(() => {
+    const set = new Set<string>(RESERVATION_CATEGORIES);
+    for (const r of reservations) {
+      if (r.projectCategory) set.add(r.projectCategory);
+    }
+    return Array.from(set);
+  }, [reservations]);
+
+  const hasSecondaryFilters = Boolean(
+    searchQuery.trim() ||
+      categoryFilter !== "all" ||
+      dateFilter ||
+      fileFilter !== "all" ||
+      sortOrder !== "slot_asc"
+  );
+
+  const resetSecondaryFilters = () => {
+    setSearchQuery("");
+    setCategoryFilter("all");
+    setDateFilter("");
+    setFileFilter("all");
+    setSortOrder("slot_asc");
+  };
+
+  const tabItems = useMemo(() => {
+    if (filter === "archived") {
+      return reservations.filter((r) => r.isArchived);
+    }
+    const visible = reservations.filter((r) => !r.isArchived);
     if (filter === "active") {
-      return reservations.filter(
+      return visible.filter(
         (r) =>
           r.status === "in_progress" ||
           r.status === "confirmed" ||
           r.status === "pending"
       );
     }
-    if (filter === "all") return reservations;
-    return reservations.filter((r) => r.status === filter);
+    if (filter === "all") return visible;
+    return visible.filter((r) => r.status === filter);
   }, [reservations, filter]);
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = tabItems.filter((r) => {
+      if (categoryFilter !== "all" && r.projectCategory !== categoryFilter) {
+        return false;
+      }
+      if (dateFilter && r.slotDate !== dateFilter) {
+        return false;
+      }
+      if (fileFilter === "with_file" && !r.attachmentName) {
+        return false;
+      }
+      if (fileFilter === "no_file" && Boolean(r.attachmentName)) {
+        return false;
+      }
+      if (q) {
+        const haystack = [
+          r.clientName,
+          r.clientEmail,
+          r.projectTitle,
+          r.projectDetails,
+          r.projectCategory,
+          r.contactHandle,
+          r.attachmentName,
+        ]
+          .join(" ")
+          .toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (sortOrder === "slot_asc") {
+        return `${a.slotDate} ${a.slotTime}`.localeCompare(
+          `${b.slotDate} ${b.slotTime}`
+        );
+      }
+      if (sortOrder === "slot_desc") {
+        return `${b.slotDate} ${b.slotTime}`.localeCompare(
+          `${a.slotDate} ${a.slotTime}`
+        );
+      }
+      if (sortOrder === "newest") {
+        return b.createdAt.localeCompare(a.createdAt);
+      }
+      return a.createdAt.localeCompare(b.createdAt);
+    });
+    return sorted;
+  }, [tabItems, searchQuery, categoryFilter, dateFilter, fileFilter, sortOrder]);
 
   const allSlotsList = useMemo(() => {
     const set = new Set<string>(DEFAULT_TIME_SLOTS);
@@ -265,6 +364,22 @@ export function ReservationsManager({
     }
   };
 
+  const handleArchiveToggle = async (
+    reservation: ClientReservation,
+    nextArchived: boolean
+  ) => {
+    if (busyId !== null) return;
+    setBusyId(reservation.id);
+    setConfirmDeleteId(null);
+    try {
+      await onUpdateReservation(reservation.id, {
+        isArchived: nextArchived,
+      });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleDelete = async (id: number) => {
     if (busyId !== null) return;
     setBusyId(id);
@@ -363,9 +478,9 @@ export function ReservationsManager({
 
       {subView === "queue" ? (
         <div className="space-y-4">
-          {/* Status Filter Pills */}
+          {/* Status & Archive Filter Pills */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1">
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl sm:rounded-full border border-line bg-surface p-1">
               {(
                 [
                   { id: "active", label: `Active Queue (${counts.active})` },
@@ -373,19 +488,30 @@ export function ReservationsManager({
                   { id: "confirmed", label: `Confirmed (${counts.confirmed})` },
                   { id: "completed", label: `Completed (${counts.completed})` },
                   { id: "cancelled", label: `Cancelled (${counts.cancelled})` },
-                  { id: "all", label: `All (${reservations.length})` },
+                  { id: "all", label: `All (${counts.nonArchivedTotal})` },
+                  { id: "archived", label: `Archived (${counts.archived})` },
                 ] as { id: StatusFilter; label: string }[]
               ).map((pill) => {
                 const active = filter === pill.id;
+                const isArchivePill = pill.id === "archived";
                 return (
                   <button
                     key={pill.id}
                     type="button"
-                    onClick={() => setFilter(pill.id)}
+                    onClick={() => {
+                      setFilter(pill.id);
+                      setConfirmDeleteId(null);
+                    }}
                     className={`rounded-full px-3 py-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider transition-colors ${
                       active
-                        ? "bg-fg text-bg font-medium"
-                        : "text-muted hover:text-fg"
+                        ? isArchivePill
+                          ? "bg-amber-600 text-white font-medium"
+                          : "bg-fg text-bg font-medium"
+                        : isArchivePill
+                          ? isLight
+                            ? "text-amber-800 hover:bg-amber-500/10"
+                            : "text-amber-300 hover:bg-amber-500/10"
+                          : "text-muted hover:text-fg"
                     }`}
                   >
                     {pill.label}
@@ -404,16 +530,140 @@ export function ReservationsManager({
             </a>
           </div>
 
+          {/* Multi-Criteria Search & Filter Bar */}
+          <div className="rounded-2xl border border-line bg-surface p-3.5 sm:p-4 space-y-3">
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
+              <div className="relative">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search client name, email, project title, or notes..."
+                  aria-label="Search inquiries"
+                  className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-muted hover:text-fg"
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+
+              <select
+                aria-label="Filter by project category"
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg focus:border-fg/60 focus:outline-none"
+              >
+                <option value="all">All Categories</option>
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+
+              <div className="relative">
+                <input
+                  type="date"
+                  aria-label="Filter by scheduled date"
+                  value={dateFilter}
+                  onChange={(e) => setDateFilter(e.target.value)}
+                  className="w-full rounded-xl border border-line bg-input px-3 py-2 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
+                />
+              </div>
+
+              <select
+                aria-label="Filter by attached file"
+                value={fileFilter}
+                onChange={(e) => setFileFilter(e.target.value as FileFilter)}
+                className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg focus:border-fg/60 focus:outline-none"
+              >
+                <option value="all">All Attachments</option>
+                <option value="with_file">With PDF / Word</option>
+                <option value="no_file">No Attachment</option>
+              </select>
+
+              <select
+                aria-label="Sort inquiries"
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value as SortOrder)}
+                className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg focus:border-fg/60 focus:outline-none"
+              >
+                <option value="slot_asc">Schedule: Soonest</option>
+                <option value="slot_desc">Schedule: Latest</option>
+                <option value="newest">Submitted: Newest</option>
+                <option value="oldest">Submitted: Oldest</option>
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+              <span className="font-mono uppercase tracking-wider">
+                Showing <strong className="text-fg">{filtered.length}</strong>{" "}
+                of <strong className="text-fg">{tabItems.length}</strong>{" "}
+                {filter === "archived" ? "archived" : "matching"} inquir
+                {tabItems.length === 1 ? "y" : "ies"}
+              </span>
+
+              {hasSecondaryFilters && (
+                <button
+                  type="button"
+                  onClick={resetSecondaryFilters}
+                  className="rounded-full border border-line bg-surface-2 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
+                >
+                  Reset Filters
+                </button>
+              )}
+            </div>
+          </div>
+
+          {filter === "archived" && (
+            <div
+              className={`rounded-2xl border px-4 py-3 text-xs leading-relaxed ${
+                isLight
+                  ? "border-amber-600/30 bg-amber-500/8 text-amber-900"
+                  : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+              }`}
+            >
+              <strong className="font-semibold">Archive Vault:</strong> Archived
+              inquiries are hidden from the public queue and their time windows
+              are free for new clients. You can{" "}
+              <strong>Restore</strong> any inquiry back to the queue or{" "}
+              <strong>Delete Permanently</strong> below.
+            </div>
+          )}
+
           {/* Reservations List */}
           {filtered.length === 0 ? (
-            <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center">
+            <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center space-y-2">
               <p className="text-sm font-medium text-fg">
-                No client inquiries in this view
+                {filter === "archived"
+                  ? "Archive is empty"
+                  : hasSecondaryFilters
+                    ? "No inquiries match your current filters"
+                    : "No client inquiries in this view"}
               </p>
-              <p className="mt-1 text-xs text-muted">
-                Project inquiries submitted on /reserve will appear here with
-                their private briefs and contact details.
+              <p className="text-xs text-muted">
+                {filter === "archived"
+                  ? "Use the Archive button on any inquiry to safely move it here before permanent deletion."
+                  : hasSecondaryFilters
+                    ? "Try clearing your search, category, date, or attachment filters."
+                    : "Project inquiries submitted on /reserve will appear here with their private briefs and contact details."}
               </p>
+              {hasSecondaryFilters && (
+                <button
+                  type="button"
+                  onClick={resetSecondaryFilters}
+                  className="mt-2 rounded-full border border-line-strong bg-surface-2 px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
+                >
+                  Reset Filters
+                </button>
+              )}
             </div>
           ) : (
             <div className="space-y-3.5">
@@ -462,6 +712,17 @@ export function ReservationsManager({
                             <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted">
                               {res.projectCategory}
                             </span>
+                            {res.isArchived && (
+                              <span
+                                className={`rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+                                  isLight
+                                    ? "border-amber-600/35 bg-amber-500/12 text-amber-800"
+                                    : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                                }`}
+                              >
+                                Archived
+                              </span>
+                            )}
                             {res.attachmentName && (
                               <span className="rounded-full border border-accent/35 bg-accent/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
                                 {getAttachmentBadgeLabel(res.attachmentName)}{" "}
@@ -502,95 +763,127 @@ export function ReservationsManager({
 
                       {/* Workflow Action Buttons */}
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                        {res.status === "pending" && (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleStatusChange(res, "confirmed")}
-                            className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
-                              isLight
-                                ? "border-sky-600/40 text-sky-800 hover:bg-sky-500/10"
-                                : "border-sky-500/40 text-sky-300 hover:bg-sky-500/10"
-                            }`}
-                          >
-                            Confirm
-                          </button>
-                        )}
-                        {(res.status === "pending" ||
-                          res.status === "confirmed") && (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() =>
-                              handleStatusChange(res, "in_progress")
-                            }
-                            className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
-                              isLight
-                                ? "border-emerald-600/40 text-emerald-800 hover:bg-emerald-500/10"
-                                : "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
-                            }`}
-                          >
-                            Start Assisting
-                          </button>
-                        )}
-                        {(res.status === "in_progress" ||
-                          res.status === "confirmed") && (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => handleStatusChange(res, "completed")}
-                            className="rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-bg hover:opacity-90 disabled:opacity-50"
-                          >
-                            Mark Completed
-                          </button>
-                        )}
-                        {res.status !== "cancelled" &&
-                          res.status !== "completed" && (
+                        {!res.isArchived ? (
+                          <>
+                            {res.status === "pending" && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleStatusChange(res, "confirmed")
+                                }
+                                className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                                  isLight
+                                    ? "border-sky-600/40 text-sky-800 hover:bg-sky-500/10"
+                                    : "border-sky-500/40 text-sky-300 hover:bg-sky-500/10"
+                                }`}
+                              >
+                                Confirm
+                              </button>
+                            )}
+                            {(res.status === "pending" ||
+                              res.status === "confirmed") && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleStatusChange(res, "in_progress")
+                                }
+                                className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                                  isLight
+                                    ? "border-emerald-600/40 text-emerald-800 hover:bg-emerald-500/10"
+                                    : "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                                }`}
+                              >
+                                Start Assisting
+                              </button>
+                            )}
+                            {(res.status === "in_progress" ||
+                              res.status === "confirmed") && (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() =>
+                                  handleStatusChange(res, "completed")
+                                }
+                                className="rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-bg hover:opacity-90 disabled:opacity-50"
+                              >
+                                Mark Completed
+                              </button>
+                            )}
+                            {res.status !== "cancelled" &&
+                              res.status !== "completed" && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() =>
+                                    handleStatusChange(res, "cancelled")
+                                  }
+                                  className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                                    isLight
+                                      ? "border-amber-600/40 text-amber-800 hover:bg-amber-500/10"
+                                      : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                                  }`}
+                                >
+                                  Cancel Slot
+                                </button>
+                              )}
+
                             <button
                               type="button"
                               disabled={isBusy}
-                              onClick={() =>
-                                handleStatusChange(res, "cancelled")
-                              }
+                              onClick={() => handleArchiveToggle(res, true)}
+                              className="rounded-full border border-line-strong bg-surface-2 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+                            >
+                              {isBusy ? "Archiving..." : "Archive"}
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handleArchiveToggle(res, false)}
                               className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
                                 isLight
-                                  ? "border-amber-600/40 text-amber-800 hover:bg-amber-500/10"
-                                  : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                                  ? "border-emerald-600/40 text-emerald-800 hover:bg-emerald-500/10"
+                                  : "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
                               }`}
                             >
-                              Cancel Slot
+                              {isBusy ? "Restoring..." : "Restore"}
                             </button>
-                          )}
 
-                        {isConfirming ? (
-                          <div className="flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(null)}
-                              className="rounded-full border border-line px-2.5 py-1.5 font-mono text-[10px] uppercase text-muted"
-                            >
-                              Keep
-                            </button>
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => handleDelete(res.id)}
-                              className="rounded-full bg-red-600 px-2.5 py-1.5 font-mono text-[10px] uppercase text-white hover:bg-red-500"
-                            >
-                              Confirm Delete
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => setConfirmDeleteId(res.id)}
-                            className={`rounded-full border border-red-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider hover:bg-red-500/10 disabled:opacity-50 ${
-                              isLight ? "text-red-700" : "text-red-400"
-                            }`}
-                          >
-                            Delete
-                          </button>
+                            {isConfirming ? (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(null)}
+                                  className="rounded-full border border-line px-2.5 py-1.5 font-mono text-[10px] uppercase text-muted hover:text-fg"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleDelete(res.id)}
+                                  className="rounded-full bg-red-600 px-3 py-1.5 font-mono text-[10px] uppercase text-white hover:bg-red-500 disabled:opacity-50"
+                                >
+                                  Confirm Permanent Delete
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => setConfirmDeleteId(res.id)}
+                                className={`rounded-full border border-red-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider hover:bg-red-500/10 disabled:opacity-50 ${
+                                  isLight ? "text-red-700" : "text-red-400"
+                                }`}
+                              >
+                                Delete Permanently
+                              </button>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>

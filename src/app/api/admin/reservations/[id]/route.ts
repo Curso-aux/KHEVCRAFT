@@ -45,6 +45,7 @@ export async function PATCH(
     status?: unknown;
     adminNote?: unknown;
     meetingUrl?: unknown;
+    isArchived?: unknown;
   };
 
   try {
@@ -80,11 +81,15 @@ export async function PATCH(
         )
       : undefined;
 
+  const isArchived =
+    typeof body.isArchived === "boolean" ? body.isArchived : undefined;
+
   try {
     const updated = await updateReservationAdmin(id, {
       status,
       adminNote,
       meetingUrl,
+      isArchived,
     });
     if (!updated) {
       return NextResponse.json(
@@ -134,17 +139,23 @@ export async function DELETE(
     const deleted = await deleteReservationAdmin(id);
     if (!deleted) {
       return NextResponse.json(
-        { error: "Reservation not found." },
+        { error: "Inquiry not found." },
         { status: 404 }
       );
     }
     return NextResponse.json({ ok: true });
   } catch (err) {
+    if (err instanceof ReservationConflictError) {
+      return NextResponse.json(
+        { error: err.message },
+        { status: err.statusCode }
+      );
+    }
     if (err instanceof StorageUnavailableError) {
       return NextResponse.json({ error: err.message }, { status: 503 });
     }
     return NextResponse.json(
-      { error: "Could not delete reservation." },
+      { error: "Could not delete inquiry." },
       { status: 500 }
     );
   }

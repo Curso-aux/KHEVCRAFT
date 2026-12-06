@@ -241,6 +241,7 @@ export function AdminDashboard({
       status?: ReservationStatus;
       adminNote?: string;
       meetingUrl?: string;
+      isArchived?: boolean;
     }
   ) => {
     try {
@@ -259,18 +260,25 @@ export function AdminDashboard({
         error?: string;
       };
       if (!res.ok || !payload.reservation) {
-        showToast("error", payload.error || "Could not update reservation.");
+        showToast("error", payload.error || "Could not update inquiry.");
         return;
       }
       setReservationsData((prev) => ({
         ...prev,
         reservations: prev.reservations.map((r) =>
-          r.id === id ? payload.reservation! : r
+          Number(r.id) === Number(id) ? payload.reservation! : r
         ),
       }));
-      showToast("success", "Client reservation updated.");
+      if (patch.isArchived === true) {
+        showToast("success", "Inquiry moved to Archive.");
+      } else if (patch.isArchived === false) {
+        showToast("success", "Inquiry restored from Archive.");
+      } else {
+        showToast("success", "Client inquiry updated.");
+      }
+      await handleRefreshReservations();
     } catch {
-      showToast("error", "Network error while updating reservation.");
+      showToast("error", "Network error while updating inquiry.");
     }
   };
 
@@ -285,16 +293,19 @@ export function AdminDashboard({
       }
       const payload = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !payload.ok) {
-        showToast("error", payload.error || "Could not delete reservation.");
+        showToast("error", payload.error || "Could not delete inquiry.");
         return;
       }
       setReservationsData((prev) => ({
         ...prev,
-        reservations: prev.reservations.filter((r) => r.id !== id),
+        reservations: prev.reservations.filter(
+          (r) => Number(r.id) !== Number(id)
+        ),
       }));
-      showToast("success", "Reservation permanently deleted.");
+      showToast("success", "Archived inquiry permanently deleted.");
+      await handleRefreshReservations();
     } catch {
-      showToast("error", "Network error while deleting reservation.");
+      showToast("error", "Network error while deleting inquiry.");
     }
   };
 
@@ -335,9 +346,10 @@ export function AdminDashboard({
 
   const activeQueueCount = reservationsData.reservations.filter(
     (r) =>
-      r.status === "pending" ||
-      r.status === "confirmed" ||
-      r.status === "in_progress"
+      !r.isArchived &&
+      (r.status === "pending" ||
+        r.status === "confirmed" ||
+        r.status === "in_progress")
   ).length;
 
   const tabs: { id: TabId; label: string }[] = [

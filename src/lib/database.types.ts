@@ -73,6 +73,7 @@ export type Database = {
       client_reservations: {
         Row: {
           admin_note: string
+          archived_at: string | null
           attachment_name: string
           attachment_size: number
           avatar_url: string
@@ -82,6 +83,7 @@ export type Database = {
           contact_handle: string
           created_at: string
           id: number
+          is_archived: boolean
           meeting_url: string
           preferred_channel: string
           project_category: string
@@ -98,6 +100,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           admin_note?: string
+          archived_at?: string | null
           attachment_name?: string
           attachment_size?: number
           avatar_url?: string
@@ -107,6 +110,7 @@ export type Database = {
           contact_handle?: string
           created_at?: string
           id?: never
+          is_archived?: boolean
           meeting_url?: string
           preferred_channel?: string
           project_category: string
@@ -122,6 +126,7 @@ export type Database = {
         }
         Update: {
           admin_note?: string
+          archived_at?: string | null
           attachment_name?: string
           attachment_size?: number
           avatar_url?: string
@@ -131,6 +136,7 @@ export type Database = {
           contact_handle?: string
           created_at?: string
           id?: never
+          is_archived?: boolean
           meeting_url?: string
           preferred_channel?: string
           project_category?: string
@@ -741,6 +747,7 @@ export type Database = {
         Args: {
           p_admin_note: string
           p_id: number
+          p_is_archived?: boolean
           p_meeting_url: string
           p_status: string
           p_token: string

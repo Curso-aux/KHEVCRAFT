@@ -86,6 +86,11 @@ function normalizeReservation(raw: Record<string, unknown>): ClientReservation {
       Number(raw.attachmentSize ?? raw.attachment_size ?? 0) || 0
     ),
     status: normalizeStatus(raw.status),
+    isArchived: Boolean(raw.isArchived ?? raw.is_archived ?? false),
+    archivedAt:
+      raw.archivedAt || raw.archived_at
+        ? String(raw.archivedAt ?? raw.archived_at)
+        : null,
     adminNote: String(raw.adminNote ?? raw.admin_note ?? "").trim(),
     meetingUrl: String(raw.meetingUrl ?? raw.meeting_url ?? "").trim(),
     createdAt: String(
@@ -279,6 +284,7 @@ export async function readUserReservations(
         .from("client_reservations")
         .select("*")
         .eq("user_id", userId)
+        .eq("is_archived", false)
         .order("slot_date", { ascending: true })
         .order("slot_time", { ascending: true });
       if (error) throw error;
@@ -680,6 +686,7 @@ export async function updateReservationAdmin(
     status?: ReservationStatus;
     adminNote?: string;
     meetingUrl?: string;
+    isArchived?: boolean;
   }
 ): Promise<ClientReservation | null> {
   const tokenWriter = getSupabaseTokenWriter();
@@ -692,14 +699,20 @@ export async function updateReservationAdmin(
         p_token: tokenWriter.token,
         p_id: id,
         p_status: patch.status ?? "",
-        p_admin_note: patch.adminNote ?? "",
-        p_meeting_url: patch.meetingUrl ?? "",
+        p_admin_note: (patch.adminNote !== undefined
+          ? patch.adminNote
+          : null) as unknown as string,
+        p_meeting_url: (patch.meetingUrl !== undefined
+          ? patch.meetingUrl
+          : null) as unknown as string,
+        p_is_archived:
+          patch.isArchived !== undefined ? patch.isArchived : undefined,
       }
     );
     if (error) {
-      if (error.code === "23505") {
+      if (error.code === "23505" || error.message?.includes("SLOT_OVERLAP")) {
         throw new ReservationConflictError(
-          "Cannot re-activate this booking because another active reservation already occupies that date & time.",
+          "Cannot restore or re-activate this inquiry because another active inquiry already occupies that date & time window.",
           409
         );
       }
@@ -716,10 +729,18 @@ export async function updateReservationAdmin(
       status?: ReservationStatus;
       admin_note?: string;
       meeting_url?: string;
+      is_archived?: boolean;
+      archived_at?: string | null;
     } = {};
     if (patch.status) updateObj.status = patch.status;
     if (patch.adminNote !== undefined) updateObj.admin_note = patch.adminNote;
     if (patch.meetingUrl !== undefined) updateObj.meeting_url = patch.meetingUrl;
+    if (patch.isArchived !== undefined) {
+      updateObj.is_archived = patch.isArchived;
+      updateObj.archived_at = patch.isArchived
+        ? new Date().toISOString()
+        : null;
+    }
 
     const { data, error } = await supabaseAdmin
       .from("client_reservations")
@@ -729,9 +750,9 @@ export async function updateReservationAdmin(
       .maybeSingle();
 
     if (error) {
-      if (error.code === "23505") {
+      if (error.code === "23505" || error.message?.includes("SLOT_OVERLAP")) {
         throw new ReservationConflictError(
-          "Cannot re-activate this booking because another active reservation already occupies that date & time.",
+          "Cannot restore or re-activate this inquiry because another active inquiry already occupies that date & time window.",
           409
         );
       }
@@ -760,19 +781,42 @@ export async function deleteReservationAdmin(id: number): Promise<boolean> {
         p_id: id,
       }
     );
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (error.message?.includes("MUST_ARCHIVE_BEFORE_DELETE")) {
+        throw new ReservationConflictError(
+          "Archive this inquiry first before permanently deleting it.",
+          409
+        );
+      }
+      throw new Error(error.message);
+    }
     revalidateReservationRoutes();
     return Boolean(data);
   }
 
   if (supabaseAdmin) {
+    const { data: target, error: checkErr } = await supabaseAdmin
+      .from("client_reservations")
+      .select("id, is_archived")
+      .eq("id", id)
+      .maybeSingle();
+    if (checkErr) throw new Error(checkErr.message);
+    if (!target) return false;
+    if (!target.is_archived) {
+      throw new ReservationConflictError(
+        "Archive this inquiry first before permanently deleting it.",
+        409
+      );
+    }
+
     const { error, count } = await supabaseAdmin
       .from("client_reservations")
       .delete({ count: "exact" })
-      .eq("id", id);
+      .eq("id", id)
+      .eq("is_archived", true);
     if (error) throw new Error(error.message);
     revalidateReservationRoutes();
-    return (count ?? 0) > 0;
+    return (count ?? 0) === 1;
   }
 
   throw new StorageUnavailableError(

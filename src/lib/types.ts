@@ -153,6 +153,8 @@ export type ClientReservation = {
   attachmentName: string;
   attachmentSize: number;
   status: ReservationStatus;
+  isArchived: boolean;
+  archivedAt: string | null;
   adminNote: string;
   meetingUrl: string;
   createdAt: string;
