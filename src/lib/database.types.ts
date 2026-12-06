@@ -88,6 +88,7 @@ export type Database = {
           project_details: string
           project_title: string
           slot_date: string
+          slot_end_time: string
           slot_time: string
           status: string
           target_timeline: string
@@ -112,6 +113,7 @@ export type Database = {
           project_details: string
           project_title: string
           slot_date: string
+          slot_end_time?: string
           slot_time: string
           status?: string
           target_timeline?: string
@@ -135,6 +137,7 @@ export type Database = {
           project_details?: string
           project_title?: string
           slot_date?: string
+          slot_end_time?: string
           slot_time?: string
           status?: string
           target_timeline?: string
@@ -665,6 +668,7 @@ export type Database = {
           p_project_details: string
           p_project_title: string
           p_slot_date: string
+          p_slot_end_time?: string
           p_slot_time: string
           p_target_timeline: string
           p_token: string

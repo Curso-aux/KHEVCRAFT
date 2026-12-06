@@ -8,6 +8,7 @@ import {
   DEFAULT_TIME_SLOTS,
   formatFriendlyDate,
   formatSlotTime12h,
+  formatTimeRange12h,
   getManilaTodayDateString,
 } from "@/lib/schedule-utils";
 import {
@@ -470,7 +471,8 @@ export function ReservationsManager({
                           </div>
                           <p className="font-mono text-xs text-fg/85">
                             {formatFriendlyDate(res.slotDate)} ·{" "}
-                            {formatSlotTime12h(res.slotTime)} PHT
+                            {formatTimeRange12h(res.slotTime, res.slotEndTime)}{" "}
+                            PHT
                           </p>
                           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
                             {res.clientEmail && (

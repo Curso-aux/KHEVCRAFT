@@ -10,6 +10,7 @@ import { StorageUnavailableError } from "@/lib/portfolio-store";
 import {
   addDaysToDateString,
   getManilaTodayDateString,
+  resolveSlotEndTime,
 } from "@/lib/schedule-utils";
 import { INPUT_LIMITS } from "@/lib/validation";
 import type { Json } from "@/lib/database.types";
@@ -48,13 +49,16 @@ function normalizeStatus(raw: unknown): ReservationStatus {
 }
 
 function normalizeReservation(raw: Record<string, unknown>): ClientReservation {
+  const slotTime = String(raw.slotTime ?? raw.slot_time ?? "").slice(0, 5);
+  const rawEnd = String(raw.slotEndTime ?? raw.slot_end_time ?? "").slice(0, 5);
   return {
     id: Number(raw.id),
     clientName: String(raw.clientName ?? raw.client_name ?? "Client").trim(),
     clientEmail: String(raw.clientEmail ?? raw.client_email ?? "").trim(),
     avatarUrl: String(raw.avatarUrl ?? raw.avatar_url ?? "").trim(),
     slotDate: String(raw.slotDate ?? raw.slot_date ?? "").slice(0, 10),
-    slotTime: String(raw.slotTime ?? raw.slot_time ?? "").slice(0, 5),
+    slotTime,
+    slotEndTime: resolveSlotEndTime(slotTime, rawEnd),
     projectCategory: String(
       raw.projectCategory ?? raw.project_category ?? "Web Application"
     ).trim(),
@@ -115,21 +119,27 @@ function normalizeOverride(raw: Record<string, unknown>): AvailabilityOverride {
 }
 
 function normalizeBookedSlot(raw: Record<string, unknown>): BookedSlot {
+  const slotTime = String(raw.slotTime ?? raw.slot_time ?? "").slice(0, 5);
+  const rawEnd = String(raw.slotEndTime ?? raw.slot_end_time ?? "").slice(0, 5);
   return {
     slotDate: String(raw.slotDate ?? raw.slot_date ?? "").slice(0, 10),
-    slotTime: String(raw.slotTime ?? raw.slot_time ?? "").slice(0, 5),
+    slotTime,
+    slotEndTime: resolveSlotEndTime(slotTime, rawEnd),
     status: normalizeStatus(raw.status),
   };
 }
 
 function normalizePublicQueueItem(raw: Record<string, unknown>): PublicQueueItem {
+  const slotTime = String(raw.slotTime ?? "").slice(0, 5);
+  const rawEnd = String(raw.slotEndTime ?? "").slice(0, 5);
   return {
     id: Number(raw.id),
     queueNumber: Number(raw.queueNumber ?? raw.queue_num ?? 1),
     displayName: String(raw.displayName ?? "Client").trim(),
     avatarUrl: String(raw.avatarUrl ?? "").trim(),
     slotDate: String(raw.slotDate ?? "").slice(0, 10),
-    slotTime: String(raw.slotTime ?? "").slice(0, 5),
+    slotTime,
+    slotEndTime: resolveSlotEndTime(slotTime, rawEnd),
     projectCategory: String(raw.projectCategory ?? "Web Application").trim(),
     status: normalizeStatus(raw.status),
   };
@@ -148,12 +158,19 @@ function mapBookingError(err: { code?: string; message?: string }): never {
   const msg = err.message ?? "";
   if (
     err.code === "23505" ||
+    msg.includes("SLOT_OVERLAP") ||
     msg.includes("client_reservations_active_slot_uidx") ||
     msg.includes("duplicate key")
   ) {
     throw new ReservationConflictError(
-      "That date and time slot was just reserved by another client. Please choose another open slot.",
+      "That time window overlaps with another client's reserved schedule. Please choose another free time range.",
       409
+    );
+  }
+  if (msg.includes("INVALID_TIME_RANGE")) {
+    throw new ReservationConflictError(
+      "Please select a valid time range between 15 minutes and 4 hours.",
+      400
     );
   }
   if (msg.includes("DATE_BLOCKED")) {
@@ -299,6 +316,7 @@ export type CreateReservationInput = {
   avatarUrl: string;
   slotDate: string;
   slotTime: string;
+  slotEndTime: string;
   projectCategory: string;
   projectTitle: string;
   projectDetails: string;
@@ -324,7 +342,7 @@ export async function createClientReservation(
   const tokenWriter = getSupabaseTokenWriter();
   const supabaseAdmin = getSupabaseAdminClient();
 
-  // Prefer the atomic SQL RPC (enforces availability rules, blocked dates, max-2 cap, slot uniqueness & attachment insert in one DB call)
+  // Prefer the atomic SQL RPC (enforces availability rules, blocked dates, max-2 cap, time-range overlap lock & attachment insert in one DB call)
   if (tokenWriter) {
     const { data, error } = await tokenWriter.client.rpc(
       "admin_create_reservation",
@@ -336,6 +354,7 @@ export async function createClientReservation(
         p_avatar_url: input.avatarUrl,
         p_slot_date: input.slotDate,
         p_slot_time: input.slotTime,
+        p_slot_end_time: input.slotEndTime,
         p_project_category: input.projectCategory,
         p_project_title: input.projectTitle,
         p_project_details: input.projectDetails,
@@ -374,6 +393,7 @@ export async function createClientReservation(
         avatar_url: input.avatarUrl,
         slot_date: input.slotDate,
         slot_time: input.slotTime,
+        slot_end_time: input.slotEndTime,
         project_category: input.projectCategory,
         project_title: input.projectTitle,
         project_details: input.projectDetails,

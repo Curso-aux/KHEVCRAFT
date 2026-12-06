@@ -14,6 +14,10 @@ import {
   getManilaTodayDateString,
   isValidIsoDate,
   isValidSlotTime,
+  MAX_SLOT_DURATION_MINUTES,
+  MIN_SLOT_DURATION_MINUTES,
+  resolveSlotEndTime,
+  timeToMinutes,
 } from "@/lib/schedule-utils";
 import {
   ATTACHMENT_MIME_BY_EXT,
@@ -164,6 +168,7 @@ export async function POST(request: Request) {
   let body: {
     slotDate?: unknown;
     slotTime?: unknown;
+    slotEndTime?: unknown;
     projectCategory?: unknown;
     projectTitle?: unknown;
     projectDetails?: unknown;
@@ -180,6 +185,7 @@ export async function POST(request: Request) {
       body = {
         slotDate: formData.get("slotDate"),
         slotTime: formData.get("slotTime"),
+        slotEndTime: formData.get("slotEndTime"),
         projectCategory: formData.get("projectCategory"),
         projectTitle: formData.get("projectTitle"),
         projectDetails: formData.get("projectDetails"),
@@ -213,10 +219,35 @@ export async function POST(request: Request) {
     typeof body.slotDate === "string" ? body.slotDate.trim() : "";
   const slotTime =
     typeof body.slotTime === "string" ? body.slotTime.trim() : "";
+  const rawEndTime =
+    typeof body.slotEndTime === "string" ? body.slotEndTime.trim() : "";
 
   if (!isValidIsoDate(slotDate) || !isValidSlotTime(slotTime)) {
     return NextResponse.json(
-      { error: "Please select a valid date and time slot." },
+      { error: "Please select a valid date and start time." },
+      { status: 400 }
+    );
+  }
+
+  const slotEndTime = rawEndTime
+    ? rawEndTime
+    : resolveSlotEndTime(slotTime);
+  if (!isValidSlotTime(slotEndTime)) {
+    return NextResponse.json(
+      { error: "Please select a valid end time." },
+      { status: 400 }
+    );
+  }
+
+  const durationMinutes = timeToMinutes(slotEndTime) - timeToMinutes(slotTime);
+  if (
+    durationMinutes < MIN_SLOT_DURATION_MINUTES ||
+    durationMinutes > MAX_SLOT_DURATION_MINUTES
+  ) {
+    return NextResponse.json(
+      {
+        error: `Please choose a time range between ${MIN_SLOT_DURATION_MINUTES} minutes and ${MAX_SLOT_DURATION_MINUTES / 60} hours (e.g., 7:00 PM – 8:00 PM).`,
+      },
       { status: 400 }
     );
   }
@@ -361,6 +392,7 @@ export async function POST(request: Request) {
       avatarUrl: verifiedUser.avatarUrl,
       slotDate,
       slotTime,
+      slotEndTime,
       projectCategory,
       projectTitle,
       projectDetails,

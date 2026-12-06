@@ -8,12 +8,19 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import {
   addDaysToDateString,
+  addMinutesToTime,
   DAY_NAMES_SHORT,
+  DEFAULT_SLOT_DURATION_MINUTES,
+  doTimeRangesOverlap,
   formatFriendlyDate,
-  formatSlotTime12h,
+  formatTimeRange12h,
   getDayOfWeekFromDateString,
   getManilaTimeString,
   getManilaTodayDateString,
+  MAX_SLOT_DURATION_MINUTES,
+  MIN_SLOT_DURATION_MINUTES,
+  resolveSlotEndTime,
+  timeToMinutes,
 } from "@/lib/schedule-utils";
 import {
   formatFileSize,
@@ -196,6 +203,7 @@ export function ReservationPortal({
   );
   const [selectedDate, setSelectedDate] = useState<string>(todayPht);
   const [selectedTime, setSelectedTime] = useState<string>("");
+  const [selectedEndTime, setSelectedEndTime] = useState<string>("");
 
   // Private Project Intake Form state
   const [projectCategory, setProjectCategory] = useState<string>(
@@ -282,12 +290,23 @@ export function ReservationPortal({
     return m;
   }, [schedule.overrides]);
 
-  const bookedSet = useMemo(() => {
-    const s = new Set<string>();
+  const bookedRangesByDate = useMemo(() => {
+    const m = new Map<string, { start: string; end: string }[]>();
     for (const b of schedule.bookedSlots) {
-      s.add(`${b.slotDate}|${b.slotTime}`);
+      const list = m.get(b.slotDate) ?? [];
+      list.push({
+        start: b.slotTime,
+        end: resolveSlotEndTime(b.slotTime, b.slotEndTime),
+      });
+      m.set(b.slotDate, list);
     }
-    return s;
+    for (const [k, list] of m) {
+      m.set(
+        k,
+        list.sort((a, b) => a.start.localeCompare(b.start))
+      );
+    }
+    return m;
   }, [schedule.bookedSlots]);
 
   const activeSlotsByDow = useMemo(() => {
@@ -309,7 +328,12 @@ export function ReservationPortal({
       return {
         status: "outside" as const,
         openCount: 0,
-        slots: [] as { time: string; booked: boolean; passed: boolean }[],
+        slots: [] as {
+          time: string;
+          endTime: string;
+          booked: boolean;
+          passed: boolean;
+        }[],
         blockedReason: "",
       };
     }
@@ -337,15 +361,23 @@ export function ReservationPortal({
 
     const currentPhtTime =
       dateStr === todayPht ? getManilaTimeString() : "00:00";
+    const bookedOnDate = bookedRangesByDate.get(dateStr) ?? [];
 
-    const slots = daySlots.map((time) => ({
-      time,
-      booked: bookedSet.has(`${dateStr}|${time}`),
-      passed: dateStr === todayPht && time <= currentPhtTime,
-    }));
+    const slots = daySlots.map((time) => {
+      const endTime = addMinutesToTime(time, DEFAULT_SLOT_DURATION_MINUTES);
+      const booked = bookedOnDate.some((b) =>
+        doTimeRangesOverlap(time, endTime, b.start, b.end)
+      );
+      return {
+        time,
+        endTime,
+        booked,
+        passed: dateStr === todayPht && time <= currentPhtTime,
+      };
+    });
 
     const openCount = slots.filter((s) => !s.booked && !s.passed).length;
-    const isLateToday = dateStr === todayPht && currentPhtTime >= "23:45";
+    const isLateToday = dateStr === todayPht && currentPhtTime >= "23:30";
     return {
       status: isLateToday ? ("full" as const) : ("open" as const),
       openCount,
@@ -356,16 +388,39 @@ export function ReservationPortal({
 
   const selectedDayInfo = getDateAvailability(selectedDate);
 
-  const takenTimesOnSelectedDate = useMemo(() => {
-    return schedule.bookedSlots
-      .filter((b) => b.slotDate === selectedDate)
-      .map((b) => b.slotTime)
-      .sort();
-  }, [schedule.bookedSlots, selectedDate]);
-
-  const isSelectedTimeTaken = Boolean(
-    selectedTime && bookedSet.has(`${selectedDate}|${selectedTime}`)
+  const takenRangesOnSelectedDate = useMemo(
+    () => bookedRangesByDate.get(selectedDate) ?? [],
+    [bookedRangesByDate, selectedDate]
   );
+
+  const selectedDurationMinutes = useMemo(() => {
+    if (!selectedTime || !selectedEndTime) return 0;
+    return timeToMinutes(selectedEndTime) - timeToMinutes(selectedTime);
+  }, [selectedTime, selectedEndTime]);
+
+  const isRangeOrderValid = Boolean(
+    selectedTime && selectedEndTime && selectedDurationMinutes > 0
+  );
+  const isRangeDurationValid = Boolean(
+    selectedDurationMinutes >= MIN_SLOT_DURATION_MINUTES &&
+      selectedDurationMinutes <= MAX_SLOT_DURATION_MINUTES
+  );
+
+  const overlappingTakenRange = useMemo(() => {
+    if (!selectedTime || !selectedEndTime || !isRangeOrderValid) return null;
+    return (
+      takenRangesOnSelectedDate.find((b) =>
+        doTimeRangesOverlap(selectedTime, selectedEndTime, b.start, b.end)
+      ) ?? null
+    );
+  }, [
+    selectedTime,
+    selectedEndTime,
+    isRangeOrderValid,
+    takenRangesOnSelectedDate,
+  ]);
+
+  const isSelectedTimeTaken = Boolean(overlappingTakenRange);
   const isSelectedTimePassed = Boolean(
     selectedTime &&
       selectedDate === todayPht &&
@@ -379,7 +434,10 @@ export function ReservationPortal({
   const isSlotValid = Boolean(
     selectedDate &&
       selectedTime &&
+      selectedEndTime &&
       selectedDayInfo.status === "open" &&
+      isRangeOrderValid &&
+      isRangeDurationValid &&
       !isSelectedTimeTaken &&
       !isSelectedTimePassed
   );
@@ -546,8 +604,10 @@ export function ReservationPortal({
       setError("Please sign in with Google first to submit a project inquiry.");
       return;
     }
-    if (!selectedDate || !selectedTime) {
-      setError("Please pick a date and your preferred time on the left.");
+    if (!selectedDate || !selectedTime || !selectedEndTime) {
+      setError(
+        "Please pick a date and your preferred From & To time range on the left (e.g. 7:00 PM – 8:00 PM)."
+      );
       return;
     }
     if (selectedDayInfo.status !== "open") {
@@ -556,15 +616,30 @@ export function ReservationPortal({
       );
       return;
     }
-    if (isSelectedTimeTaken) {
+    if (!isRangeOrderValid) {
       setError(
-        `${formatSlotTime12h(selectedTime)} on ${formatFriendlyDate(selectedDate)} is already taken. Please pick another time.`
+        "End time must be after start time (e.g. 7:00 PM to 8:00 PM)."
+      );
+      return;
+    }
+    if (!isRangeDurationValid) {
+      setError(
+        `Please pick a time window between ${MIN_SLOT_DURATION_MINUTES} minutes and ${MAX_SLOT_DURATION_MINUTES / 60} hours.`
+      );
+      return;
+    }
+    if (overlappingTakenRange) {
+      setError(
+        `Your chosen time overlaps with an already taken window (${formatTimeRange12h(
+          overlappingTakenRange.start,
+          overlappingTakenRange.end
+        )}). Please choose another free time range.`
       );
       return;
     }
     if (isSelectedTimePassed) {
       setError(
-        "That time for today has already passed. Please pick a later time or another date."
+        "That start time for today has already passed. Please pick a later time or another date."
       );
       return;
     }
@@ -588,6 +663,7 @@ export function ReservationPortal({
       const formData = new FormData();
       formData.append("slotDate", selectedDate);
       formData.append("slotTime", selectedTime);
+      formData.append("slotEndTime", selectedEndTime);
       formData.append("projectCategory", projectCategory);
       formData.append("projectTitle", projectTitle.trim());
       formData.append("projectDetails", projectDetails.trim());
@@ -618,6 +694,7 @@ export function ReservationPortal({
         setError(payload.error || "Could not submit your inquiry.");
         if (res.status === 409) {
           setSelectedTime("");
+          setSelectedEndTime("");
           await refreshLive();
         }
         return;
@@ -633,6 +710,7 @@ export function ReservationPortal({
         setMyReservations(payload.myReservations);
       }
       setSelectedTime("");
+      setSelectedEndTime("");
       setProjectTitle("");
       setProjectDetails("");
       setContactHandle("");
@@ -827,7 +905,10 @@ export function ReservationPortal({
                             </p>
                             <p className="font-mono text-[10px] text-muted mt-0.5">
                               {formatFriendlyDate(item.slotDate)} ·{" "}
-                              {formatSlotTime12h(item.slotTime)}
+                              {formatTimeRange12h(
+                                item.slotTime,
+                                item.slotEndTime
+                              )}
                             </p>
                           </div>
                         </div>
@@ -877,7 +958,10 @@ export function ReservationPortal({
                             </p>
                             <p className="font-mono text-[10px] text-muted mt-0.5">
                               {formatFriendlyDate(item.slotDate)} ·{" "}
-                              {formatSlotTime12h(item.slotTime)}
+                              {formatTimeRange12h(
+                                item.slotTime,
+                                item.slotEndTime
+                              )}
                             </p>
                           </div>
                         </div>
@@ -944,7 +1028,8 @@ export function ReservationPortal({
                         </h3>
                         <p className="font-mono text-[11px] text-muted mt-0.5">
                           {formatFriendlyDate(res.slotDate)} ·{" "}
-                          {formatSlotTime12h(res.slotTime)} PHT
+                          {formatTimeRange12h(res.slotTime, res.slotEndTime)}{" "}
+                          PHT
                         </p>
                       </div>
 
@@ -1110,6 +1195,7 @@ export function ReservationPortal({
                       onClick={() => {
                         setSelectedDate(dateStr);
                         setSelectedTime("");
+                        setSelectedEndTime("");
                         setError(null);
                       }}
                       title={
@@ -1191,63 +1277,131 @@ export function ReservationPortal({
                 </p>
               ) : (
                 <div className="space-y-3.5">
-                  {/* Flexible Custom Time Picker */}
-                  <div className="rounded-xl border border-line bg-input p-3.5 space-y-2">
+                  {/* Flexible Time Range Picker (Between Start & End) */}
+                  <div className="rounded-xl border border-line bg-input p-3.5 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <label
-                        htmlFor="custom-time-picker"
+                        htmlFor="custom-time-start"
                         className="font-mono text-[10px] uppercase tracking-[0.18em] text-fg"
                       >
-                        Pick Any Preferred Time
+                        Preferred Time Window (Between)
                       </label>
                       <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-accent">
                         Required
                       </span>
                     </div>
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                      <input
-                        id="custom-time-picker"
-                        type="time"
-                        value={selectedTime}
-                        onChange={(e) => {
-                          setSelectedTime(e.target.value);
-                          setError(null);
-                        }}
-                        className="w-full sm:w-44 rounded-xl border border-line-strong bg-surface px-3 py-2 font-mono text-sm text-fg focus:border-accent focus:outline-none"
-                      />
-                      <span className="text-xs text-muted">
-                        {selectedTime ? (
-                          isSelectedTimeTaken ? (
-                            <span className="text-red-500 font-medium">
-                              {formatSlotTime12h(selectedTime)} is already taken
-                              — pick another time.
-                            </span>
-                          ) : isSelectedTimePassed ? (
-                            <span className="text-amber-500 font-medium">
-                              That time today has passed — pick a later time.
-                            </span>
-                          ) : (
-                            <span className="text-emerald-500 font-medium">
-                              ✓ {formatSlotTime12h(selectedTime)} PHT is open
-                            </span>
-                          )
-                        ) : (
-                          "Choose any custom time or tap a quick slot below"
-                        )}
+
+                    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                      <div className="space-y-1">
+                        <span className="block font-mono text-[9px] uppercase tracking-widest text-muted">
+                          From
+                        </span>
+                        <input
+                          id="custom-time-start"
+                          type="time"
+                          value={selectedTime}
+                          onChange={(e) => {
+                            const nextStart = e.target.value;
+                            setSelectedTime(nextStart);
+                            setError(null);
+                            if (!nextStart) {
+                              setSelectedEndTime("");
+                              return;
+                            }
+                            const currentEndMin = selectedEndTime
+                              ? timeToMinutes(selectedEndTime)
+                              : -1;
+                            const nextStartMin = timeToMinutes(nextStart);
+                            const diff = currentEndMin - nextStartMin;
+                            if (
+                              !selectedEndTime ||
+                              diff < MIN_SLOT_DURATION_MINUTES ||
+                              diff > MAX_SLOT_DURATION_MINUTES
+                            ) {
+                              setSelectedEndTime(
+                                addMinutesToTime(
+                                  nextStart,
+                                  DEFAULT_SLOT_DURATION_MINUTES
+                                )
+                              );
+                            }
+                          }}
+                          className="w-full rounded-xl border border-line-strong bg-surface px-2.5 py-2 font-mono text-xs sm:text-sm text-fg focus:border-accent focus:outline-none"
+                        />
+                      </div>
+
+                      <span className="pt-4 font-mono text-[11px] uppercase text-muted">
+                        to
                       </span>
+
+                      <div className="space-y-1">
+                        <span className="block font-mono text-[9px] uppercase tracking-widest text-muted">
+                          To
+                        </span>
+                        <input
+                          id="custom-time-end"
+                          type="time"
+                          value={selectedEndTime}
+                          onChange={(e) => {
+                            setSelectedEndTime(e.target.value);
+                            setError(null);
+                          }}
+                          className="w-full rounded-xl border border-line-strong bg-surface px-2.5 py-2 font-mono text-xs sm:text-sm text-fg focus:border-accent focus:outline-none"
+                        />
+                      </div>
                     </div>
+
+                    <p className="text-xs text-muted">
+                      {selectedTime && selectedEndTime ? (
+                        !isRangeOrderValid ? (
+                          <span className="text-red-500 font-medium">
+                            End time must be after start time (e.g. 7:00 PM –
+                            8:00 PM).
+                          </span>
+                        ) : !isRangeDurationValid ? (
+                          <span className="text-amber-500 font-medium">
+                            Pick a window between {MIN_SLOT_DURATION_MINUTES}{" "}
+                            minutes and {MAX_SLOT_DURATION_MINUTES / 60} hours.
+                          </span>
+                        ) : overlappingTakenRange ? (
+                          <span className="text-red-500 font-medium">
+                            Overlaps with a taken window (
+                            {formatTimeRange12h(
+                              overlappingTakenRange.start,
+                              overlappingTakenRange.end
+                            )}
+                            ) — pick another time range.
+                          </span>
+                        ) : isSelectedTimePassed ? (
+                          <span className="text-amber-500 font-medium">
+                            That start time today has passed — pick a later
+                            time.
+                          </span>
+                        ) : (
+                          <span className="text-emerald-500 font-medium">
+                            ✓ Between{" "}
+                            {formatTimeRange12h(selectedTime, selectedEndTime)}{" "}
+                            PHT is open
+                          </span>
+                        )
+                      ) : (
+                        "Pick a From & To window (e.g. 7:00 PM to 8:00 PM) or tap a quick range below"
+                      )}
+                    </p>
                   </div>
 
-                  {/* Quick Suggested Time Pills */}
+                  {/* Quick Suggested 1-Hour Time Ranges */}
                   <div>
                     <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2">
-                      Or Tap a Quick Suggested Time
+                      Or Tap a Quick Suggested Window
                     </p>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {selectedDayInfo.slots.map((slot) => {
                         const unavailable = slot.booked || slot.passed;
                         const active =
-                          selectedTime === slot.time && !unavailable;
+                          selectedTime === slot.time &&
+                          selectedEndTime === slot.endTime &&
+                          !unavailable;
                         return (
                           <button
                             key={slot.time}
@@ -1255,6 +1409,7 @@ export function ReservationPortal({
                             disabled={unavailable}
                             onClick={() => {
                               setSelectedTime(slot.time);
+                              setSelectedEndTime(slot.endTime);
                               setError(null);
                             }}
                             className={`flex flex-col items-center justify-center rounded-xl border px-3 py-2 font-mono text-xs transition-all ${
@@ -1265,7 +1420,9 @@ export function ReservationPortal({
                                   : "border-line bg-surface text-fg hover:border-fg active:scale-95"
                             }`}
                           >
-                            <span>{formatSlotTime12h(slot.time)}</span>
+                            <span>
+                              {formatTimeRange12h(slot.time, slot.endTime)}
+                            </span>
                             <span
                               className={`text-[9px] uppercase tracking-wider mt-0.5 ${
                                 active ? "text-white/85" : "text-muted"
@@ -1283,17 +1440,17 @@ export function ReservationPortal({
                     </div>
                   </div>
 
-                  {takenTimesOnSelectedDate.length > 0 && (
+                  {takenRangesOnSelectedDate.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-muted">
                       <span className="font-mono text-[10px] uppercase tracking-wider">
                         Taken on this date:
                       </span>
-                      {takenTimesOnSelectedDate.map((t) => (
+                      {takenRangesOnSelectedDate.map((r) => (
                         <span
-                          key={t}
+                          key={`${r.start}-${r.end}`}
                           className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted line-through"
                         >
-                          {formatSlotTime12h(t)}
+                          {formatTimeRange12h(r.start, r.end)}
                         </span>
                       ))}
                     </div>
@@ -1380,11 +1537,12 @@ export function ReservationPortal({
                 Selected Slot
               </span>
               <span className="font-mono text-xs font-semibold text-fg">
-                {selectedTime
-                  ? `${formatFriendlyDate(selectedDate)} · ${formatSlotTime12h(
-                      selectedTime
+                {selectedTime && selectedEndTime
+                  ? `${formatFriendlyDate(selectedDate)} · ${formatTimeRange12h(
+                      selectedTime,
+                      selectedEndTime
                     )} PHT`
-                  : "Pick an open time on the left"}
+                  : "Pick an open time range on the left"}
               </span>
             </div>
 

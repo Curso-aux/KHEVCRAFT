@@ -119,6 +119,7 @@ export type AvailabilityOverride = {
 export type BookedSlot = {
   slotDate: string;
   slotTime: string;
+  slotEndTime: string;
   status: ReservationStatus;
 };
 
@@ -129,6 +130,7 @@ export type PublicQueueItem = {
   avatarUrl: string;
   slotDate: string;
   slotTime: string;
+  slotEndTime: string;
   projectCategory: string;
   status: ReservationStatus;
 };
@@ -140,6 +142,7 @@ export type ClientReservation = {
   avatarUrl: string;
   slotDate: string;
   slotTime: string;
+  slotEndTime: string;
   projectCategory: string;
   projectTitle: string;
   projectDetails: string;

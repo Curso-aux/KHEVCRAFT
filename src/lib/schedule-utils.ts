@@ -101,6 +101,72 @@ export function isValidIsoDate(value: string): boolean {
   );
 }
 
+export const MIN_SLOT_DURATION_MINUTES = 15;
+export const MAX_SLOT_DURATION_MINUTES = 240; // 4 hours
+export const DEFAULT_SLOT_DURATION_MINUTES = 60; // 1 hour
+
 export function isValidSlotTime(value: string): boolean {
   return /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(value);
+}
+
+export function timeToMinutes(slotTime: string): number {
+  const [hhRaw, mmRaw] = slotTime.split(":");
+  const hh = Number(hhRaw);
+  const mm = Number(mmRaw);
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return -1;
+  return hh * 60 + mm;
+}
+
+export function minutesToTime(totalMinutes: number): string {
+  const clamped = Math.max(0, Math.min(23 * 60 + 59, Math.round(totalMinutes)));
+  const hh = String(Math.floor(clamped / 60)).padStart(2, "0");
+  const mm = String(clamped % 60).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+export function addMinutesToTime(
+  slotTime: string,
+  deltaMinutes: number = DEFAULT_SLOT_DURATION_MINUTES
+): string {
+  const start = timeToMinutes(slotTime);
+  if (start < 0) return "";
+  return minutesToTime(start + deltaMinutes);
+}
+
+export function resolveSlotEndTime(
+  slotTime: string,
+  slotEndTime?: string
+): string {
+  if (slotEndTime && isValidSlotTime(slotEndTime) && slotEndTime > slotTime) {
+    return slotEndTime;
+  }
+  return addMinutesToTime(slotTime, DEFAULT_SLOT_DURATION_MINUTES);
+}
+
+export function formatTimeRange12h(
+  slotTime: string,
+  slotEndTime?: string
+): string {
+  const end = resolveSlotEndTime(slotTime, slotEndTime);
+  if (!end) return formatSlotTime12h(slotTime);
+  return `${formatSlotTime12h(slotTime)} – ${formatSlotTime12h(end)}`;
+}
+
+/**
+ * Half-open interval overlap check: [startA, endA) overlaps [startB, endB)
+ * iff startA < endB && startB < endA.
+ * Back-to-back windows (e.g. 7:00 PM–8:00 PM and 8:00 PM–9:00 PM) do NOT overlap.
+ */
+export function doTimeRangesOverlap(
+  startA: string,
+  endA: string,
+  startB: string,
+  endB: string
+): boolean {
+  const a1 = timeToMinutes(startA);
+  const a2 = timeToMinutes(endA);
+  const b1 = timeToMinutes(startB);
+  const b2 = timeToMinutes(endB);
+  if (a1 < 0 || a2 <= a1 || b1 < 0 || b2 <= b1) return false;
+  return a1 < b2 && b1 < a2;
 }
