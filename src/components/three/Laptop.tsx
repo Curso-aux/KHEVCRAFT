@@ -176,6 +176,10 @@ function getSpeakerGrilleTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+const SCREEN_W = 2.94;
+const SCREEN_H = 1.72;
+const SCREEN_ASPECT = SCREEN_W / SCREEN_H;
+
 const SCREEN_VERTEX_SHADER = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -187,6 +191,8 @@ const SCREEN_VERTEX_SHADER = /* glsl */ `
 const SCREEN_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
   uniform vec2 uTexelSize;
+  uniform vec2 uUvScale;
+  uniform vec2 uUvOffset;
   uniform vec3 uTint;
   uniform float uSharpen;
   varying vec2 vUv;
@@ -197,13 +203,15 @@ const SCREEN_FRAGMENT_SHADER = /* glsl */ `
   }
 
   void main() {
-    vec3 c = sampleCrisp(vUv);
+    // Aspect-preserving cover UV mapping prevents horizontal/vertical squishing on any screenshot ratio
+    vec2 uv = vUv * uUvScale + uUvOffset;
+    vec3 c = sampleCrisp(uv);
 
     if (uSharpen > 0.001) {
-      vec3 n = sampleCrisp(vUv + vec2(0.0, uTexelSize.y));
-      vec3 s = sampleCrisp(vUv - vec2(0.0, uTexelSize.y));
-      vec3 e = sampleCrisp(vUv + vec2(uTexelSize.x, 0.0));
-      vec3 w = sampleCrisp(vUv - vec2(uTexelSize.x, 0.0));
+      vec3 n = sampleCrisp(uv + vec2(0.0, uTexelSize.y));
+      vec3 s = sampleCrisp(uv - vec2(0.0, uTexelSize.y));
+      vec3 e = sampleCrisp(uv + vec2(uTexelSize.x, 0.0));
+      vec3 w = sampleCrisp(uv - vec2(uTexelSize.x, 0.0));
 
       // Local contrast-clamped unsharp mask: sharpens fine UI text cleanly without halos
       vec3 minC = min(c, min(min(n, s), min(e, w)));
@@ -272,10 +280,12 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
   const rawTexture = useTexture(project.cover);
   const maxAnisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
 
-  const { texture, texelSize } = useMemo(() => {
+  const { texture, texelSize, uvScale, uvOffset } = useMemo(() => {
     const tex = rawTexture.clone();
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = maxAnisotropy;
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
     tex.magFilter = THREE.LinearFilter;
     tex.generateMipmaps = true;
@@ -286,17 +296,41 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
       | undefined;
     const w = Math.max(256, img?.naturalWidth || img?.width || 1440);
     const h = Math.max(256, img?.naturalHeight || img?.height || 900);
-    return { texture: tex, texelSize: new THREE.Vector2(1 / w, 1 / h) };
+    const imgAspect = w / h;
+
+    let sx = 1;
+    let sy = 1;
+    let ox = 0;
+    let oy = 0;
+
+    if (imgAspect > SCREEN_ASPECT) {
+      // Wider screenshot: center-crop horizontally so nothing squishes
+      sx = SCREEN_ASPECT / imgAspect;
+      ox = (1 - sx) * 0.5;
+    } else if (imgAspect < SCREEN_ASPECT) {
+      // Taller screenshot: top-anchor vertically so navbars/headers stay visible
+      sy = imgAspect / SCREEN_ASPECT;
+      oy = 1 - sy;
+    }
+
+    return {
+      texture: tex,
+      texelSize: new THREE.Vector2(1 / w, 1 / h),
+      uvScale: new THREE.Vector2(sx, sy),
+      uvOffset: new THREE.Vector2(ox, oy),
+    };
   }, [rawTexture, maxAnisotropy]);
 
   const screenUniforms = useMemo(
     () => ({
       uMap: { value: texture },
       uTexelSize: { value: texelSize },
+      uUvScale: { value: uvScale },
+      uUvOffset: { value: uvOffset },
       uTint: { value: ACTIVE_SCREEN.clone() },
       uSharpen: { value: 0.34 },
     }),
-    [texture, texelSize]
+    [texture, texelSize, uvScale, uvOffset]
   );
 
   const speakerTexture = useMemo(() => getSpeakerGrilleTexture(), []);
@@ -631,10 +665,10 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
         >
           {/* Slim CNC Aluminum Lid Shell */}
           <RoundedBox
-            args={[3.12, 2.04, 0.052]}
+            args={[3.12, 1.94, 0.052]}
             radius={0.024}
             smoothness={5}
-            position={[0, 1.03, 0]}
+            position={[0, 0.98, 0]}
           >
             <meshStandardMaterial
               color={chassisColor}
@@ -645,7 +679,7 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
 
           {/* Subtle Polished Back Emblem (visible on rotating neighboring laptops) */}
           <mesh
-            position={[0, 1.05, -0.027]}
+            position={[0, 1.0, -0.027]}
             rotation={[0, Math.PI, Math.PI / 4]}
           >
             <planeGeometry args={[0.22, 0.22]} />
@@ -657,8 +691,8 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
           </mesh>
 
           {/* Thin Dark Rubber Screen Gasket Perimeter */}
-          <mesh position={[0, 1.03, 0.025]}>
-            <planeGeometry args={[3.07, 1.99]} />
+          <mesh position={[0, 0.98, 0.025]}>
+            <planeGeometry args={[3.07, 1.89]} />
             <meshStandardMaterial
               color="#0b0b0e"
               roughness={0.85}
@@ -667,8 +701,8 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
           </mesh>
 
           {/* Edge-to-Edge Glossy Black Glass Bezel */}
-          <mesh position={[0, 1.03, 0.0268]}>
-            <planeGeometry args={[3.03, 1.95]} />
+          <mesh position={[0, 0.98, 0.0268]}>
+            <planeGeometry args={[3.03, 1.85]} />
             <meshStandardMaterial
               color="#050507"
               roughness={0.08}
@@ -676,9 +710,9 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
             />
           </mesh>
 
-          {/* Crisp Retina Backlit Display Panel with Negative-LOD + CAS Sharpening */}
-          <mesh position={[0, 1.055, 0.0288]}>
-            <planeGeometry args={[2.94, 1.82]} />
+          {/* Crisp Retina Backlit Display Panel with Aspect-Preserving Cover UV + CAS Sharpening */}
+          <mesh position={[0, 1.005, 0.0288]}>
+            <planeGeometry args={[SCREEN_W, SCREEN_H]} />
             <shaderMaterial
               ref={screenMatRef}
               key={project.cover}
@@ -691,8 +725,8 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
 
           {/* Ultra-Subtle Edge-Only Anti-Reflective Glass Specular */}
           {sheenTexture && (
-            <mesh position={[0, 1.055, 0.0302]}>
-              <planeGeometry args={[2.94, 1.82]} />
+            <mesh position={[0, 1.005, 0.0302]}>
+              <planeGeometry args={[SCREEN_W, SCREEN_H]} />
               <meshBasicMaterial
                 map={sheenTexture}
                 transparent
@@ -704,13 +738,13 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
           )}
 
           {/* Top-Center Camera Notch Housing */}
-          <mesh position={[0, 1.936, 0.0315]}>
-            <planeGeometry args={[0.36, 0.068]} />
+          <mesh position={[0, 1.835, 0.0315]}>
+            <planeGeometry args={[0.36, 0.062]} />
             <meshBasicMaterial color="#050507" />
           </mesh>
 
           {/* Sapphire Webcam Glass Lens */}
-          <mesh position={[0, 1.94, 0.0325]}>
+          <mesh position={[0, 1.838, 0.0325]}>
             <circleGeometry args={[0.013, 18]} />
             <meshStandardMaterial
               color="#142640"
@@ -719,7 +753,7 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
             />
           </mesh>
           {/* Microscopic Green Camera Indicator Dot */}
-          <mesh position={[0.035, 1.94, 0.0325]}>
+          <mesh position={[0.035, 1.838, 0.0325]}>
             <circleGeometry args={[0.0055, 12]} />
             <meshBasicMaterial
               ref={camLedRef}
