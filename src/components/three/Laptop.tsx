@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { easing } from "maath";
@@ -176,6 +176,48 @@ function getSpeakerGrilleTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+const SCREEN_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const SCREEN_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uMap;
+  uniform vec2 uTexelSize;
+  uniform vec3 uTint;
+  uniform float uSharpen;
+  varying vec2 vUv;
+
+  vec3 sampleCrisp(vec2 uv) {
+    // Negative mipmap LOD bias prevents WebGL from selecting blurry lower mip levels on angled 3D screens
+    return texture2D(uMap, uv, -0.85).rgb;
+  }
+
+  void main() {
+    vec3 c = sampleCrisp(vUv);
+
+    if (uSharpen > 0.001) {
+      vec3 n = sampleCrisp(vUv + vec2(0.0, uTexelSize.y));
+      vec3 s = sampleCrisp(vUv - vec2(0.0, uTexelSize.y));
+      vec3 e = sampleCrisp(vUv + vec2(uTexelSize.x, 0.0));
+      vec3 w = sampleCrisp(vUv - vec2(uTexelSize.x, 0.0));
+
+      // Local contrast-clamped unsharp mask: sharpens fine UI text cleanly without halos
+      vec3 minC = min(c, min(min(n, s), min(e, w)));
+      vec3 maxC = max(c, max(max(n, s), max(e, w)));
+      vec3 blur = 0.25 * (n + s + e + w);
+      vec3 sharp = c + (c - blur) * (uSharpen * 2.1);
+      c = clamp(sharp, minC, maxC);
+    }
+
+    gl_FragColor = vec4(c * uTint, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
 let cachedSheenTex: THREE.CanvasTexture | null = null;
 function getScreenSheenTexture(): THREE.CanvasTexture | null {
   if (typeof document === "undefined") return null;
@@ -188,11 +230,11 @@ function getScreenSheenTexture(): THREE.CanvasTexture | null {
   if (!ctx) return null;
 
   const grad = ctx.createLinearGradient(0, 0, 512, 320);
-  grad.addColorStop(0.0, "rgba(255, 255, 255, 0.24)");
-  grad.addColorStop(0.32, "rgba(255, 255, 255, 0.05)");
-  grad.addColorStop(0.55, "rgba(255, 255, 255, 0.0)");
-  grad.addColorStop(0.85, "rgba(255, 255, 255, 0.03)");
-  grad.addColorStop(1.0, "rgba(255, 255, 255, 0.12)");
+  grad.addColorStop(0.0, "rgba(255, 255, 255, 0.14)");
+  grad.addColorStop(0.18, "rgba(255, 255, 255, 0.02)");
+  grad.addColorStop(0.45, "rgba(255, 255, 255, 0.0)");
+  grad.addColorStop(0.88, "rgba(255, 255, 255, 0.0)");
+  grad.addColorStop(1.0, "rgba(255, 255, 255, 0.08)");
 
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 320);
@@ -204,11 +246,12 @@ function getScreenSheenTexture(): THREE.CanvasTexture | null {
 }
 
 export function Laptop({ project, index, distRef, theme }: LaptopProps) {
+  const { gl } = useThree();
   const outerRef = useRef<THREE.Group>(null);
   const innerRef = useRef<THREE.Group>(null);
   const hingeRef = useRef<THREE.Group>(null);
   const keysRef = useRef<THREE.InstancedMesh>(null);
-  const screenMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const screenMatRef = useRef<THREE.ShaderMaterial>(null);
   const camLedRef = useRef<THREE.MeshBasicMaterial>(null);
 
   const selectedSlug = useCarouselStore((s) => s.selectedSlug);
@@ -227,13 +270,34 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
   const hingeColor = isLight ? "#202126" : "#101013";
 
   const rawTexture = useTexture(project.cover);
-  const texture = useMemo(() => {
+  const maxAnisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
+
+  const { texture, texelSize } = useMemo(() => {
     const tex = rawTexture.clone();
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
+    tex.anisotropy = maxAnisotropy;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    tex.generateMipmaps = true;
     tex.needsUpdate = true;
-    return tex;
-  }, [rawTexture]);
+
+    const img = tex.image as
+      | { naturalWidth?: number; naturalHeight?: number; width?: number; height?: number }
+      | undefined;
+    const w = Math.max(256, img?.naturalWidth || img?.width || 1440);
+    const h = Math.max(256, img?.naturalHeight || img?.height || 900);
+    return { texture: tex, texelSize: new THREE.Vector2(1 / w, 1 / h) };
+  }, [rawTexture, maxAnisotropy]);
+
+  const screenUniforms = useMemo(
+    () => ({
+      uMap: { value: texture },
+      uTexelSize: { value: texelSize },
+      uTint: { value: ACTIVE_SCREEN.clone() },
+      uSharpen: { value: 0.34 },
+    }),
+    [texture, texelSize]
+  );
 
   const speakerTexture = useMemo(() => getSpeakerGrilleTexture(), []);
   const sheenTexture = useMemo(() => getScreenSheenTexture(), []);
@@ -265,21 +329,29 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
     const isSelected = selectedSlug !== null;
 
     if (hingeRef.current) {
-      const targetAngle = isActive ? -0.2 : 0.96;
+      const targetAngle = isActive ? -0.08 : 0.96;
       easing.damp(hingeRef.current.rotation, "x", targetAngle, 0.25, delta);
     }
 
     if (screenMatRef.current) {
-      easing.dampC(
-        screenMatRef.current.color,
-        isActive
-          ? ACTIVE_SCREEN
-          : isLight
-            ? DIM_SCREEN_LIGHT
-            : DIM_SCREEN_DARK,
-        0.25,
-        delta
-      );
+      const uTint = screenMatRef.current.uniforms.uTint
+        ?.value as THREE.Color | undefined;
+      if (uTint) {
+        easing.dampC(
+          uTint,
+          isActive
+            ? ACTIVE_SCREEN
+            : isLight
+              ? DIM_SCREEN_LIGHT
+              : DIM_SCREEN_DARK,
+          0.25,
+          delta
+        );
+      }
+      const uSharpen = screenMatRef.current.uniforms.uSharpen;
+      if (uSharpen) {
+        easing.damp(uSharpen, "value", isActive ? 0.34 : 0.0, 0.25, delta);
+      }
     }
 
     if (camLedRef.current) {
@@ -287,9 +359,9 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
     }
 
     if (innerRef.current) {
-      const targetRotY = isActive && !isSelected ? state.pointer.x * 0.12 : 0;
+      const targetRotY = isActive && !isSelected ? state.pointer.x * 0.1 : 0;
       const targetRotX =
-        0.045 + (isActive && !isSelected ? -state.pointer.y * 0.025 : 0);
+        0.02 + (isActive && !isSelected ? -state.pointer.y * 0.02 : 0);
 
       easing.damp(innerRef.current.rotation, "y", targetRotY, 0.25, delta);
       easing.damp(innerRef.current.rotation, "x", targetRotX, 0.25, delta);
@@ -555,7 +627,7 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
         <group
           ref={hingeRef}
           position={[0, 0.052, -1.025]}
-          rotation={[-0.2, 0, 0]}
+          rotation={[-0.08, 0, 0]}
         >
           {/* Slim CNC Aluminum Lid Shell */}
           <RoundedBox
@@ -604,24 +676,27 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
             />
           </mesh>
 
-          {/* Crisp 16:10 Backlit Display Panel */}
+          {/* Crisp Retina Backlit Display Panel with Negative-LOD + CAS Sharpening */}
           <mesh position={[0, 1.055, 0.0288]}>
-            <planeGeometry args={[2.91, 1.82]} />
-            <meshBasicMaterial
+            <planeGeometry args={[2.94, 1.82]} />
+            <shaderMaterial
               ref={screenMatRef}
-              map={texture}
+              key={project.cover}
+              vertexShader={SCREEN_VERTEX_SHADER}
+              fragmentShader={SCREEN_FRAGMENT_SHADER}
+              uniforms={screenUniforms}
               toneMapped={false}
             />
           </mesh>
 
-          {/* Subtle Anti-Reflective Laminated Glass Specular Sheen */}
+          {/* Ultra-Subtle Edge-Only Anti-Reflective Glass Specular */}
           {sheenTexture && (
             <mesh position={[0, 1.055, 0.0302]}>
-              <planeGeometry args={[2.91, 1.82]} />
+              <planeGeometry args={[2.94, 1.82]} />
               <meshBasicMaterial
                 map={sheenTexture}
                 transparent
-                opacity={isLight ? 0.14 : 0.09}
+                opacity={isLight ? 0.04 : 0.025}
                 blending={THREE.AdditiveBlending}
                 depthWrite={false}
               />

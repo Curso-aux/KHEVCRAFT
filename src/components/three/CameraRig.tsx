@@ -19,8 +19,8 @@ export function CameraRig() {
       ? [0, 0.08, isDesktop ? 2.7 : isSmallPhone ? 3.8 : 3.2]
       : [
           parallaxX,
-          (isDesktop ? 0.44 : 0.3) + parallaxY,
-          isDesktop ? 6.5 : isSmallPhone ? 8.3 : 7.5,
+          (isDesktop ? 0.42 : 0.3) + parallaxY,
+          isDesktop ? 5.95 : isSmallPhone ? 7.6 : 6.8,
         ];
 
     easing.damp3(camera.position, targetPos, 0.32, delta);

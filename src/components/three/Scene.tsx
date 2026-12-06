@@ -60,8 +60,8 @@ export default function Scene({ projects }: SceneProps) {
 
   return (
     <Canvas
-      dpr={[1, isDesktop ? 2 : 1.5]}
-      camera={{ position: [0, 0.4, 6.5], fov: 35 }}
+      dpr={[1, isDesktop ? 2.5 : 2]}
+      camera={{ position: [0, 0.4, 5.95], fov: 35 }}
       gl={{
         antialias: true,
         powerPreference: "high-performance",
