@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import type { Project } from "@/lib/types";
+import { INPUT_LIMITS } from "@/lib/validation";
 
 type ProjectsEditorProps = {
   projects: Project[];
@@ -36,6 +37,7 @@ export function ProjectsEditor({
   };
 
   const addProject = () => {
+    if (projects.length >= INPUT_LIMITS.maxProjectsCount) return;
     const n = projects.length + 1;
     const created: Project = {
       slug: `new-project-${n}`,
@@ -79,8 +81,9 @@ export function ProjectsEditor({
   };
 
   const handleAddTech = () => {
-    const trimmed = newTech.trim();
+    const trimmed = newTech.trim().slice(0, INPUT_LIMITS.projectTechMax);
     if (!trimmed || !current) return;
+    if (current.stack.length >= INPUT_LIMITS.maxProjectTechCount) return;
     if (current.stack.includes(trimmed)) {
       setNewTech("");
       return;
@@ -258,8 +261,13 @@ export function ProjectsEditor({
             </label>
             <input
               type="text"
+              maxLength={INPUT_LIMITS.projectTitleMax}
               value={current.title}
-              onChange={(e) => updateCurrent({ title: e.target.value })}
+              onChange={(e) =>
+                updateCurrent({
+                  title: e.target.value.slice(0, INPUT_LIMITS.projectTitleMax),
+                })
+              }
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
@@ -270,8 +278,13 @@ export function ProjectsEditor({
             </label>
             <input
               type="text"
+              maxLength={INPUT_LIMITS.projectSlugMax}
               value={current.slug}
-              onChange={(e) => updateCurrent({ slug: e.target.value })}
+              onChange={(e) =>
+                updateCurrent({
+                  slug: e.target.value.slice(0, INPUT_LIMITS.projectSlugMax),
+                })
+              }
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
@@ -282,8 +295,13 @@ export function ProjectsEditor({
             </label>
             <input
               type="text"
+              maxLength={INPUT_LIMITS.projectRoleMax}
               value={current.role}
-              onChange={(e) => updateCurrent({ role: e.target.value })}
+              onChange={(e) =>
+                updateCurrent({
+                  role: e.target.value.slice(0, INPUT_LIMITS.projectRoleMax),
+                })
+              }
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
@@ -295,6 +313,8 @@ export function ProjectsEditor({
               </label>
               <input
                 type="number"
+                min={INPUT_LIMITS.projectYearMin}
+                max={INPUT_LIMITS.projectYearMax}
                 value={current.year}
                 onChange={(e) =>
                   updateCurrent({ year: Number(e.target.value) || 2026 })
@@ -322,8 +342,13 @@ export function ProjectsEditor({
                 />
                 <input
                   type="text"
+                  maxLength={INPUT_LIMITS.accentColorMax}
                   value={current.accent}
-                  onChange={(e) => updateCurrent({ accent: e.target.value })}
+                  onChange={(e) =>
+                    updateCurrent({
+                      accent: e.target.value.slice(0, INPUT_LIMITS.accentColorMax),
+                    })
+                  }
                   className="w-full rounded-xl border border-line bg-input px-2.5 py-2.5 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
                 />
               </div>
@@ -352,25 +377,48 @@ export function ProjectsEditor({
         {/* Tagline & Description */}
         <div className="space-y-4">
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-              Tagline
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="font-mono text-[11px] uppercase tracking-widest text-muted">
+                Tagline
+              </label>
+              <span className="font-mono text-[10px] text-muted tabular-nums">
+                {current.tagline.length} / {INPUT_LIMITS.projectTaglineMax}
+              </span>
+            </div>
             <input
               type="text"
+              maxLength={INPUT_LIMITS.projectTaglineMax}
               value={current.tagline}
-              onChange={(e) => updateCurrent({ tagline: e.target.value })}
+              onChange={(e) =>
+                updateCurrent({
+                  tagline: e.target.value.slice(0, INPUT_LIMITS.projectTaglineMax),
+                })
+              }
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-              Description (Shown inside project modal)
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="font-mono text-[11px] uppercase tracking-widest text-muted">
+                Description (Shown inside project modal)
+              </label>
+              <span className="font-mono text-[10px] text-muted tabular-nums">
+                {current.description.length} / {INPUT_LIMITS.projectDescriptionMax}
+              </span>
+            </div>
             <textarea
               rows={4}
+              maxLength={INPUT_LIMITS.projectDescriptionMax}
               value={current.description}
-              onChange={(e) => updateCurrent({ description: e.target.value })}
+              onChange={(e) =>
+                updateCurrent({
+                  description: e.target.value.slice(
+                    0,
+                    INPUT_LIMITS.projectDescriptionMax
+                  ),
+                })
+              }
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg leading-relaxed focus:border-fg/60 focus:outline-none"
             />
           </div>
@@ -379,7 +427,7 @@ export function ProjectsEditor({
         {/* Tech Stack Tags */}
         <div>
           <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-2">
-            Tech Stack
+            Tech Stack ({current.stack.length} / {INPUT_LIMITS.maxProjectTechCount})
           </label>
           <div className="flex flex-wrap gap-2 mb-3">
             {current.stack.map((tech, i) => (
@@ -406,8 +454,11 @@ export function ProjectsEditor({
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
+              maxLength={INPUT_LIMITS.projectTechMax}
               value={newTech}
-              onChange={(e) => setNewTech(e.target.value)}
+              onChange={(e) =>
+                setNewTech(e.target.value.slice(0, INPUT_LIMITS.projectTechMax))
+              }
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -420,7 +471,8 @@ export function ProjectsEditor({
             <button
               type="button"
               onClick={handleAddTech}
-              className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg shrink-0"
+              disabled={current.stack.length >= INPUT_LIMITS.maxProjectTechCount}
+              className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-45 shrink-0"
             >
               Add
             </button>
@@ -435,8 +487,13 @@ export function ProjectsEditor({
             </label>
             <input
               type="text"
+              maxLength={INPUT_LIMITS.urlMax}
               value={current.liveUrl ?? ""}
-              onChange={(e) => updateCurrent({ liveUrl: e.target.value })}
+              onChange={(e) =>
+                updateCurrent({
+                  liveUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
+                })
+              }
               placeholder="https://example.com"
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
@@ -448,8 +505,13 @@ export function ProjectsEditor({
             </label>
             <input
               type="text"
+              maxLength={INPUT_LIMITS.urlMax}
               value={current.repoUrl ?? ""}
-              onChange={(e) => updateCurrent({ repoUrl: e.target.value })}
+              onChange={(e) =>
+                updateCurrent({
+                  repoUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
+                })
+              }
               placeholder="https://github.com/username/repo"
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
@@ -482,8 +544,13 @@ export function ProjectsEditor({
           </div>
           <input
             type="text"
+            maxLength={INPUT_LIMITS.mediaPathMax}
             value={current.cover}
-            onChange={(e) => updateCurrent({ cover: e.target.value })}
+            onChange={(e) =>
+              updateCurrent({
+                cover: e.target.value.slice(0, INPUT_LIMITS.mediaPathMax),
+              })
+            }
             placeholder="/projects/my-app/cover.webp or /api/uploads/..."
             className="w-full rounded-xl border border-line bg-input px-3.5 py-2 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
           />
@@ -493,11 +560,15 @@ export function ProjectsEditor({
         <div className="pt-2 border-t border-line/70 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-mono text-[11px] uppercase tracking-widest text-muted">
-              Modal Gallery Screenshots ({current.gallery.length})
+              Modal Gallery Screenshots ({current.gallery.length} /{" "}
+              {INPUT_LIMITS.maxProjectGalleryCount})
             </p>
             <button
               type="button"
-              disabled={uploadingGallery}
+              disabled={
+                uploadingGallery ||
+                current.gallery.length >= INPUT_LIMITS.maxProjectGalleryCount
+              }
               onClick={() => galleryInputRef.current?.click()}
               className="rounded-full border border-line bg-surface-2 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
             >
@@ -552,20 +623,35 @@ export function ProjectsEditor({
           <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
+              maxLength={INPUT_LIMITS.mediaPathMax}
               value={newGalleryUrl}
-              onChange={(e) => setNewGalleryUrl(e.target.value)}
+              onChange={(e) =>
+                setNewGalleryUrl(
+                  e.target.value.slice(0, INPUT_LIMITS.mediaPathMax)
+                )
+              }
               placeholder="Or paste image path/URL to add to gallery"
               className="flex-1 min-w-0 rounded-xl border border-line bg-input px-3.5 py-2.5 sm:py-2 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
             <button
               type="button"
+              disabled={
+                current.gallery.length >= INPUT_LIMITS.maxProjectGalleryCount
+              }
               onClick={() => {
-                const url = newGalleryUrl.trim();
-                if (!url) return;
+                const url = newGalleryUrl
+                  .trim()
+                  .slice(0, INPUT_LIMITS.mediaPathMax);
+                if (
+                  !url ||
+                  current.gallery.length >= INPUT_LIMITS.maxProjectGalleryCount
+                ) {
+                  return;
+                }
                 updateCurrent({ gallery: [...current.gallery, url] });
                 setNewGalleryUrl("");
               }}
-              className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg shrink-0"
+              className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-45 shrink-0"
             >
               Add URL
             </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ContactData } from "@/lib/types";
+import { INPUT_LIMITS } from "@/lib/validation";
 
 type ContactEditorProps = {
   contact: ContactData;
@@ -31,8 +32,11 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
           </label>
           <input
             type="email"
+            maxLength={INPUT_LIMITS.emailMax}
             value={contact.email}
-            onChange={(e) => update({ email: e.target.value })}
+            onChange={(e) =>
+              update({ email: e.target.value.slice(0, INPUT_LIMITS.emailMax) })
+            }
             placeholder="you@gmail.com"
             className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
           />
@@ -44,8 +48,11 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
           </label>
           <input
             type="text"
+            maxLength={INPUT_LIMITS.phoneMax}
             value={contact.phone}
-            onChange={(e) => update({ phone: e.target.value })}
+            onChange={(e) =>
+              update({ phone: e.target.value.slice(0, INPUT_LIMITS.phoneMax) })
+            }
             placeholder="09061543611"
             className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-sm text-fg focus:border-fg/60 focus:outline-none"
           />
@@ -57,8 +64,13 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
           </label>
           <input
             type="text"
+            maxLength={INPUT_LIMITS.facebookNameMax}
             value={contact.facebook}
-            onChange={(e) => update({ facebook: e.target.value })}
+            onChange={(e) =>
+              update({
+                facebook: e.target.value.slice(0, INPUT_LIMITS.facebookNameMax),
+              })
+            }
             placeholder="Khevin Curso"
             className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
           />
@@ -70,8 +82,13 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
           </label>
           <input
             type="url"
+            maxLength={INPUT_LIMITS.urlMax}
             value={contact.facebookUrl}
-            onChange={(e) => update({ facebookUrl: e.target.value })}
+            onChange={(e) =>
+              update({
+                facebookUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
+              })
+            }
             placeholder="https://facebook.com/yourprofile"
             className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
           />
@@ -96,8 +113,11 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
             </label>
             <input
               type="url"
+              maxLength={INPUT_LIMITS.urlMax}
               value={contact.githubUrl}
-              onChange={(e) => update({ githubUrl: e.target.value })}
+              onChange={(e) =>
+                update({ githubUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax) })
+              }
               placeholder="https://github.com/username"
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
@@ -109,8 +129,13 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
             </label>
             <input
               type="url"
+              maxLength={INPUT_LIMITS.urlMax}
               value={contact.linkedinUrl}
-              onChange={(e) => update({ linkedinUrl: e.target.value })}
+              onChange={(e) =>
+                update({
+                  linkedinUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
+                })
+              }
               placeholder="https://linkedin.com/in/username"
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />

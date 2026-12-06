@@ -3,9 +3,11 @@ import { assertSameOrigin } from "@/lib/auth";
 import { StorageUnavailableError } from "@/lib/portfolio-store";
 import { createClientReview, readPublicReviews } from "@/lib/reviews-store";
 import { getVerifiedReviewer } from "@/lib/supabase-auth";
+import { INPUT_LIMITS, sanitizeText } from "@/lib/validation";
 
 const RATE_WINDOW_MS = 1000 * 60 * 15; // 15 minutes
 const MAX_REVIEWS_PER_WINDOW = 5;
+const MAX_REVIEW_BODY_BYTES = 4096;
 
 const reviewRateMap = new Map<string, { count: number; resetAt: number }>();
 
@@ -42,6 +44,14 @@ export async function GET() {
 export async function POST(request: Request) {
   if (!assertSameOrigin(request)) {
     return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_REVIEW_BODY_BYTES) {
+    return NextResponse.json(
+      { error: "Request payload is too large." },
+      { status: 413 }
+    );
   }
 
   let body: {
@@ -82,17 +92,34 @@ export async function POST(request: Request) {
     );
   }
 
-  const comment = typeof body.comment === "string" ? body.comment.trim() : "";
-  if (comment.length < 3 || comment.length > 1000) {
+  const rawComment = typeof body.comment === "string" ? body.comment.trim() : "";
+  if (
+    rawComment.length < INPUT_LIMITS.reviewCommentMin ||
+    rawComment.length > INPUT_LIMITS.reviewCommentMax
+  ) {
     return NextResponse.json(
-      { error: "Comment must be between 3 and 1,000 characters." },
+      {
+        error: `Comment must be between ${INPUT_LIMITS.reviewCommentMin} and ${INPUT_LIMITS.reviewCommentMax} characters.`,
+      },
       { status: 400 }
     );
   }
+  const comment = sanitizeText(rawComment, INPUT_LIMITS.reviewCommentMax, {
+    multiline: true,
+  });
 
   const isAnonymous = Boolean(body.isAnonymous);
-  const authorRole =
-    typeof body.authorRole === "string" ? body.authorRole.trim().slice(0, 80) : "";
+  const rawRole =
+    typeof body.authorRole === "string" ? body.authorRole.trim() : "";
+  if (rawRole.length > INPUT_LIMITS.reviewAuthorRoleMax) {
+    return NextResponse.json(
+      {
+        error: `Role / Company must be ${INPUT_LIMITS.reviewAuthorRoleMax} characters or fewer.`,
+      },
+      { status: 400 }
+    );
+  }
+  const authorRole = sanitizeText(rawRole, INPUT_LIMITS.reviewAuthorRoleMax);
 
   try {
     let userId: string | null = null;

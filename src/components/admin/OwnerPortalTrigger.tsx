@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import { INPUT_LIMITS } from "@/lib/validation";
 
 export function OwnerPortalTrigger() {
   const router = useRouter();
@@ -93,6 +94,12 @@ export function OwnerPortalTrigger() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password.trim() || submitting) return;
+    if (password.length > INPUT_LIMITS.adminPasswordMax) {
+      setError(
+        `Password must be ${INPUT_LIMITS.adminPasswordMax} characters or fewer.`
+      );
+      return;
+    }
 
     setSubmitting(true);
     setError(null);
@@ -237,19 +244,29 @@ export function OwnerPortalTrigger() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label
-                    htmlFor="owner-password-input"
-                    className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-2"
-                  >
-                    Password
-                  </label>
+                  <div className="flex items-center justify-between mb-2">
+                    <label
+                      htmlFor="owner-password-input"
+                      className="font-mono text-[11px] uppercase tracking-widest text-muted"
+                    >
+                      Password
+                    </label>
+                    <span className="font-mono text-[10px] text-muted tabular-nums">
+                      {password.length} / {INPUT_LIMITS.adminPasswordMax}
+                    </span>
+                  </div>
                   <div className="relative">
                     <input
                       ref={inputRef}
                       id="owner-password-input"
                       type={showPassword ? "text" : "password"}
+                      maxLength={INPUT_LIMITS.adminPasswordMax}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={(e) =>
+                        setPassword(
+                          e.target.value.slice(0, INPUT_LIMITS.adminPasswordMax)
+                        )
+                      }
                       autoComplete="current-password"
                       placeholder="Enter admin password"
                       disabled={submitting}

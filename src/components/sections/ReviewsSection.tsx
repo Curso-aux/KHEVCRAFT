@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { INPUT_LIMITS } from "@/lib/validation";
 import type {
   ClientReview,
   ReviewerProfile,
@@ -340,8 +341,16 @@ export function ReviewsSection({
     }
 
     const trimmed = comment.trim();
-    if (trimmed.length < 3) {
-      setError("Please write at least 3 characters in your comment.");
+    if (trimmed.length < INPUT_LIMITS.reviewCommentMin) {
+      setError(
+        `Please write at least ${INPUT_LIMITS.reviewCommentMin} characters in your comment.`
+      );
+      return;
+    }
+    if (trimmed.length > INPUT_LIMITS.reviewCommentMax) {
+      setError(
+        `Comment cannot exceed ${INPUT_LIMITS.reviewCommentMax} characters.`
+      );
       return;
     }
 
@@ -527,6 +536,7 @@ export function ReviewsSection({
                 name="website"
                 tabIndex={-1}
                 autoComplete="off"
+                maxLength={INPUT_LIMITS.reviewHoneypotMax}
                 value={honeypot}
                 onChange={(e) => setHoneypot(e.target.value)}
                 className="sr-only"
@@ -650,18 +660,27 @@ export function ReviewsSection({
                   </div>
 
                   <div>
-                    <label
-                      htmlFor="review-role-input"
-                      className="block font-mono text-[10px] uppercase tracking-[0.2em] text-muted mb-1.5"
-                    >
-                      Role / Company (Optional)
-                    </label>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label
+                        htmlFor="review-role-input"
+                        className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
+                      >
+                        Role / Company (Optional)
+                      </label>
+                      <span className="font-mono text-[10px] text-muted tabular-nums">
+                        {authorRole.length} / {INPUT_LIMITS.reviewAuthorRoleMax}
+                      </span>
+                    </div>
                     <input
                       id="review-role-input"
                       type="text"
-                      maxLength={80}
+                      maxLength={INPUT_LIMITS.reviewAuthorRoleMax}
                       value={authorRole}
-                      onChange={(e) => setAuthorRole(e.target.value)}
+                      onChange={(e) =>
+                        setAuthorRole(
+                          e.target.value.slice(0, INPUT_LIMITS.reviewAuthorRoleMax)
+                        )
+                      }
                       placeholder="e.g. Startup Founder, Web Client"
                       className="w-full rounded-xl border border-line bg-input px-3.5 py-2 text-base sm:text-sm text-fg placeholder:text-muted/60 focus:border-line-strong focus:outline-none"
                     />
@@ -698,16 +717,26 @@ export function ReviewsSection({
                   >
                     Your Comment
                   </label>
-                  <span className="font-mono text-[10px] text-muted tabular-nums">
-                    {comment.length} / 1000
+                  <span
+                    className={`font-mono text-[10px] tabular-nums ${
+                      comment.length >= INPUT_LIMITS.reviewCommentMax
+                        ? "text-amber-500 font-semibold"
+                        : "text-muted"
+                    }`}
+                  >
+                    {comment.length} / {INPUT_LIMITS.reviewCommentMax}
                   </span>
                 </div>
                 <textarea
                   id="review-comment-input"
                   rows={3}
-                  maxLength={1000}
+                  maxLength={INPUT_LIMITS.reviewCommentMax}
                   value={comment}
-                  onChange={(e) => setComment(e.target.value)}
+                  onChange={(e) =>
+                    setComment(
+                      e.target.value.slice(0, INPUT_LIMITS.reviewCommentMax)
+                    )
+                  }
                   placeholder="Share your experience working together..."
                   className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-base sm:text-sm font-light leading-relaxed text-fg placeholder:text-muted/60 focus:border-line-strong focus:outline-none resize-y"
                 />

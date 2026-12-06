@@ -21,6 +21,13 @@ import type {
   SiteSettings,
   SkillItem,
 } from "@/lib/types";
+import {
+  clampInt,
+  INPUT_LIMITS,
+  sanitizeExternalUrl,
+  sanitizeMediaUrl,
+  sanitizeText,
+} from "@/lib/validation";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "portfolio.json");
@@ -72,7 +79,9 @@ function sanitizeSlug(raw: string, fallback: string): string {
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-+|-+$/g, "")
+    .slice(0, INPUT_LIMITS.projectSlugMax)
+    .replace(/-+$/g, "");
   return cleaned || fallback;
 }
 
@@ -94,34 +103,86 @@ function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
             s.name.trim().length > 0 &&
             (s.category === "Front-End" || s.category === "Back-End & Database")
         )
+        .slice(0, INPUT_LIMITS.maxSkillsCount)
         .map((s) => ({
-          name: s.name.trim(),
+          name: sanitizeText(s.name, INPUT_LIMITS.skillNameMax),
           category: s.category,
         }))
+        .filter((s) => s.name.length > 0)
     : seed.profile.skills;
 
   const profile: ProfileData = {
-    brand: String(inProfile.brand || seed.profile.brand).trim(),
-    name: String(inProfile.name || seed.profile.name).trim(),
-    shortName: String(inProfile.shortName || seed.profile.shortName).trim(),
-    age: Number.isFinite(Number(inProfile.age))
-      ? Math.max(1, Math.min(120, Math.round(Number(inProfile.age))))
-      : seed.profile.age,
-    address: String(inProfile.address || seed.profile.address).trim(),
-    currentYear: String(inProfile.currentYear || seed.profile.currentYear).trim(),
-    school: String(inProfile.school || seed.profile.school).trim(),
-    program: String(inProfile.program || seed.profile.program).trim(),
-    photo: String(inProfile.photo || seed.profile.photo).trim(),
-    objective: String(inProfile.objective || seed.profile.objective).trim(),
+    brand:
+      sanitizeText(inProfile.brand || seed.profile.brand, INPUT_LIMITS.brandMax) ||
+      seed.profile.brand,
+    name:
+      sanitizeText(inProfile.name || seed.profile.name, INPUT_LIMITS.fullNameMax) ||
+      seed.profile.name,
+    shortName:
+      sanitizeText(
+        inProfile.shortName || seed.profile.shortName,
+        INPUT_LIMITS.shortNameMax
+      ) || seed.profile.shortName,
+    age: clampInt(
+      inProfile.age,
+      INPUT_LIMITS.ageMin,
+      INPUT_LIMITS.ageMax,
+      seed.profile.age
+    ),
+    address:
+      sanitizeText(
+        inProfile.address || seed.profile.address,
+        INPUT_LIMITS.addressMax
+      ) || seed.profile.address,
+    currentYear:
+      sanitizeText(
+        inProfile.currentYear || seed.profile.currentYear,
+        INPUT_LIMITS.currentYearMax
+      ) || seed.profile.currentYear,
+    school:
+      sanitizeText(inProfile.school || seed.profile.school, INPUT_LIMITS.schoolMax) ||
+      seed.profile.school,
+    program:
+      sanitizeText(
+        inProfile.program || seed.profile.program,
+        INPUT_LIMITS.programMax
+      ) || seed.profile.program,
+    photo: sanitizeMediaUrl(
+      inProfile.photo,
+      seed.profile.photo,
+      INPUT_LIMITS.mediaPathMax
+    ),
+    objective:
+      sanitizeText(
+        inProfile.objective || seed.profile.objective,
+        INPUT_LIMITS.objectiveMax,
+        { multiline: true }
+      ) || seed.profile.objective,
     contact: {
-      email: String(inProfile.contact?.email ?? seed.profile.contact.email).trim(),
-      facebook: String(
-        inProfile.contact?.facebook ?? seed.profile.contact.facebook
-      ).trim(),
-      facebookUrl: String(inProfile.contact?.facebookUrl ?? "").trim(),
-      phone: String(inProfile.contact?.phone ?? seed.profile.contact.phone).trim(),
-      githubUrl: String(inProfile.contact?.githubUrl ?? "").trim(),
-      linkedinUrl: String(inProfile.contact?.linkedinUrl ?? "").trim(),
+      email: sanitizeText(
+        inProfile.contact?.email ?? seed.profile.contact.email,
+        INPUT_LIMITS.emailMax
+      ),
+      facebook: sanitizeText(
+        inProfile.contact?.facebook ?? seed.profile.contact.facebook,
+        INPUT_LIMITS.facebookNameMax
+      ),
+      facebookUrl: sanitizeExternalUrl(
+        inProfile.contact?.facebookUrl ?? "",
+        INPUT_LIMITS.urlMax
+      ),
+      phone: sanitizeText(
+        inProfile.contact?.phone ?? seed.profile.contact.phone,
+        INPUT_LIMITS.phoneMax
+      ),
+      githubUrl: sanitizeExternalUrl(
+        inProfile.contact?.githubUrl ?? "",
+        INPUT_LIMITS.urlMax
+      ),
+      linkedinUrl: sanitizeExternalUrl(
+        inProfile.contact?.linkedinUrl ?? "",
+        INPUT_LIMITS.urlMax
+      ),
     },
     skills,
   };
@@ -129,7 +190,7 @@ function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
   const usedSlugs = new Set<string>();
   const rawProjects =
     Array.isArray(input.projects) && input.projects.length > 0
-      ? input.projects
+      ? input.projects.slice(0, INPUT_LIMITS.maxProjectsCount)
       : seed.projects;
 
   const projects: Project[] = rawProjects.map((p, idx) => {
@@ -140,35 +201,64 @@ function normalizePortfolioData(input: Partial<PortfolioData>): PortfolioData {
     let slug = baseSlug;
     let suffix = 2;
     while (usedSlugs.has(slug)) {
-      slug = `${baseSlug}-${suffix++}`;
+      slug = `${baseSlug.slice(0, INPUT_LIMITS.projectSlugMax - 4)}-${suffix++}`;
     }
     usedSlugs.add(slug);
 
-    const cover =
-      String(p.cover || "").trim() || "/api/uploads/nova-bank-cover.svg";
+    const cover = sanitizeMediaUrl(
+      p.cover,
+      "/api/uploads/nova-bank-cover.svg",
+      INPUT_LIMITS.mediaPathMax
+    );
     const gallery = Array.isArray(p.gallery)
-      ? p.gallery.map((g) => String(g).trim()).filter(Boolean)
+      ? p.gallery
+          .map((g) => sanitizeMediaUrl(g, "", INPUT_LIMITS.mediaPathMax))
+          .filter(Boolean)
+          .slice(0, INPUT_LIMITS.maxProjectGalleryCount)
       : [];
 
     const stack = Array.isArray(p.stack)
-      ? p.stack.map((s) => String(s).trim()).filter(Boolean)
+      ? p.stack
+          .map((s) => sanitizeText(s, INPUT_LIMITS.projectTechMax))
+          .filter(Boolean)
+          .slice(0, INPUT_LIMITS.maxProjectTechCount)
       : [];
+
+    const liveUrl = sanitizeExternalUrl(p.liveUrl ?? "", INPUT_LIMITS.urlMax, {
+      allowHash: true,
+    });
+    const repoUrl = sanitizeExternalUrl(p.repoUrl ?? "", INPUT_LIMITS.urlMax, {
+      allowHash: true,
+    });
 
     return {
       slug,
-      title: String(p.title || `PROJECT ${idx + 1}`).trim(),
-      tagline: String(p.tagline || "").trim(),
-      description: String(p.description || "").trim(),
-      role: String(p.role || "Developer").trim(),
-      year: Number.isFinite(Number(p.year))
-        ? Math.round(Number(p.year))
-        : 2026,
+      title:
+        sanitizeText(
+          p.title || `PROJECT ${idx + 1}`,
+          INPUT_LIMITS.projectTitleMax
+        ) || `PROJECT ${idx + 1}`,
+      tagline: sanitizeText(p.tagline || "", INPUT_LIMITS.projectTaglineMax),
+      description: sanitizeText(
+        p.description || "",
+        INPUT_LIMITS.projectDescriptionMax,
+        { multiline: true }
+      ),
+      role:
+        sanitizeText(p.role || "Developer", INPUT_LIMITS.projectRoleMax) ||
+        "Developer",
+      year: clampInt(
+        p.year,
+        INPUT_LIMITS.projectYearMin,
+        INPUT_LIMITS.projectYearMax,
+        2026
+      ),
       stack,
       cover,
       gallery: gallery.length > 0 ? gallery : [cover],
       accent: sanitizeHexColor(String(p.accent || "#E8173A")),
-      liveUrl: String(p.liveUrl ?? "").trim() || undefined,
-      repoUrl: String(p.repoUrl ?? "").trim() || undefined,
+      liveUrl: liveUrl || undefined,
+      repoUrl: repoUrl || undefined,
       published: p.published !== false,
     };
   });

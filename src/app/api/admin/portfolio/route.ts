@@ -6,6 +6,9 @@ import {
   writePortfolioData,
 } from "@/lib/portfolio-store";
 import type { PortfolioData } from "@/lib/types";
+import { INPUT_LIMITS } from "@/lib/validation";
+
+const MAX_PORTFOLIO_BODY_BYTES = 128 * 1024;
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
@@ -27,6 +30,14 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_PORTFOLIO_BODY_BYTES) {
+    return NextResponse.json(
+      { error: "Portfolio payload is too large." },
+      { status: 413 }
+    );
+  }
+
   let body: Partial<PortfolioData>;
   try {
     body = (await request.json()) as Partial<PortfolioData>;
@@ -37,6 +48,15 @@ export async function PUT(request: Request) {
   if (!body.profile || !Array.isArray(body.projects) || body.projects.length === 0) {
     return NextResponse.json(
       { error: "Portfolio must include profile data and at least one project." },
+      { status: 400 }
+    );
+  }
+
+  if (body.projects.length > INPUT_LIMITS.maxProjectsCount) {
+    return NextResponse.json(
+      {
+        error: `Portfolio can contain at most ${INPUT_LIMITS.maxProjectsCount} projects.`,
+      },
       { status: 400 }
     );
   }

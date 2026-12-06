@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import type { ProfileData, SkillCategory } from "@/lib/types";
+import { INPUT_LIMITS } from "@/lib/validation";
 
 type ResumeEditorProps = {
   profile: ProfileData;
@@ -41,8 +42,8 @@ export function ResumeEditor({
 
   const handleAddSkill = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = skillName.trim();
-    if (!trimmed) return;
+    const trimmed = skillName.trim().slice(0, INPUT_LIMITS.skillNameMax);
+    if (!trimmed || profile.skills.length >= INPUT_LIMITS.maxSkillsCount) return;
     if (
       profile.skills.some(
         (s) =>
@@ -112,8 +113,11 @@ export function ResumeEditor({
           </label>
           <input
             type="text"
+            maxLength={INPUT_LIMITS.mediaPathMax}
             value={profile.photo}
-            onChange={(e) => update({ photo: e.target.value })}
+            onChange={(e) =>
+              update({ photo: e.target.value.slice(0, INPUT_LIMITS.mediaPathMax) })
+            }
             className="w-full rounded-xl border border-line bg-input px-3 py-2 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
           />
         </div>
@@ -133,8 +137,13 @@ export function ResumeEditor({
               </label>
               <input
                 type="text"
+                maxLength={INPUT_LIMITS.brandMax}
                 value={profile.brand}
-                onChange={(e) => update({ brand: e.target.value })}
+                onChange={(e) =>
+                  update({
+                    brand: e.target.value.slice(0, INPUT_LIMITS.brandMax),
+                  })
+                }
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
@@ -145,8 +154,13 @@ export function ResumeEditor({
               </label>
               <input
                 type="text"
+                maxLength={INPUT_LIMITS.fullNameMax}
                 value={profile.name}
-                onChange={(e) => update({ name: e.target.value })}
+                onChange={(e) =>
+                  update({
+                    name: e.target.value.slice(0, INPUT_LIMITS.fullNameMax),
+                  })
+                }
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
@@ -157,6 +171,8 @@ export function ResumeEditor({
               </label>
               <input
                 type="number"
+                min={INPUT_LIMITS.ageMin}
+                max={INPUT_LIMITS.ageMax}
                 value={profile.age}
                 onChange={(e) => update({ age: Number(e.target.value) || 20 })}
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-sm text-fg focus:border-fg/60 focus:outline-none"
@@ -169,8 +185,13 @@ export function ResumeEditor({
               </label>
               <input
                 type="text"
+                maxLength={INPUT_LIMITS.addressMax}
                 value={profile.address}
-                onChange={(e) => update({ address: e.target.value })}
+                onChange={(e) =>
+                  update({
+                    address: e.target.value.slice(0, INPUT_LIMITS.addressMax),
+                  })
+                }
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
@@ -181,8 +202,16 @@ export function ResumeEditor({
               </label>
               <input
                 type="text"
+                maxLength={INPUT_LIMITS.currentYearMax}
                 value={profile.currentYear}
-                onChange={(e) => update({ currentYear: e.target.value })}
+                onChange={(e) =>
+                  update({
+                    currentYear: e.target.value.slice(
+                      0,
+                      INPUT_LIMITS.currentYearMax
+                    ),
+                  })
+                }
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
@@ -193,8 +222,13 @@ export function ResumeEditor({
               </label>
               <input
                 type="text"
+                maxLength={INPUT_LIMITS.schoolMax}
                 value={profile.school}
-                onChange={(e) => update({ school: e.target.value })}
+                onChange={(e) =>
+                  update({
+                    school: e.target.value.slice(0, INPUT_LIMITS.schoolMax),
+                  })
+                }
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
               />
             </div>
@@ -206,20 +240,35 @@ export function ResumeEditor({
             </label>
             <input
               type="text"
+              maxLength={INPUT_LIMITS.programMax}
               value={profile.program}
-              onChange={(e) => update({ program: e.target.value })}
+              onChange={(e) =>
+                update({
+                  program: e.target.value.slice(0, INPUT_LIMITS.programMax),
+                })
+              }
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg focus:border-fg/60 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-              Objective / About Me
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="font-mono text-[11px] uppercase tracking-widest text-muted">
+                Objective / About Me
+              </label>
+              <span className="font-mono text-[10px] text-muted tabular-nums">
+                {profile.objective.length} / {INPUT_LIMITS.objectiveMax}
+              </span>
+            </div>
             <textarea
               rows={4}
+              maxLength={INPUT_LIMITS.objectiveMax}
               value={profile.objective}
-              onChange={(e) => update({ objective: e.target.value })}
+              onChange={(e) =>
+                update({
+                  objective: e.target.value.slice(0, INPUT_LIMITS.objectiveMax),
+                })
+              }
               className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg leading-relaxed focus:border-fg/60 focus:outline-none"
             />
           </div>
@@ -228,7 +277,8 @@ export function ResumeEditor({
         {/* Skills Manager */}
         <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:p-6 space-y-5">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
-            Programming Languages &amp; Technologies ({profile.skills.length})
+            Programming Languages &amp; Technologies ({profile.skills.length} /{" "}
+            {INPUT_LIMITS.maxSkillsCount})
           </p>
 
           <form
@@ -237,8 +287,11 @@ export function ResumeEditor({
           >
             <input
               type="text"
+              maxLength={INPUT_LIMITS.skillNameMax}
               value={skillName}
-              onChange={(e) => setSkillName(e.target.value)}
+              onChange={(e) =>
+                setSkillName(e.target.value.slice(0, INPUT_LIMITS.skillNameMax))
+              }
               placeholder="Add skill (e.g. Next.js, Flutter, PostgreSQL)"
               className="flex-1 rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
             />

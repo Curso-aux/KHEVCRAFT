@@ -10,6 +10,9 @@ import {
   recordFailedAttempt,
   verifyAdminPassword,
 } from "@/lib/auth";
+import { INPUT_LIMITS } from "@/lib/validation";
+
+const MAX_LOGIN_BODY_BYTES = 1024;
 
 function getClientKey(request: Request): string {
   const cfIp = request.headers.get("cf-connecting-ip");
@@ -51,6 +54,14 @@ export async function POST(request: Request) {
     );
   }
 
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_LOGIN_BODY_BYTES) {
+    return NextResponse.json(
+      { ok: false, error: "Request payload is too large." },
+      { status: 413 }
+    );
+  }
+
   let body: { password?: unknown };
   try {
     body = (await request.json()) as { password?: unknown };
@@ -62,6 +73,18 @@ export async function POST(request: Request) {
   }
 
   const password = typeof body.password === "string" ? body.password : "";
+  if (
+    password.length < INPUT_LIMITS.adminPasswordMin ||
+    password.length > INPUT_LIMITS.adminPasswordMax
+  ) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Password must be ${INPUT_LIMITS.adminPasswordMax} characters or fewer.`,
+      },
+      { status: 400 }
+    );
+  }
   if (!verifyAdminPassword(password)) {
     const remaining = recordFailedAttempt(clientKey);
     return NextResponse.json(
