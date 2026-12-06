@@ -17,7 +17,6 @@ export function ProjectInfo() {
   const prefersReducedMotion = useReducedMotion();
 
   const [btnHovered, setBtnHovered] = useState(false);
-  const [hoveredTech, setHoveredTech] = useState<string | null>(null);
 
   if (!introDone || projects.length === 0) {
     return <div className="min-h-[168px] sm:min-h-[184px]" aria-hidden="true" />;
@@ -87,59 +86,21 @@ export function ProjectInfo() {
             {project.tagline}
           </motion.p>
 
-          {/* Interactive Tech Stack Chips */}
+          {/* Tech Stack Pills (static metadata) */}
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: baseDur, delay: stepDelay * 2 }}
             className="flex flex-wrap gap-1.5 sm:gap-2"
           >
-            {project.stack.map((tech, i) => {
-              const isTechHovered = hoveredTech === tech;
-              return (
-                <motion.span
-                  key={tech}
-                  initial={
-                    prefersReducedMotion ? undefined : { opacity: 0, scale: 0.92 }
-                  }
-                  animate={{ opacity: 1, scale: 1 }}
-                  whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.03 }}
-                  transition={{
-                    duration: 0.22,
-                    delay: prefersReducedMotion ? 0 : stepDelay * 2 + i * 0.03,
-                  }}
-                  onMouseEnter={() => {
-                    setHoveredTech(tech);
-                    setCursor("link");
-                  }}
-                  onMouseLeave={() => {
-                    setHoveredTech(null);
-                    setCursor("default");
-                  }}
-                  style={
-                    isTechHovered
-                      ? {
-                          borderColor: `${project.accent}80`,
-                          boxShadow: `0 6px 16px -8px ${project.accent}70`,
-                        }
-                      : undefined
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-[11px] sm:text-xs font-medium tracking-[-0.005em] text-fg/85 shadow-2xs transition-colors select-none"
-                >
-                  <span
-                    className="h-1.5 w-1.5 rounded-full transition-transform duration-200"
-                    style={{
-                      backgroundColor: isTechHovered
-                        ? project.accent
-                        : "var(--color-muted)",
-                      opacity: isTechHovered ? 1 : 0.45,
-                      transform: isTechHovered ? "scale(1.25)" : "scale(1)",
-                    }}
-                  />
-                  {tech}
-                </motion.span>
-              );
-            })}
+            {project.stack.map((tech) => (
+              <span
+                key={tech}
+                className="inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-[11px] sm:text-xs font-medium tracking-[-0.005em] text-fg/80 shadow-2xs"
+              >
+                {tech}
+              </span>
+            ))}
           </motion.div>
 
           {/* Primary CTA + Live Link + Friendly Prev/Next Controls */}

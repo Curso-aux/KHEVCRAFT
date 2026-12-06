@@ -312,9 +312,7 @@ export function ResumeSection() {
                         {group.items.map((skill) => (
                           <div
                             key={skill.name}
-                            onMouseEnter={() => setCursor("link")}
-                            onMouseLeave={() => setCursor("default")}
-                            className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 shadow-2xs transition-all duration-200 hover:border-line-strong hover:-translate-y-0.5"
+                            className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 shadow-2xs"
                           >
                             <span className="text-[13px] font-medium tracking-[-0.01em] text-fg/90 truncate">
                               {skill.name}

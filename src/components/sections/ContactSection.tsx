@@ -14,7 +14,6 @@ export function ContactSection() {
   const prefersReducedMotion = useReducedMotion();
 
   const [copiedKey, setCopiedKey] = useState<ContactKey | null>(null);
-  const [hoveredCard, setHoveredCard] = useState<ContactKey | null>(null);
 
   const copyValue = async (key: ContactKey, value: string) => {
     try {
@@ -168,31 +167,16 @@ export function ContactSection() {
           className="grid gap-3.5 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {items.map((item) => {
-            const isHovered = hoveredCard === item.key;
             const isCopied = copiedKey === item.key;
 
             return (
               <div
                 key={item.key}
-                onMouseEnter={() => {
-                  setHoveredCard(item.key);
-                  setCursor("link");
-                }}
-                onMouseLeave={() => {
-                  setHoveredCard(null);
-                  setCursor("default");
-                }}
-                className="studio-card group flex flex-col justify-between gap-4 rounded-2xl p-4 sm:p-5 backdrop-blur-sm transition-all duration-200 hover:border-line-strong"
+                className="studio-card flex flex-col justify-between gap-4 rounded-2xl p-4 sm:p-5 backdrop-blur-sm"
               >
                 <div>
                   <div className="flex items-center justify-between gap-3 mb-4">
-                    <span
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors duration-200 ${
-                        isHovered
-                          ? "border-line-strong bg-surface-2 text-fg"
-                          : "border-line bg-surface-2/60 text-fg/80"
-                      }`}
-                    >
+                    <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface-2/60 text-fg/80">
                       {item.icon}
                     </span>
                     <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
@@ -215,11 +199,9 @@ export function ContactSection() {
                           ? "noopener noreferrer"
                           : undefined
                       }
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium tracking-[0.01em] transition-colors duration-200 active:scale-95 ${
-                        isHovered
-                          ? "border-fg bg-fg text-bg"
-                          : "border-line-strong bg-surface-2 text-fg hover:border-fg hover:bg-fg hover:text-bg"
-                      }`}
+                      onMouseEnter={() => setCursor("link")}
+                      onMouseLeave={() => setCursor("default")}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-fg bg-fg px-3.5 py-1.5 text-xs font-medium tracking-[0.01em] text-bg transition-opacity duration-200 hover:opacity-90 active:scale-95"
                     >
                       <span>{item.actionLabel}</span>
                       <span aria-hidden="true">↗</span>
@@ -229,6 +211,8 @@ export function ContactSection() {
                   <button
                     type="button"
                     onClick={() => copyValue(item.key, item.value)}
+                    onMouseEnter={() => setCursor("link")}
+                    onMouseLeave={() => setCursor("default")}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium tracking-[0.01em] transition-colors active:scale-95 ${
                       isCopied
                         ? "border-line-strong bg-surface-2 text-fg"
