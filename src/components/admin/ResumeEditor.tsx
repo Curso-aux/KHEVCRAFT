@@ -5,6 +5,20 @@ import Image from "next/image";
 import type { ProfileData, SkillCategory } from "@/lib/types";
 import { TechIcon } from "@/components/ui/TechIcon";
 import { INPUT_LIMITS } from "@/lib/validation";
+import {
+  IconCalendar,
+  IconCode,
+  IconEdit,
+  IconGraduationCap,
+  IconImage,
+  IconLink,
+  IconMapPin,
+  IconPlus,
+  IconTag,
+  IconUpload,
+  IconUser,
+  IconX,
+} from "./AdminIcons";
 
 type ResumeEditorProps = {
   profile: ProfileData;
@@ -73,8 +87,9 @@ export function ResumeEditor({
     <div className="grid gap-4 sm:gap-5 md:grid-cols-[260px_1fr] items-start">
       {/* Left: Portrait Card */}
       <div className="w-full max-w-xs mx-auto md:max-w-none md:mx-0 rounded-2xl border border-line bg-surface p-4 space-y-3.5">
-        <p className="font-mono text-[11px] uppercase tracking-widest text-muted">
-          Profile Portrait
+        <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+          <IconImage className="h-3.5 w-3.5" />
+          <span>Portrait</span>
         </p>
 
         <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl border border-line bg-bg">
@@ -96,9 +111,10 @@ export function ResumeEditor({
           type="button"
           disabled={uploadingPhoto}
           onClick={() => photoInputRef.current?.click()}
-          className="w-full rounded-full border border-line bg-surface-2 px-4 py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-line bg-surface-2 px-4 py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
         >
-          {uploadingPhoto ? "Uploading..." : "Upload New Photo"}
+          <IconUpload className="h-3.5 w-3.5" />
+          <span>{uploadingPhoto ? "Uploading..." : "Upload"}</span>
         </button>
         <input
           ref={photoInputRef}
@@ -109,8 +125,9 @@ export function ResumeEditor({
         />
 
         <div>
-          <label className="block font-mono text-[10px] uppercase tracking-widest text-muted mb-1">
-            Photo Path / URL
+          <label className="mb-1 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-muted">
+            <IconLink className="h-3 w-3" />
+            <span>Path</span>
           </label>
           <input
             type="text"
@@ -127,14 +144,20 @@ export function ResumeEditor({
       {/* Right: Profile Fields & Skills */}
       <div className="space-y-4 sm:space-y-5 min-w-0">
         <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:p-6 space-y-4">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
-            Personal &amp; Academic Details
-          </p>
+          <div className="flex items-center gap-2.5 border-b border-line pb-3">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg">
+              <IconUser className="h-4 w-4" />
+            </span>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-fg">
+              Profile
+            </p>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-                Brand Name (Navbar &amp; Intro)
+              <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconTag className="h-3.5 w-3.5" />
+                <span>Brand</span>
               </label>
               <input
                 type="text"
@@ -150,8 +173,9 @@ export function ResumeEditor({
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-                Full Name
+              <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconUser className="h-3.5 w-3.5" />
+                <span>Name</span>
               </label>
               <input
                 type="text"
@@ -167,8 +191,9 @@ export function ResumeEditor({
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-                Age
+              <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconCalendar className="h-3.5 w-3.5" />
+                <span>Age</span>
               </label>
               <input
                 type="number"
@@ -181,8 +206,9 @@ export function ResumeEditor({
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-                Address
+              <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconMapPin className="h-3.5 w-3.5" />
+                <span>Location</span>
               </label>
               <input
                 type="text"
@@ -198,8 +224,9 @@ export function ResumeEditor({
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-                Current Year
+              <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconCalendar className="h-3.5 w-3.5" />
+                <span>Year Level</span>
               </label>
               <input
                 type="text"
@@ -218,8 +245,9 @@ export function ResumeEditor({
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-                Studying At
+              <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconGraduationCap className="h-3.5 w-3.5" />
+                <span>School</span>
               </label>
               <input
                 type="text"
@@ -236,8 +264,9 @@ export function ResumeEditor({
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-              Current Program
+            <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+              <IconGraduationCap className="h-3.5 w-3.5" />
+              <span>Program</span>
             </label>
             <input
               type="text"
@@ -254,11 +283,12 @@ export function ResumeEditor({
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="font-mono text-[11px] uppercase tracking-widest text-muted">
-                Objective / About Me
+              <label className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconEdit className="h-3.5 w-3.5" />
+                <span>About</span>
               </label>
               <span className="font-mono text-[10px] text-muted tabular-nums">
-                {profile.objective.length} / {INPUT_LIMITS.objectiveMax}
+                {profile.objective.length}/{INPUT_LIMITS.objectiveMax}
               </span>
             </div>
             <textarea
@@ -277,10 +307,19 @@ export function ResumeEditor({
 
         {/* Skills Manager */}
         <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 lg:p-6 space-y-5">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
-            Programming Languages &amp; Technologies ({profile.skills.length} /{" "}
-            {INPUT_LIMITS.maxSkillsCount})
-          </p>
+          <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg">
+                <IconCode className="h-4 w-4" />
+              </span>
+              <p className="font-mono text-xs uppercase tracking-[0.2em] text-fg">
+                Skills
+              </p>
+            </div>
+            <span className="rounded-full border border-line bg-surface-2 px-2.5 py-0.5 font-mono text-[10px] text-muted tabular-nums">
+              {profile.skills.length}/{INPUT_LIMITS.maxSkillsCount}
+            </span>
+          </div>
 
           <form
             onSubmit={handleAddSkill}
@@ -293,7 +332,7 @@ export function ResumeEditor({
               onChange={(e) =>
                 setSkillName(e.target.value.slice(0, INPUT_LIMITS.skillNameMax))
               }
-              placeholder="Add skill (e.g. Next.js, Flutter, PostgreSQL)"
+              placeholder="e.g. Next.js, PostgreSQL"
               className="flex-1 rounded-xl border border-line bg-input px-3.5 py-2.5 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
             />
             <select
@@ -306,9 +345,10 @@ export function ResumeEditor({
             </select>
             <button
               type="submit"
-              className="rounded-xl bg-accent px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-white hover:opacity-90"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-white hover:opacity-90"
             >
-              + Add Skill
+              <IconPlus className="h-3.5 w-3.5" />
+              <span>Add</span>
             </button>
           </form>
 
@@ -320,8 +360,8 @@ export function ResumeEditor({
 
               return (
                 <div key={cat}>
-                  <p className="font-mono text-[11px] uppercase tracking-widest text-muted mb-2">
-                    {cat} ({items.length})
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2">
+                    {cat} · {items.length}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     {items.map(({ skill, index }) => (
@@ -341,7 +381,7 @@ export function ResumeEditor({
                           onClick={() => removeSkill(index)}
                           className="text-muted hover:text-red-500"
                         >
-                          ×
+                          <IconX className="h-3 w-3" />
                         </button>
                       </span>
                     ))}

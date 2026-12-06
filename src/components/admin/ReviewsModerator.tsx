@@ -4,6 +4,18 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import type { ClientReview } from "@/lib/types";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import {
+  IconCheck,
+  IconEdit,
+  IconEye,
+  IconEyeOff,
+  IconRefresh,
+  IconRotateCcw,
+  IconStar,
+  IconTrash,
+  IconUser,
+  IconX,
+} from "./AdminIcons";
 
 type FilterMode = "all" | "visible" | "hidden";
 
@@ -182,66 +194,81 @@ export function ReviewsModerator({
   return (
     <div className="space-y-4">
       {/* Summary & Controls Bar */}
-      <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted mb-1">
-            Client Ratings &amp; Comment Moderation
-          </p>
-          <p className="text-xs sm:text-sm text-muted">
-            Hide comments to archive them off the public site, reset all weekly
-            commenting cooldowns (accounts &amp; anonymous devices), or delete
-            spam.
-          </p>
+      <div className="rounded-2xl border border-line bg-surface p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg">
+            <IconStar className="h-4 w-4 text-amber-500" />
+          </span>
+          <div className="inline-flex items-center gap-2.5 rounded-full border border-line bg-input px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-muted tabular-nums">
+            <span className="inline-flex items-center gap-1 text-fg font-semibold">
+              <IconStar className="h-3.5 w-3.5 text-amber-500" />
+              {avgRating}
+            </span>
+            <span className="h-3 w-px bg-line" aria-hidden="true" />
+            <span
+              title={`${visibleCount} Visible`}
+              className={`inline-flex items-center gap-1 ${
+                isLight ? "text-emerald-700" : "text-emerald-300"
+              }`}
+            >
+              <IconEye className="h-3.5 w-3.5" />
+              {visibleCount}
+            </span>
+            <span className="h-3 w-px bg-line" aria-hidden="true" />
+            <span
+              title={`${hiddenCount} Hidden`}
+              className={`inline-flex items-center gap-1 ${
+                isLight ? "text-amber-700" : "text-amber-300"
+              }`}
+            >
+              <IconEyeOff className="h-3.5 w-3.5" />
+              {hiddenCount}
+            </span>
+          </div>
           {lastResetAt && (
-            <p className="mt-1 font-mono text-[10px] uppercase tracking-wider text-emerald-500">
-              Cooldowns reset: {formatDateTime(lastResetAt)}
-            </p>
+            <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-emerald-500">
+              <IconCheck className="h-3 w-3" />
+              <span>Reset {formatDateTime(lastResetAt)}</span>
+            </span>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-3 rounded-full border border-line bg-input px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-muted tabular-nums">
-            <span>Avg: {avgRating}★</span>
-            <span className="h-3 w-px bg-line" aria-hidden="true" />
-            <span className={isLight ? "text-emerald-700" : "text-emerald-300"}>
-              {visibleCount} Visible
-            </span>
-            <span className="h-3 w-px bg-line" aria-hidden="true" />
-            <span className={isLight ? "text-amber-700" : "text-amber-300"}>
-              {hiddenCount} Hidden
-            </span>
-          </div>
-
+        <div className="flex flex-wrap items-center gap-2">
           {confirmReset ? (
             <div className="inline-flex items-center gap-1.5">
               <button
                 type="button"
                 disabled={resettingCooldowns}
+                title="Cancel"
+                aria-label="Cancel reset"
                 onClick={() => setConfirmReset(false)}
-                className="rounded-full border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-fg"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
               >
-                Cancel
+                <IconX className="h-3.5 w-3.5" />
               </button>
               <button
                 type="button"
                 disabled={resettingCooldowns}
                 onClick={handleResetCooldownsClick}
-                className="rounded-full bg-accent px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-50"
               >
-                {resettingCooldowns ? "Resetting..." : "Confirm Reset All"}
+                <IconCheck className="h-3.5 w-3.5" />
+                <span>{resettingCooldowns ? "Resetting..." : "Confirm"}</span>
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className={`rounded-full border px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
+              title="Reset weekly commenting cooldowns for all accounts & anonymous devices"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider transition-colors ${
                 isLight
                   ? "border-amber-600/45 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20"
                   : "border-amber-500/40 bg-amber-500/12 text-amber-300 hover:bg-amber-500/20"
               }`}
             >
-              Reset Cooldowns
+              <IconRotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Cooldowns</span>
             </button>
           )}
 
@@ -249,9 +276,13 @@ export function ReviewsModerator({
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="rounded-full border border-line bg-surface-2 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+            title="Refresh reviews"
+            aria-label="Refresh reviews"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface-2 text-fg hover:border-fg disabled:opacity-50"
           >
-            {refreshing ? "Refreshing..." : "Refresh"}
+            <IconRefresh
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            />
           </button>
         </div>
       </div>
@@ -260,10 +291,25 @@ export function ReviewsModerator({
       <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-surface p-1">
         {(
           [
-            { id: "all", label: `All (${reviews.length})` },
-            { id: "visible", label: `Visible (${visibleCount})` },
-            { id: "hidden", label: `Hidden (${hiddenCount})` },
-          ] as { id: FilterMode; label: string }[]
+            { id: "all", label: "All", count: reviews.length, icon: null },
+            {
+              id: "visible",
+              label: "Visible",
+              count: visibleCount,
+              icon: <IconEye className="h-3.5 w-3.5" />,
+            },
+            {
+              id: "hidden",
+              label: "Hidden",
+              count: hiddenCount,
+              icon: <IconEyeOff className="h-3.5 w-3.5" />,
+            },
+          ] as {
+            id: FilterMode;
+            label: string;
+            count: number;
+            icon: React.ReactNode;
+          }[]
         ).map((item) => {
           const active = filter === item.id;
           return (
@@ -271,13 +317,15 @@ export function ReviewsModerator({
               key={item.id}
               type="button"
               onClick={() => setFilter(item.id)}
-              className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
                 active
                   ? "bg-fg text-bg font-medium"
                   : "text-muted hover:text-fg"
               }`}
             >
-              {item.label}
+              {item.icon}
+              <span>{item.label}</span>
+              <span className="tabular-nums opacity-75">{item.count}</span>
             </button>
           );
         })}
@@ -285,14 +333,9 @@ export function ReviewsModerator({
 
       {/* Reviews List */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center">
-          <p className="text-sm font-medium text-fg">
-            No reviews in this view
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            Client ratings submitted on your portfolio will appear here for
-            moderation.
-          </p>
+        <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center space-y-1.5">
+          <IconStar className="mx-auto h-6 w-6 text-muted/60" />
+          <p className="text-sm font-medium text-fg">No reviews</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -318,12 +361,12 @@ export function ReviewsModerator({
                     />
 
                     <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span className="text-sm font-medium text-fg">
                           {review.authorName}
                         </span>
                         <span
-                          className={`rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
                             review.isVisible
                               ? isLight
                                 ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-700"
@@ -333,18 +376,27 @@ export function ReviewsModerator({
                                 : "border-amber-500/35 bg-amber-500/10 text-amber-300"
                           }`}
                         >
-                          {review.isVisible ? "Visible" : "Hidden"}
+                          {review.isVisible ? (
+                            <IconEye className="h-3 w-3" />
+                          ) : (
+                            <IconEyeOff className="h-3 w-3" />
+                          )}
+                          <span>{review.isVisible ? "Visible" : "Hidden"}</span>
                         </span>
-                        <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
-                          {review.isAnonymous
-                            ? "Anonymous"
-                            : review.authProvider === "google"
-                              ? "Google PFP"
-                              : "Client"}
+                        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                          <IconUser className="h-3 w-3" />
+                          <span>
+                            {review.isAnonymous
+                              ? "Anon"
+                              : review.authProvider === "google"
+                                ? "Google"
+                                : "Client"}
+                          </span>
                         </span>
                         {review.originalComment && (
-                          <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
-                            Edited
+                          <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                            <IconEdit className="h-3 w-3" />
+                            <span>Edited</span>
                           </span>
                         )}
                       </div>
@@ -358,12 +410,13 @@ export function ReviewsModerator({
                   </div>
 
                   {/* Moderation Actions */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleToggle(review)}
-                      className={`rounded-full border px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors disabled:opacity-50 ${
+                      title={review.isVisible ? "Hide review" : "Show review"}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider transition-colors disabled:opacity-50 ${
                         review.isVisible
                           ? isLight
                             ? "border-amber-500/45 text-amber-800 hover:bg-amber-500/10"
@@ -373,42 +426,50 @@ export function ReviewsModerator({
                             : "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
                       }`}
                     >
-                      {isBusy
-                        ? "Updating..."
-                        : review.isVisible
-                          ? "Hide"
-                          : "Unhide"}
+                      {review.isVisible ? (
+                        <IconEyeOff className="h-3.5 w-3.5" />
+                      ) : (
+                        <IconEye className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {isBusy ? "..." : review.isVisible ? "Hide" : "Show"}
+                      </span>
                     </button>
 
                     {isConfirming ? (
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           disabled={isBusy}
+                          title="Cancel"
+                          aria-label="Cancel delete"
                           onClick={() => setConfirmDeleteId(null)}
-                          className="rounded-full border border-line px-3 py-1.5 font-mono text-[11px] uppercase text-muted hover:text-fg"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
                         >
-                          Cancel
+                          <IconX className="h-3.5 w-3.5" />
                         </button>
                         <button
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleDelete(review.id)}
-                          className="rounded-full bg-red-600 px-3 py-1.5 font-mono text-[11px] uppercase text-white hover:bg-red-500 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 font-mono text-[10px] uppercase text-white hover:bg-red-500 disabled:opacity-50"
                         >
-                          Confirm Delete
+                          <IconCheck className="h-3.5 w-3.5" />
+                          <span>Delete</span>
                         </button>
                       </div>
                     ) : (
                       <button
                         type="button"
                         disabled={isBusy}
+                        title="Delete review"
+                        aria-label="Delete review"
                         onClick={() => setConfirmDeleteId(review.id)}
-                        className={`rounded-full border border-red-500/40 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider hover:bg-red-500/10 disabled:opacity-50 ${
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-full border border-red-500/40 hover:bg-red-500/10 disabled:opacity-50 ${
                           isLight ? "text-red-700" : "text-red-400"
                         }`}
                       >
-                        Delete
+                        <IconTrash className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>
@@ -428,23 +489,26 @@ export function ReviewsModerator({
                           [review.id]: !prev[review.id],
                         }))
                       }
-                      className="font-mono text-[10px] uppercase tracking-wider text-muted underline decoration-line-strong underline-offset-4 hover:text-fg"
+                      className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-fg"
                     >
-                      {expandedOriginals[review.id]
-                        ? "Hide original comment"
-                        : "See original comment"}
+                      <IconRotateCcw className="h-3 w-3" />
+                      <span>
+                        {expandedOriginals[review.id]
+                          ? "Hide original"
+                          : "Original"}
+                      </span>
                     </button>
 
                     {expandedOriginals[review.id] && (
                       <div className="mt-2 rounded-xl border border-dashed border-line-strong bg-input/70 p-3 space-y-1">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                            Original Comment
+                            Original
                           </span>
                           {review.originalRating !== null &&
                             review.originalRating !== review.rating && (
                               <span className="font-mono text-[10px] text-amber-500">
-                                Originally rated {review.originalRating}★
+                                {review.originalRating}★
                               </span>
                             )}
                         </div>

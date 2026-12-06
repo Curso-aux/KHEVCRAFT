@@ -26,6 +26,18 @@ import { ResumeEditor } from "./ResumeEditor";
 import { ContactEditor } from "./ContactEditor";
 import { ReviewsModerator } from "./ReviewsModerator";
 import { ReservationsManager } from "./ReservationsManager";
+import {
+  IconExternal,
+  IconInbox,
+  IconLayers,
+  IconLogOut,
+  IconSave,
+  IconShare,
+  IconShield,
+  IconStar,
+  IconUndo,
+  IconUser,
+} from "./AdminIcons";
 
 type TabId = "projects" | "resume" | "contact" | "reviews" | "reservations";
 
@@ -447,12 +459,43 @@ export function AdminDashboard({
         r.status === "in_progress")
   ).length;
 
-  const tabs: { id: TabId; label: string }[] = [
-    { id: "projects", label: `Projects (${draft.projects.length})` },
-    { id: "resume", label: `Resume & Skills (${draft.profile.skills.length})` },
-    { id: "contact", label: "Contact & Socials" },
-    { id: "reviews", label: `Reviews (${reviews.length})` },
-    { id: "reservations", label: `Inquiries (${activeQueueCount})` },
+  const tabs: {
+    id: TabId;
+    label: string;
+    count?: number;
+    highlight?: boolean;
+    icon: React.ReactNode;
+  }[] = [
+    {
+      id: "projects",
+      label: "Projects",
+      count: draft.projects.length,
+      icon: <IconLayers className="h-3.5 w-3.5 shrink-0" />,
+    },
+    {
+      id: "resume",
+      label: "Resume",
+      count: draft.profile.skills.length,
+      icon: <IconUser className="h-3.5 w-3.5 shrink-0" />,
+    },
+    {
+      id: "contact",
+      label: "Contact",
+      icon: <IconShare className="h-3.5 w-3.5 shrink-0" />,
+    },
+    {
+      id: "reviews",
+      label: "Reviews",
+      count: reviews.length,
+      icon: <IconStar className="h-3.5 w-3.5 shrink-0" />,
+    },
+    {
+      id: "reservations",
+      label: "Inquiries",
+      count: activeQueueCount,
+      highlight: activeQueueCount > 0,
+      icon: <IconInbox className="h-3.5 w-3.5 shrink-0" />,
+    },
   ];
 
   return (
@@ -464,45 +507,24 @@ export function AdminDashboard({
 
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3.5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2 sm:gap-4">
-          <div className="flex items-center justify-between sm:justify-start gap-3">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-              <Link
-                href="/"
-                className="font-display text-xl sm:text-2xl tracking-wide uppercase text-fg hover:opacity-80 shrink-0"
-              >
-                {draft.profile.brand}
-              </Link>
-              <span className="hidden sm:inline-block h-4 w-px bg-line" aria-hidden="true" />
-              <span className="hidden sm:inline-block font-mono text-[11px] uppercase tracking-[0.2em] text-muted truncate">
-                Owner Admin Console
-              </span>
-            </div>
-
-            <div className="flex sm:hidden items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider shrink-0 ${
-                  isDirty
-                    ? isLight
-                      ? "border-amber-500/40 bg-amber-500/12 text-amber-800"
-                      : "border-amber-500/40 bg-amber-500/10 text-amber-300"
-                    : "border-line bg-surface text-muted"
-                }`}
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    isDirty ? "bg-amber-500" : "bg-emerald-500"
-                  }`}
-                />
-                {isDirty ? "Unsaved" : "Saved"}
-              </span>
-              <ThemeToggle />
-            </div>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link
+              href="/"
+              className="font-display text-xl sm:text-2xl tracking-wide uppercase text-fg hover:opacity-80 shrink-0"
+            >
+              {draft.profile.brand}
+            </Link>
+            <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+              <IconShield className="h-3 w-3 text-accent" />
+              <span>Admin</span>
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <span
-              className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-wider ${
+              title={isDirty ? "Unsaved changes" : "All changes saved"}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider ${
                 isDirty
                   ? isLight
                     ? "border-amber-500/40 bg-amber-500/12 text-amber-800"
@@ -515,19 +537,23 @@ export function AdminDashboard({
                   isDirty ? "bg-amber-500" : "bg-emerald-500"
                 }`}
               />
-              {isDirty ? "Unsaved Changes" : "All Saved"}
+              <span className="hidden sm:inline">
+                {isDirty ? "Unsaved" : "Saved"}
+              </span>
             </span>
 
             {isDirty && (
               <button
                 type="button"
+                title="Discard unsaved changes"
+                aria-label="Discard unsaved changes"
                 onClick={() => {
                   setDraft(savedSnapshot);
                   clearSessionDraft(SESSION_DRAFT_KEYS.adminPortfolio);
                 }}
-                className="rounded-full border border-line bg-surface px-3 py-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-muted hover:border-fg hover:text-fg"
+                className="inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-fg hover:text-fg"
               >
-                Discard
+                <IconUndo className="h-3.5 w-3.5" />
               </button>
             )}
 
@@ -535,40 +561,43 @@ export function AdminDashboard({
               type="button"
               onClick={handleSave}
               disabled={saving || !isDirty}
-              className="rounded-full bg-accent px-4 py-1.5 sm:px-5 sm:py-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-45"
+              className="inline-flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-45"
             >
-              {saving ? "Saving..." : "Save Changes"}
+              <IconSave className="h-3.5 w-3.5" />
+              <span>{saving ? "Saving..." : "Save"}</span>
             </button>
 
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-fg hover:border-fg"
+              title="Open live site"
+              aria-label="Open live site"
+              className="inline-flex h-8 w-8 sm:h-9 sm:w-auto sm:px-3 items-center justify-center gap-1.5 rounded-full border border-line bg-surface font-mono text-[10px] uppercase tracking-wider text-fg transition-colors hover:border-fg"
             >
-              <span>Live Site</span>
-              <span aria-hidden="true">↗</span>
+              <IconExternal className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Site</span>
             </Link>
 
             <button
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className={`rounded-full border border-line bg-surface px-3 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-muted hover:border-red-500/60 disabled:opacity-50 ${
+              title="Sign out"
+              aria-label="Sign out"
+              className={`inline-flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition-colors hover:border-red-500/60 disabled:opacity-50 ${
                 isLight ? "hover:text-red-700" : "hover:text-red-300"
               }`}
             >
-              {signingOut ? "Signing out..." : "Sign Out"}
+              <IconLogOut className="h-3.5 w-3.5" />
             </button>
 
-            <div className="hidden sm:block">
-              <ThemeToggle />
-            </div>
+            <ThemeToggle />
           </div>
         </div>
       </header>
 
       {/* Main Content */}
       <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-4 sm:space-y-5">
-        {/* Tab Bar */}
+        {/* Icon-Led Tab Bar */}
         <div
           role="tablist"
           aria-label="Admin sections"
@@ -583,7 +612,7 @@ export function AdminDashboard({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 font-mono text-[11px] sm:text-xs uppercase tracking-wider transition-colors ${
+                className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 font-mono text-[11px] sm:text-xs uppercase tracking-wider transition-colors ${
                   active ? "text-white" : "text-muted hover:text-fg"
                 }`}
               >
@@ -594,7 +623,23 @@ export function AdminDashboard({
                     className="absolute inset-0 rounded-full bg-accent"
                   />
                 )}
-                <span className="relative z-10">{tab.label}</span>
+                <span className="relative z-10 inline-flex items-center gap-1.5">
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                  {typeof tab.count === "number" && (
+                    <span
+                      className={`inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none ${
+                        active
+                          ? "bg-white/20 text-white"
+                          : tab.highlight
+                            ? "bg-accent/15 text-accent"
+                            : "bg-surface-2 text-muted"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}

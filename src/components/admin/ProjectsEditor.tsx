@@ -3,7 +3,31 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import type { Project } from "@/lib/types";
+import { TechIcon } from "@/components/ui/TechIcon";
 import { INPUT_LIMITS } from "@/lib/validation";
+import {
+  IconCalendar,
+  IconCheck,
+  IconChevronDown,
+  IconChevronUp,
+  IconCode,
+  IconEdit,
+  IconEye,
+  IconEyeOff,
+  IconGithub,
+  IconGlobe,
+  IconImage,
+  IconLayers,
+  IconLink,
+  IconMessage,
+  IconPlus,
+  IconSliders,
+  IconTag,
+  IconTrash,
+  IconUpload,
+  IconUser,
+  IconX,
+} from "./AdminIcons";
 
 type ProjectsEditorProps = {
   projects: Project[];
@@ -161,16 +185,20 @@ export function ProjectsEditor({
     <div className="grid gap-4 sm:gap-5 md:grid-cols-[260px_1fr] items-start">
       {/* Left Column: Project Selector & Reorder */}
       <div className="rounded-2xl border border-line bg-surface p-3.5 sm:p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-line/70">
-          <span className="font-mono text-[11px] uppercase tracking-widest text-muted">
-            Carousel Order ({projects.length})
+        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-line/70">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-widest text-muted">
+            <IconLayers className="h-3.5 w-3.5" />
+            <span>Projects ({projects.length})</span>
           </span>
           <button
             type="button"
             onClick={addProject}
-            className="rounded-full border border-line bg-input px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-fg transition-colors hover:border-fg"
+            title="Add project"
+            aria-label="Add project"
+            className="inline-flex h-7 items-center gap-1 rounded-full border border-line bg-input px-2.5 font-mono text-[10px] uppercase tracking-wider text-fg transition-colors hover:border-fg"
           >
-            + Add
+            <IconPlus className="h-3 w-3" />
+            <span>New</span>
           </button>
         </div>
 
@@ -203,9 +231,11 @@ export function ProjectsEditor({
                     <p className="truncate text-sm font-medium text-fg">
                       {p.title || "Untitled"}
                     </p>
-                    <p className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                      {String(idx + 1).padStart(2, "0")} · {p.year}
-                      {isDraft ? " · Draft" : ""}
+                    <p className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-muted">
+                      <span>
+                        {String(idx + 1).padStart(2, "0")} · {p.year}
+                      </span>
+                      {isDraft && <IconEyeOff className="h-3 w-3 text-amber-500" />}
                     </p>
                   </div>
                 </button>
@@ -216,18 +246,18 @@ export function ProjectsEditor({
                     aria-label={`Move ${p.title} up`}
                     disabled={idx === 0}
                     onClick={() => moveProject(idx, -1)}
-                    className="flex h-5 w-6 items-center justify-center rounded border border-line text-[10px] text-muted hover:border-fg hover:text-fg disabled:opacity-30"
+                    className="flex h-5 w-6 items-center justify-center rounded border border-line text-muted hover:border-fg hover:text-fg disabled:opacity-30"
                   >
-                    ↑
+                    <IconChevronUp className="h-3 w-3" />
                   </button>
                   <button
                     type="button"
                     aria-label={`Move ${p.title} down`}
                     disabled={idx === projects.length - 1}
                     onClick={() => moveProject(idx, 1)}
-                    className="flex h-5 w-6 items-center justify-center rounded border border-line text-[10px] text-muted hover:border-fg hover:text-fg disabled:opacity-30"
+                    className="flex h-5 w-6 items-center justify-center rounded border border-line text-muted hover:border-fg hover:text-fg disabled:opacity-30"
                   >
-                    ↓
+                    <IconChevronDown className="h-3 w-3" />
                   </button>
                 </div>
               </div>
@@ -270,13 +300,13 @@ export function ProjectsEditor({
                   className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: current.accent }}
                 />
-                3D Laptop Screen Preview (16:10)
+                <span>16:10 Preview</span>
               </span>
               <h3 className="font-display text-4xl uppercase leading-none text-fg truncate">
                 {current.title || "UNTITLED"}
               </h3>
               <p className="text-xs text-muted line-clamp-2">
-                {current.tagline || "Add a short tagline below."}
+                {current.tagline || "Short summary..."}
               </p>
             </div>
           </div>
@@ -285,8 +315,9 @@ export function ProjectsEditor({
         {/* Core Metadata Grid */}
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-              Project Title (1–2 short words best)
+            <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+              <IconTag className="h-3.5 w-3.5" />
+              <span>Title</span>
             </label>
             <input
               type="text"
@@ -302,8 +333,9 @@ export function ProjectsEditor({
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-              Slug (URL identifier)
+            <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+              <IconLink className="h-3.5 w-3.5" />
+              <span>Slug</span>
             </label>
             <input
               type="text"
@@ -319,8 +351,9 @@ export function ProjectsEditor({
           </div>
 
           <div>
-            <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-              Role
+            <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+              <IconUser className="h-3.5 w-3.5" />
+              <span>Role</span>
             </label>
             <input
               type="text"
@@ -337,8 +370,9 @@ export function ProjectsEditor({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-                Year
+              <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconCalendar className="h-3.5 w-3.5" />
+                <span>Year</span>
               </label>
               <input
                 type="number"
@@ -353,8 +387,9 @@ export function ProjectsEditor({
             </div>
 
             <div>
-              <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
-                Accent Color
+              <label className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconSliders className="h-3.5 w-3.5" />
+                <span>Accent</span>
               </label>
               <div className="flex items-center gap-2">
                 <input
@@ -385,33 +420,51 @@ export function ProjectsEditor({
           </div>
         </div>
 
-        {/* Visibility Toggle */}
-        <label className="flex items-center justify-between gap-4 rounded-xl border border-line bg-input px-4 py-3 cursor-pointer">
-          <div>
-            <p className="text-sm font-medium text-fg">
-              Published on Public Carousel
-            </p>
-            <p className="text-xs text-muted">
-              Uncheck to keep this project as a private draft.
-            </p>
-          </div>
-          <input
-            type="checkbox"
-            checked={current.published !== false}
-            onChange={(e) => updateCurrent({ published: e.target.checked })}
-            className="h-4 w-4 accent-[#E8173A]"
-          />
-        </label>
+        {/* Visibility & Local-Only Compact Toggles */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-input px-3.5 py-2.5 cursor-pointer">
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-fg">
+              {current.published !== false ? (
+                <IconEye className="h-4 w-4 text-emerald-500" />
+              ) : (
+                <IconEyeOff className="h-4 w-4 text-amber-500" />
+              )}
+              <span>{current.published !== false ? "Published" : "Draft"}</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={current.published !== false}
+              onChange={(e) => updateCurrent({ published: e.target.checked })}
+              className="h-4 w-4 accent-[#E8173A]"
+            />
+          </label>
+
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-input px-3.5 py-2.5 cursor-pointer">
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-fg">
+              <IconGlobe
+                className={`h-4 w-4 ${isLocalOnly ? "text-muted" : "text-sky-500"}`}
+              />
+              <span>Local-only</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={isLocalOnly}
+              onChange={(e) => handleToggleLocalOnly(e.target.checked)}
+              className="h-4 w-4 shrink-0 accent-[#E8173A]"
+            />
+          </label>
+        </div>
 
         {/* Tagline & Description */}
         <div className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="font-mono text-[11px] uppercase tracking-widest text-muted">
-                Tagline
+              <label className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconEdit className="h-3.5 w-3.5" />
+                <span>Tagline</span>
               </label>
               <span className="font-mono text-[10px] text-muted tabular-nums">
-                {current.tagline.length} / {INPUT_LIMITS.projectTaglineMax}
+                {current.tagline.length}/{INPUT_LIMITS.projectTaglineMax}
               </span>
             </div>
             <input
@@ -429,11 +482,12 @@ export function ProjectsEditor({
 
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="font-mono text-[11px] uppercase tracking-widest text-muted">
-                Description (Shown inside project modal)
+              <label className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+                <IconMessage className="h-3.5 w-3.5" />
+                <span>Description</span>
               </label>
               <span className="font-mono text-[10px] text-muted tabular-nums">
-                {current.description.length} / {INPUT_LIMITS.projectDescriptionMax}
+                {current.description.length}/{INPUT_LIMITS.projectDescriptionMax}
               </span>
             </div>
             <textarea
@@ -455,15 +509,22 @@ export function ProjectsEditor({
 
         {/* Tech Stack Tags */}
         <div>
-          <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-2">
-            Tech Stack ({current.stack.length} / {INPUT_LIMITS.maxProjectTechCount})
-          </label>
+          <div className="flex items-center justify-between mb-2">
+            <label className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+              <IconCode className="h-3.5 w-3.5" />
+              <span>Tech Stack</span>
+            </label>
+            <span className="font-mono text-[10px] text-muted tabular-nums">
+              {current.stack.length}/{INPUT_LIMITS.maxProjectTechCount}
+            </span>
+          </div>
           <div className="flex flex-wrap gap-2 mb-3">
             {current.stack.map((tech, i) => (
               <span
                 key={`${tech}-${i}`}
                 className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1 font-mono text-xs text-fg"
               >
+                <TechIcon name={tech} className="h-3.5 w-3.5 shrink-0" />
                 <span>{tech}</span>
                 <button
                   type="button"
@@ -475,7 +536,7 @@ export function ProjectsEditor({
                   }
                   className="text-muted hover:text-red-400"
                 >
-                  ×
+                  <IconX className="h-3 w-3" />
                 </button>
               </span>
             ))}
@@ -494,121 +555,100 @@ export function ProjectsEditor({
                   handleAddTech();
                 }
               }}
-              placeholder="Add tech (e.g. Supabase, React, Python)"
+              placeholder="Add tech (e.g. Supabase, React)"
               className="flex-1 min-w-0 rounded-xl border border-line bg-input px-3.5 py-2.5 sm:py-2 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
             />
             <button
               type="button"
               onClick={handleAddTech}
               disabled={current.stack.length >= INPUT_LIMITS.maxProjectTechCount}
-              className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-45 shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-45 shrink-0"
             >
-              Add
+              <IconPlus className="h-3.5 w-3.5" />
+              <span>Add</span>
             </button>
           </div>
         </div>
 
-        {/* Links & Deployment Status */}
-        <div className="space-y-3">
-          <label className="flex items-center justify-between gap-4 rounded-xl border border-line bg-input px-4 py-3 cursor-pointer">
-            <div>
-              <p className="text-sm font-medium text-fg">
-                Not deployed (Local-hosted only)
-              </p>
-              <p className="text-xs text-muted">
-                Check this if the project has no live website. Hides the Live
-                Site button on your portfolio.
-              </p>
+        {/* Links */}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label
+                htmlFor="project-live-url-input"
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+              >
+                <IconGlobe className="h-3.5 w-3.5" />
+                <span>Live URL</span>
+              </label>
+              {isLocalOnly && (
+                <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted">
+                  Local
+                </span>
+              )}
             </div>
             <input
-              type="checkbox"
-              checked={isLocalOnly}
-              onChange={(e) => handleToggleLocalOnly(e.target.checked)}
-              className="h-4 w-4 shrink-0 accent-[#E8173A]"
-            />
-          </label>
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <label
-                  htmlFor="project-live-url-input"
-                  className="font-mono text-[11px] uppercase tracking-widest text-muted"
-                >
-                  Live Site URL
-                </label>
-                {isLocalOnly && (
-                  <span className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted">
-                    Local Only
-                  </span>
-                )}
-              </div>
-              <input
-                ref={liveUrlInputRef}
-                id="project-live-url-input"
-                type="url"
-                maxLength={INPUT_LIMITS.urlMax}
-                disabled={isLocalOnly}
-                value={
-                  isLocalOnly
+              ref={liveUrlInputRef}
+              id="project-live-url-input"
+              type="url"
+              maxLength={INPUT_LIMITS.urlMax}
+              disabled={isLocalOnly}
+              value={
+                isLocalOnly
+                  ? ""
+                  : current.liveUrl === "#"
                     ? ""
-                    : current.liveUrl === "#"
-                      ? ""
-                      : (current.liveUrl ?? "")
-                }
-                onChange={(e) =>
-                  updateCurrent({
-                    liveUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
-                  })
-                }
-                placeholder={
-                  isLocalOnly
-                    ? "Local-hosted — Live Site button hidden"
-                    : "https://example.com"
-                }
-                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-              />
-            </div>
+                    : (current.liveUrl ?? "")
+              }
+              onChange={(e) =>
+                updateCurrent({
+                  liveUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
+                })
+              }
+              placeholder={isLocalOnly ? "Disabled (Local)" : "https://..."}
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            />
+          </div>
 
-            <div>
-              <label
-                htmlFor="project-repo-url-input"
-                className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5"
-              >
-                GitHub Repo URL
-              </label>
-              <input
-                id="project-repo-url-input"
-                type="url"
-                maxLength={INPUT_LIMITS.urlMax}
-                value={current.repoUrl === "#" ? "" : (current.repoUrl ?? "")}
-                onChange={(e) =>
-                  updateCurrent({
-                    repoUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
-                  })
-                }
-                placeholder="https://github.com/username/repo"
-                className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
-              />
-            </div>
+          <div>
+            <label
+              htmlFor="project-repo-url-input"
+              className="mb-1.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted"
+            >
+              <IconGithub className="h-3.5 w-3.5" />
+              <span>Repo URL</span>
+            </label>
+            <input
+              id="project-repo-url-input"
+              type="url"
+              maxLength={INPUT_LIMITS.urlMax}
+              value={current.repoUrl === "#" ? "" : (current.repoUrl ?? "")}
+              onChange={(e) =>
+                updateCurrent({
+                  repoUrl: e.target.value.slice(0, INPUT_LIMITS.urlMax),
+                })
+              }
+              placeholder="https://github.com/..."
+              className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+            />
           </div>
         </div>
 
         {/* Cover Image Upload */}
         <div className="pt-2 border-t border-line/70 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-widest text-muted">
-                Cover Screenshot (1440×900 recommended)
-              </p>
-            </div>
+            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+              <IconImage className="h-3.5 w-3.5" />
+              <span>Cover · 1440×900</span>
+            </p>
             <button
               type="button"
               disabled={uploadingCover}
               onClick={() => coverInputRef.current?.click()}
-              className="rounded-full border border-line bg-surface-2 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
             >
-              {uploadingCover ? "Uploading..." : "Upload Cover"}
+              <IconUpload className="h-3.5 w-3.5" />
+              <span>{uploadingCover ? "Uploading..." : "Upload"}</span>
             </button>
             <input
               ref={coverInputRef}
@@ -627,7 +667,7 @@ export function ProjectsEditor({
                 cover: e.target.value.slice(0, INPUT_LIMITS.mediaPathMax),
               })
             }
-            placeholder="/projects/my-app/cover.webp or /api/uploads/..."
+            placeholder="/api/uploads/..."
             className="w-full rounded-xl border border-line bg-input px-3.5 py-2 font-mono text-xs text-fg focus:border-fg/60 focus:outline-none"
           />
         </div>
@@ -635,9 +675,12 @@ export function ProjectsEditor({
         {/* Gallery Images */}
         <div className="pt-2 border-t border-line/70 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-muted">
-              Modal Gallery Screenshots ({current.gallery.length} /{" "}
-              {INPUT_LIMITS.maxProjectGalleryCount})
+            <p className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
+              <IconImage className="h-3.5 w-3.5" />
+              <span>
+                Gallery · {current.gallery.length}/
+                {INPUT_LIMITS.maxProjectGalleryCount}
+              </span>
             </p>
             <button
               type="button"
@@ -646,9 +689,10 @@ export function ProjectsEditor({
                 current.gallery.length >= INPUT_LIMITS.maxProjectGalleryCount
               }
               onClick={() => galleryInputRef.current?.click()}
-              className="rounded-full border border-line bg-surface-2 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
             >
-              {uploadingGallery ? "Uploading..." : "+ Upload Images"}
+              <IconUpload className="h-3.5 w-3.5" />
+              <span>{uploadingGallery ? "Uploading..." : "Upload"}</span>
             </button>
             <input
               ref={galleryInputRef}
@@ -676,20 +720,22 @@ export function ProjectsEditor({
                     className="object-cover"
                   />
                 </div>
-                <div className="flex items-center justify-between gap-1 border-t border-line/70 px-2 py-1.5">
+                <div className="flex items-center justify-between gap-1 border-t border-line/70 px-2.5 py-1.5">
                   <span className="font-mono text-[10px] text-muted">
                     #{idx + 1}
                   </span>
                   <button
                     type="button"
+                    title="Remove image"
+                    aria-label={`Remove gallery image ${idx + 1}`}
                     onClick={() =>
                       updateCurrent({
                         gallery: current.gallery.filter((_, i) => i !== idx),
                       })
                     }
-                    className="font-mono text-[10px] uppercase text-red-400 hover:text-red-300"
+                    className="text-red-400 hover:text-red-300"
                   >
-                    Remove
+                    <IconTrash className="h-3.5 w-3.5" />
                   </button>
                 </div>
               </div>
@@ -706,7 +752,7 @@ export function ProjectsEditor({
                   e.target.value.slice(0, INPUT_LIMITS.mediaPathMax)
                 )
               }
-              placeholder="Or paste image path/URL to add to gallery"
+              placeholder="Paste image URL..."
               className="flex-1 min-w-0 rounded-xl border border-line bg-input px-3.5 py-2.5 sm:py-2 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
             <button
@@ -727,46 +773,49 @@ export function ProjectsEditor({
                 updateCurrent({ gallery: [...current.gallery, url] });
                 setNewGalleryUrl("");
               }}
-              className="rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-45 shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line bg-surface-2 px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg disabled:opacity-45 shrink-0"
             >
-              Add URL
+              <IconPlus className="h-3.5 w-3.5" />
+              <span>URL</span>
             </button>
           </div>
         </div>
 
         {/* Danger Zone */}
-        <div className="pt-4 border-t border-line/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
-          <span className="font-mono text-[11px] text-muted">
-            {projects.length <= 1
-              ? "At least one project is required."
-              : "Changes take effect after clicking Save Changes."}
+        <div className="pt-4 border-t border-line/70 flex items-center justify-between gap-3">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+            {projects.length <= 1 ? "Min 1 project" : "Click Save to publish"}
           </span>
 
           {projects.length > 1 &&
             (confirmDelete ? (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
+                  title="Cancel"
+                  aria-label="Cancel delete"
                   onClick={() => setConfirmDelete(false)}
-                  className="rounded-full border border-line px-3.5 py-1.5 font-mono text-[11px] uppercase text-muted hover:text-fg"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
                 >
-                  Cancel
+                  <IconX className="h-3.5 w-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={deleteCurrent}
-                  className="rounded-full bg-red-600 px-3.5 py-1.5 font-mono text-[11px] uppercase text-white hover:bg-red-500"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-red-600 px-3.5 py-1.5 font-mono text-[10px] uppercase text-white hover:bg-red-500"
                 >
-                  Confirm Delete
+                  <IconCheck className="h-3.5 w-3.5" />
+                  <span>Delete</span>
                 </button>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="rounded-full border border-red-500/40 px-4 py-1.5 font-mono text-[11px] uppercase tracking-wider text-red-500 hover:bg-red-500/10"
+                className="inline-flex items-center gap-1.5 rounded-full border border-red-500/40 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-red-500 hover:bg-red-500/10"
               >
-                Delete Project
+                <IconTrash className="h-3.5 w-3.5" />
+                <span>Delete</span>
               </button>
             ))}
         </div>

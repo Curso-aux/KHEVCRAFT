@@ -29,6 +29,33 @@ import type {
   ClientReservation,
   ReservationStatus,
 } from "@/lib/types";
+import {
+  IconArchive,
+  IconBan,
+  IconCalendar,
+  IconCheck,
+  IconClock,
+  IconDownload,
+  IconExternal,
+  IconInbox,
+  IconLink,
+  IconMail,
+  IconMessage,
+  IconMoon,
+  IconPaperclip,
+  IconPhone,
+  IconPlay,
+  IconPlus,
+  IconRefresh,
+  IconRotateCcw,
+  IconSave,
+  IconSearch,
+  IconSend,
+  IconTrash,
+  IconVideo,
+  IconWallet,
+  IconX,
+} from "./AdminIcons";
 
 type SubView = "queue" | "schedule";
 type StatusFilter =
@@ -552,51 +579,60 @@ export function ReservationsManager({
 
   return (
     <div className="space-y-4">
-      {/* Top Bar: Sub-view Switcher + Live Queue Stats */}
-      <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted mb-1">
-            Client Assisting, Private Briefs &amp; Availability
-          </p>
-          <p className="text-xs sm:text-sm text-muted">
-            Manage client reservations, view private project details, send
-            meeting links, and control your open schedule slots.
-          </p>
+      {/* Top Bar: Sub-view Switcher + Quick Icon Controls */}
+      <div className="rounded-2xl border border-line bg-surface p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 rounded-full border border-line bg-input p-1">
+          <button
+            type="button"
+            onClick={() => setSubView("queue")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
+              subView === "queue"
+                ? "bg-fg text-bg font-medium"
+                : "text-muted hover:text-fg"
+            }`}
+          >
+            <IconInbox className="h-3.5 w-3.5" />
+            <span>Queue</span>
+            <span className="tabular-nums opacity-75">{counts.active}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubView("schedule")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
+              subView === "schedule"
+                ? "bg-fg text-bg font-medium"
+                : "text-muted hover:text-fg"
+            }`}
+          >
+            <IconCalendar className="h-3.5 w-3.5" />
+            <span>Schedule</span>
+          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex items-center gap-1 rounded-full border border-line bg-input p-1">
-            <button
-              type="button"
-              onClick={() => setSubView("queue")}
-              className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
-                subView === "queue"
-                  ? "bg-fg text-bg font-medium"
-                  : "text-muted hover:text-fg"
-              }`}
-            >
-              Client Queue ({counts.active})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSubView("schedule")}
-              className={`rounded-full px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider transition-colors ${
-                subView === "schedule"
-                  ? "bg-fg text-bg font-medium"
-                  : "text-muted hover:text-fg"
-              }`}
-            >
-              My Schedule
-            </button>
-          </div>
+        <div className="flex items-center gap-2">
+          <a
+            href="/reserve"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open public /reserve page"
+            aria-label="Open public inquiry page"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
+          >
+            <IconExternal className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">/reserve</span>
+          </a>
 
           <button
             type="button"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="rounded-full border border-line bg-surface-2 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+            title="Refresh inquiries"
+            aria-label="Refresh inquiries"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface-2 text-fg hover:border-fg disabled:opacity-50"
           >
-            {refreshing ? "Refreshing..." : "Refresh"}
+            <IconRefresh
+              className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            />
           </button>
         </div>
       </div>
@@ -604,78 +640,115 @@ export function ReservationsManager({
       {subView === "queue" ? (
         <div className="space-y-4">
           {/* Status & Archive Filter Pills */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl sm:rounded-full border border-line bg-surface p-1">
-              {(
-                [
-                  { id: "active", label: `Active Queue (${counts.active})` },
-                  { id: "pending", label: `Pending (${counts.pending})` },
-                  { id: "confirmed", label: `Confirmed (${counts.confirmed})` },
-                  { id: "completed", label: `Completed (${counts.completed})` },
-                  { id: "rejected", label: `Rejected (${counts.rejected})` },
-                  { id: "cancelled", label: `Cancelled (${counts.cancelled})` },
-                  { id: "all", label: `All (${counts.nonArchivedTotal})` },
-                  { id: "archived", label: `Archived (${counts.archived})` },
-                ] as { id: StatusFilter; label: string }[]
-              ).map((pill) => {
-                const active = filter === pill.id;
-                const isArchivePill = pill.id === "archived";
-                return (
-                  <button
-                    key={pill.id}
-                    type="button"
-                    onClick={() => {
-                      setFilter(pill.id);
-                      setConfirmDeleteId(null);
-                    }}
-                    className={`rounded-full px-3 py-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider transition-colors ${
-                      active
-                        ? isArchivePill
-                          ? "bg-amber-600 text-white font-medium"
-                          : "bg-fg text-bg font-medium"
-                        : isArchivePill
-                          ? isLight
-                            ? "text-amber-800 hover:bg-amber-500/10"
-                            : "text-amber-300 hover:bg-amber-500/10"
-                          : "text-muted hover:text-fg"
-                    }`}
-                  >
-                    {pill.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <a
-              href="/reserve"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg"
-            >
-              Open Public Inquiry Page ↗
-            </a>
+          <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl sm:rounded-full border border-line bg-surface p-1">
+            {(
+              [
+                {
+                  id: "active",
+                  label: "Active",
+                  count: counts.active,
+                  icon: <IconPlay className="h-3 w-3" />,
+                },
+                {
+                  id: "pending",
+                  label: "Pending",
+                  count: counts.pending,
+                  icon: <IconClock className="h-3 w-3" />,
+                },
+                {
+                  id: "confirmed",
+                  label: "Confirmed",
+                  count: counts.confirmed,
+                  icon: <IconCheck className="h-3 w-3" />,
+                },
+                {
+                  id: "completed",
+                  label: "Done",
+                  count: counts.completed,
+                  icon: <IconCheck className="h-3 w-3" />,
+                },
+                {
+                  id: "rejected",
+                  label: "Rejected",
+                  count: counts.rejected,
+                  icon: <IconBan className="h-3 w-3" />,
+                },
+                {
+                  id: "cancelled",
+                  label: "Cancelled",
+                  count: counts.cancelled,
+                  icon: <IconX className="h-3 w-3" />,
+                },
+                {
+                  id: "all",
+                  label: "All",
+                  count: counts.nonArchivedTotal,
+                  icon: null,
+                },
+                {
+                  id: "archived",
+                  label: "Archive",
+                  count: counts.archived,
+                  icon: <IconArchive className="h-3 w-3" />,
+                },
+              ] as {
+                id: StatusFilter;
+                label: string;
+                count: number;
+                icon: React.ReactNode;
+              }[]
+            ).map((pill) => {
+              const active = filter === pill.id;
+              const isArchivePill = pill.id === "archived";
+              return (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => {
+                    setFilter(pill.id);
+                    setConfirmDeleteId(null);
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider transition-colors ${
+                    active
+                      ? isArchivePill
+                        ? "bg-amber-600 text-white font-medium"
+                        : "bg-fg text-bg font-medium"
+                      : isArchivePill
+                        ? isLight
+                          ? "text-amber-800 hover:bg-amber-500/10"
+                          : "text-amber-300 hover:bg-amber-500/10"
+                        : "text-muted hover:text-fg"
+                  }`}
+                >
+                  {pill.icon}
+                  <span>{pill.label}</span>
+                  <span className="tabular-nums opacity-75">{pill.count}</span>
+                </button>
+              );
+            })}
           </div>
 
           {/* Multi-Criteria Search & Filter Bar */}
-          <div className="rounded-2xl border border-line bg-surface p-3.5 sm:p-4 space-y-3">
-            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
+          <div className="rounded-2xl border border-line bg-surface p-3 sm:p-3.5 space-y-2.5">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
               <div className="relative">
+                <IconSearch className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search client name, email, project title, or notes..."
+                  placeholder="Search..."
                   aria-label="Search inquiries"
-                  className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
+                  className="w-full rounded-xl border border-line bg-input pl-8 pr-7 py-2 text-xs text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery("")}
                     aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-xs text-muted hover:text-fg"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-fg"
                   >
-                    ×
+                    <IconX className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
@@ -686,7 +759,7 @@ export function ReservationsManager({
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg focus:border-fg/60 focus:outline-none"
               >
-                <option value="all">All Categories</option>
+                <option value="all">Category: All</option>
                 {categoryOptions.map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
@@ -710,9 +783,9 @@ export function ReservationsManager({
                 onChange={(e) => setFileFilter(e.target.value as FileFilter)}
                 className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg focus:border-fg/60 focus:outline-none"
               >
-                <option value="all">All Attachments</option>
-                <option value="with_file">With PDF / Word</option>
-                <option value="no_file">No Attachment</option>
+                <option value="all">Files: All</option>
+                <option value="with_file">With File</option>
+                <option value="no_file">No File</option>
               </select>
 
               <select
@@ -721,28 +794,27 @@ export function ReservationsManager({
                 onChange={(e) => setSortOrder(e.target.value as SortOrder)}
                 className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg focus:border-fg/60 focus:outline-none"
               >
-                <option value="slot_asc">Schedule: Soonest</option>
-                <option value="slot_desc">Schedule: Latest</option>
-                <option value="newest">Submitted: Newest</option>
-                <option value="oldest">Submitted: Oldest</option>
+                <option value="slot_asc">Slot: Soonest</option>
+                <option value="slot_desc">Slot: Latest</option>
+                <option value="newest">Newest</option>
+                <option value="oldest">Oldest</option>
               </select>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-              <span className="font-mono uppercase tracking-wider">
-                Showing <strong className="text-fg">{filtered.length}</strong>{" "}
-                of <strong className="text-fg">{tabItems.length}</strong>{" "}
-                {filter === "archived" ? "archived" : "matching"} inquir
-                {tabItems.length === 1 ? "y" : "ies"}
+            <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+              <span className="font-mono text-[10px] uppercase tracking-wider tabular-nums">
+                <strong className="text-fg">{filtered.length}</strong> /{" "}
+                {tabItems.length}
               </span>
 
               {hasSecondaryFilters && (
                 <button
                   type="button"
                   onClick={resetSecondaryFilters}
-                  className="rounded-full border border-line bg-surface-2 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
+                  className="inline-flex items-center gap-1 rounded-full border border-line bg-surface-2 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
                 >
-                  Reset Filters
+                  <IconRotateCcw className="h-3 w-3" />
+                  <span>Reset</span>
                 </button>
               )}
             </div>
@@ -750,44 +822,40 @@ export function ReservationsManager({
 
           {filter === "archived" && (
             <div
-              className={`rounded-2xl border px-4 py-3 text-xs leading-relaxed ${
+              className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
                 isLight
                   ? "border-amber-600/30 bg-amber-500/8 text-amber-900"
                   : "border-amber-500/30 bg-amber-500/10 text-amber-200"
               }`}
             >
-              <strong className="font-semibold">Archive Vault:</strong> Archived
-              inquiries are hidden from the public queue and their time windows
-              are free for new clients. You can{" "}
-              <strong>Restore</strong> any inquiry back to the queue or{" "}
-              <strong>Delete Permanently</strong> below.
+              <IconArchive className="h-4 w-4 shrink-0" />
+              <span>Archive Vault · Restore or permanently delete below.</span>
             </div>
           )}
 
           {/* Reservations List */}
           {filtered.length === 0 ? (
-            <div className="rounded-2xl border border-line bg-surface px-6 py-12 text-center space-y-2">
+            <div className="rounded-2xl border border-line bg-surface px-6 py-10 text-center space-y-2">
+              {filter === "archived" ? (
+                <IconArchive className="mx-auto h-6 w-6 text-muted/60" />
+              ) : (
+                <IconInbox className="mx-auto h-6 w-6 text-muted/60" />
+              )}
               <p className="text-sm font-medium text-fg">
                 {filter === "archived"
-                  ? "Archive is empty"
+                  ? "Archive empty"
                   : hasSecondaryFilters
-                    ? "No inquiries match your current filters"
-                    : "No client inquiries in this view"}
-              </p>
-              <p className="text-xs text-muted">
-                {filter === "archived"
-                  ? "Use the Archive button on any inquiry to safely move it here before permanent deletion."
-                  : hasSecondaryFilters
-                    ? "Try clearing your search, category, date, or attachment filters."
-                    : "Project inquiries submitted on /reserve will appear here with their private briefs and contact details."}
+                    ? "No matches"
+                    : "No inquiries"}
               </p>
               {hasSecondaryFilters && (
                 <button
                   type="button"
                   onClick={resetSecondaryFilters}
-                  className="mt-2 rounded-full border border-line-strong bg-surface-2 px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
+                  className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface-2 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
                 >
-                  Reset Filters
+                  <IconRotateCcw className="h-3 w-3" />
+                  <span>Reset</span>
                 </button>
               )}
             </div>
@@ -810,13 +878,13 @@ export function ReservationsManager({
                 return (
                   <div
                     key={res.id}
-                    className={`rounded-2xl border bg-surface p-4 sm:p-5 space-y-4 ${
+                    className={`rounded-2xl border bg-surface p-4 sm:p-5 space-y-3.5 ${
                       res.status === "in_progress"
                         ? "border-emerald-500/45"
                         : "border-line"
                     }`}
                   >
-                    {/* Header: Client Face, Name, Slot & Status Controls */}
+                    {/* Header: Client Face, Name, Slot & Icon Workflow Controls */}
                     <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
                       <div className="flex items-start gap-3 min-w-0">
                         <AdminClientAvatar
@@ -824,7 +892,7 @@ export function ReservationsManager({
                           avatarUrl={res.avatarUrl}
                         />
                         <div className="min-w-0 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-sm font-semibold text-fg">
                               {res.clientName}
                             </span>
@@ -840,59 +908,62 @@ export function ReservationsManager({
                             </span>
                             {res.isArchived && (
                               <span
-                                className={`rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
+                                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
                                   isLight
                                     ? "border-amber-600/35 bg-amber-500/12 text-amber-800"
                                     : "border-amber-500/40 bg-amber-500/15 text-amber-300"
                                 }`}
                               >
-                                Archived
+                                <IconArchive className="h-3 w-3" />
+                                <span>Archived</span>
                               </span>
                             )}
                             {res.attachmentName && (
-                              <span className="rounded-full border border-accent/35 bg-accent/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
-                                {getAttachmentBadgeLabel(res.attachmentName)}{" "}
-                                Attached
+                              <span className="inline-flex items-center gap-1 rounded-full border border-accent/35 bg-accent/12 px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-accent">
+                                <IconPaperclip className="h-3 w-3" />
+                                <span>
+                                  {getAttachmentBadgeLabel(res.attachmentName)}
+                                </span>
                               </span>
                             )}
                           </div>
-                          <p className="font-mono text-xs text-fg/85">
-                            {formatFriendlyDate(res.slotDate)} ·{" "}
-                            {formatTimeRange12h(res.slotTime, res.slotEndTime)}{" "}
-                            PHT
+                          <p className="inline-flex items-center gap-1.5 font-mono text-xs text-fg/85">
+                            <IconCalendar className="h-3.5 w-3.5 text-muted" />
+                            <span>
+                              {formatFriendlyDate(res.slotDate)} ·{" "}
+                              {formatTimeRange12h(res.slotTime, res.slotEndTime)}{" "}
+                              PHT
+                            </span>
                           </p>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
                             {res.clientEmail && (
                               <a
                                 href={gmailUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="underline decoration-line-strong underline-offset-2 hover:text-fg"
+                                className="inline-flex items-center gap-1 underline decoration-line-strong underline-offset-2 hover:text-fg"
                               >
-                                {res.clientEmail}
+                                <IconMail className="h-3 w-3" />
+                                <span>{res.clientEmail}</span>
                               </a>
                             )}
                             {res.preferredChannel && (
-                              <>
-                                {res.clientEmail && <span>·</span>}
+                              <span className="inline-flex items-center gap-1">
+                                <IconVideo className="h-3 w-3" />
                                 <span>{res.preferredChannel}</span>
-                              </>
+                              </span>
                             )}
                             {res.contactHandle && (
-                              <>
-                                {(res.clientEmail || res.preferredChannel) && (
-                                  <span>·</span>
-                                )}
-                                <strong className="font-medium text-fg/85">
-                                  {res.contactHandle}
-                                </strong>
-                              </>
+                              <strong className="inline-flex items-center gap-1 font-medium text-fg/85">
+                                <IconPhone className="h-3 w-3 text-muted" />
+                                <span>{res.contactHandle}</span>
+                              </strong>
                             )}
                           </div>
                         </div>
                       </div>
 
-                      {/* Workflow Action Buttons */}
+                      {/* Compact Icon Workflow Action Buttons */}
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                         {!res.isArchived ? (
                           <>
@@ -900,16 +971,18 @@ export function ReservationsManager({
                               <button
                                 type="button"
                                 disabled={isBusy}
+                                title="Confirm slot"
                                 onClick={() =>
                                   handleStatusChange(res, "confirmed")
                                 }
-                                className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
                                   isLight
                                     ? "border-sky-600/40 text-sky-800 hover:bg-sky-500/10"
                                     : "border-sky-500/40 text-sky-300 hover:bg-sky-500/10"
                                 }`}
                               >
-                                Confirm
+                                <IconCheck className="h-3 w-3" />
+                                <span>Confirm</span>
                               </button>
                             )}
                             {(res.status === "pending" ||
@@ -917,16 +990,18 @@ export function ReservationsManager({
                               <button
                                 type="button"
                                 disabled={isBusy}
+                                title="Start assisting"
                                 onClick={() =>
                                   handleStatusChange(res, "in_progress")
                                 }
-                                className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                                className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
                                   isLight
                                     ? "border-emerald-600/40 text-emerald-800 hover:bg-emerald-500/10"
                                     : "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
                                 }`}
                               >
-                                Start Assisting
+                                <IconPlay className="h-3 w-3" />
+                                <span>Assist</span>
                               </button>
                             )}
                             {(res.status === "in_progress" ||
@@ -934,12 +1009,14 @@ export function ReservationsManager({
                               <button
                                 type="button"
                                 disabled={isBusy}
+                                title="Mark completed"
                                 onClick={() =>
                                   handleStatusChange(res, "completed")
                                 }
-                                className="rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-bg hover:opacity-90 disabled:opacity-50"
+                                className="inline-flex items-center gap-1 rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-bg hover:opacity-90 disabled:opacity-50"
                               >
-                                Mark Completed
+                                <IconCheck className="h-3 w-3" />
+                                <span>Done</span>
                               </button>
                             )}
                             {res.status !== "cancelled" &&
@@ -949,30 +1026,34 @@ export function ReservationsManager({
                                   <button
                                     type="button"
                                     disabled={isBusy}
+                                    title="Cancel slot"
                                     onClick={() =>
                                       handleStatusChange(res, "cancelled")
                                     }
-                                    className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
                                       isLight
                                         ? "border-amber-600/40 text-amber-800 hover:bg-amber-500/10"
                                         : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
                                     }`}
                                   >
-                                    Cancel Slot
+                                    <IconX className="h-3 w-3" />
+                                    <span>Cancel</span>
                                   </button>
                                   <button
                                     type="button"
                                     disabled={isBusy}
+                                    title="Reject inquiry"
                                     onClick={() =>
                                       handleStatusChange(res, "rejected")
                                     }
-                                    className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
                                       isLight
                                         ? "border-rose-600/40 text-rose-800 hover:bg-rose-500/10"
                                         : "border-rose-500/40 text-rose-300 hover:bg-rose-500/10"
                                     }`}
                                   >
-                                    Reject
+                                    <IconBan className="h-3 w-3" />
+                                    <span>Reject</span>
                                   </button>
                                 </>
                               )}
@@ -980,10 +1061,12 @@ export function ReservationsManager({
                             <button
                               type="button"
                               disabled={isBusy}
+                              title="Move to archive"
+                              aria-label="Archive inquiry"
                               onClick={() => handleArchiveToggle(res, true)}
-                              className="rounded-full border border-line-strong bg-surface-2 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg disabled:opacity-50"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line-strong bg-surface-2 text-fg hover:border-fg disabled:opacity-50"
                             >
-                              {isBusy ? "Archiving..." : "Archive"}
+                              <IconArchive className="h-3.5 w-3.5" />
                             </button>
                           </>
                         ) : (
@@ -991,44 +1074,51 @@ export function ReservationsManager({
                             <button
                               type="button"
                               disabled={isBusy}
+                              title="Restore to queue"
                               onClick={() => handleArchiveToggle(res, false)}
-                              className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                              className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
                                 isLight
                                   ? "border-emerald-600/40 text-emerald-800 hover:bg-emerald-500/10"
                                   : "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
                               }`}
                             >
-                              {isBusy ? "Restoring..." : "Restore"}
+                              <IconRotateCcw className="h-3 w-3" />
+                              <span>{isBusy ? "..." : "Restore"}</span>
                             </button>
 
                             {isConfirming ? (
                               <div className="flex items-center gap-1">
                                 <button
                                   type="button"
+                                  title="Cancel"
+                                  aria-label="Cancel permanent delete"
                                   onClick={() => setConfirmDeleteId(null)}
-                                  className="rounded-full border border-line px-2.5 py-1.5 font-mono text-[10px] uppercase text-muted hover:text-fg"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted hover:text-fg"
                                 >
-                                  Cancel
+                                  <IconX className="h-3.5 w-3.5" />
                                 </button>
                                 <button
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleDelete(res.id)}
-                                  className="rounded-full bg-red-600 px-3 py-1.5 font-mono text-[10px] uppercase text-white hover:bg-red-500 disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 rounded-full bg-red-600 px-3 py-1.5 font-mono text-[10px] uppercase text-white hover:bg-red-500 disabled:opacity-50"
                                 >
-                                  Confirm Permanent Delete
+                                  <IconTrash className="h-3 w-3" />
+                                  <span>Delete</span>
                                 </button>
                               </div>
                             ) : (
                               <button
                                 type="button"
                                 disabled={isBusy}
+                                title="Delete permanently"
+                                aria-label="Delete permanently"
                                 onClick={() => setConfirmDeleteId(res.id)}
-                                className={`rounded-full border border-red-500/40 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider hover:bg-red-500/10 disabled:opacity-50 ${
+                                className={`inline-flex h-8 w-8 items-center justify-center rounded-full border border-red-500/40 hover:bg-red-500/10 disabled:opacity-50 ${
                                   isLight ? "text-red-700" : "text-red-400"
                                 }`}
                               >
-                                Delete Permanently
+                                <IconTrash className="h-3.5 w-3.5" />
                               </button>
                             )}
                           </>
@@ -1037,24 +1127,27 @@ export function ReservationsManager({
                     </div>
 
                     {/* Private Project Brief (Admin Only) */}
-                    <div className="rounded-xl border border-line bg-input p-3.5 sm:p-4 space-y-2.5">
+                    <div className="rounded-xl border border-line bg-input p-3.5 space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-semibold text-fg">
                           {res.projectTitle}
                         </h3>
-                        <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-muted">
-                          <span>Budget: {res.budgetRange}</span>
-                          <span>·</span>
-                          <span>Timeline: {res.targetTimeline}</span>
-                          <span>·</span>
-                          <span>Channel: {res.preferredChannel}</span>
+                        <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10px] uppercase tracking-wider text-muted">
+                          <span className="inline-flex items-center gap-1">
+                            <IconWallet className="h-3 w-3" />
+                            <span>{res.budgetRange}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <IconClock className="h-3 w-3" />
+                            <span>{res.targetTimeline}</span>
+                          </span>
                         </div>
                       </div>
                       <p className="text-xs sm:text-sm leading-relaxed text-fg/85 whitespace-pre-line break-words">
                         {res.projectDetails}
                       </p>
                       {res.attachmentName && (
-                        <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-line-strong bg-surface px-3.5 py-2.5">
+                        <div className="mt-2 flex items-center justify-between gap-2.5 rounded-xl border border-line-strong bg-surface px-3 py-2">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent/15 font-mono text-[10px] font-bold uppercase text-accent">
                               {getAttachmentBadgeLabel(res.attachmentName)}
@@ -1063,37 +1156,41 @@ export function ReservationsManager({
                               <p className="truncate text-xs font-semibold text-fg">
                                 {res.attachmentName}
                               </p>
-                              <p className="font-mono text-[10px] text-muted">
-                                Client Instructions / Structure
-                                {res.attachmentSize > 0
-                                  ? ` · ${formatFileSize(res.attachmentSize)}`
-                                  : ""}
-                              </p>
+                              {res.attachmentSize > 0 && (
+                                <p className="font-mono text-[10px] text-muted">
+                                  {formatFileSize(res.attachmentSize)}
+                                </p>
+                              )}
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-1.5 shrink-0">
                             {isPdfFilename(res.attachmentName) && (
                               <a
                                 href={`/api/admin/reservations/${res.id}/attachment`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-bg hover:opacity-90"
+                                title="Open PDF"
+                                className="inline-flex items-center gap-1 rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-bg hover:opacity-90"
                               >
-                                View PDF ↗
+                                <IconExternal className="h-3 w-3" />
+                                <span>View</span>
                               </a>
                             )}
                             <a
                               href={`/api/admin/reservations/${res.id}/attachment?download=1`}
+                              title="Download file"
+                              aria-label="Download attachment"
                               className={
                                 isPdfFilename(res.attachmentName)
-                                  ? "rounded-full border border-line-strong bg-surface-2 px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider text-fg hover:border-fg"
-                                  : "rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-bg hover:opacity-90"
+                                  ? "inline-flex h-8 w-8 items-center justify-center rounded-full border border-line-strong bg-surface-2 text-fg hover:border-fg"
+                                  : "inline-flex items-center gap-1 rounded-full bg-fg px-3 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-bg hover:opacity-90"
                               }
                             >
-                              {isPdfFilename(res.attachmentName)
-                                ? "Download"
-                                : "Download Word ↓"}
+                              <IconDownload className="h-3.5 w-3.5" />
+                              {!isPdfFilename(res.attachmentName) && (
+                                <span>Download</span>
+                              )}
                             </a>
                           </div>
                         </div>
@@ -1101,10 +1198,11 @@ export function ReservationsManager({
                     </div>
 
                     {/* Private Client Reply & Meeting Link */}
-                    <div className="grid gap-3 md:grid-cols-[1fr_1fr_auto] items-end pt-1">
+                    <div className="grid gap-2.5 md:grid-cols-[1fr_1fr_auto] items-end">
                       <div>
-                        <label className="block font-mono text-[10px] uppercase tracking-widest text-muted mb-1">
-                          Meeting Link (Visible only to this client)
+                        <label className="mb-1 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-muted">
+                          <IconLink className="h-3 w-3" />
+                          <span>Meeting URL</span>
                         </label>
                         <input
                           type="url"
@@ -1125,9 +1223,12 @@ export function ReservationsManager({
                       </div>
 
                       <div>
-                        <label className="block font-mono text-[10px] uppercase tracking-widest text-muted mb-1">
-                          Note to Client ({noteVal.length}/
-                          {INPUT_LIMITS.reservationAdminNoteMax})
+                        <label className="mb-1 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-muted">
+                          <IconMessage className="h-3 w-3" />
+                          <span>
+                            Reply ({noteVal.length}/
+                            {INPUT_LIMITS.reservationAdminNoteMax})
+                          </span>
                         </label>
                         <input
                           type="text"
@@ -1142,7 +1243,7 @@ export function ReservationsManager({
                               ),
                             }))
                           }
-                          placeholder="e.g. Confirmed! See you on Google Meet at 1 PM."
+                          placeholder="Message to client..."
                           className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg placeholder:text-muted/55 focus:border-fg/60 focus:outline-none"
                         />
                       </div>
@@ -1151,9 +1252,10 @@ export function ReservationsManager({
                         type="button"
                         disabled={isBusy || !noteDirty}
                         onClick={() => handleSaveNoteOnly(res)}
-                        className="rounded-xl bg-accent px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-40"
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-40"
                       >
-                        {isBusy ? "Saving..." : "Save Reply"}
+                        <IconSend className="h-3.5 w-3.5" />
+                        <span>{isBusy ? "..." : "Save"}</span>
                       </button>
                     </div>
                   </div>
@@ -1168,21 +1270,22 @@ export function ReservationsManager({
           {/* Weekly Recurring Slot Matrix */}
           <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
-              <div>
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg">
+                  <IconCalendar className="h-4 w-4" />
+                </span>
                 <p className="font-mono text-xs uppercase tracking-[0.2em] text-fg">
-                  Weekly Free Schedule (PHT · UTC+8)
-                </p>
-                <p className="text-xs text-muted mt-0.5">
-                  Toggle which days and time slots clients can reserve.
+                  Weekly Slots · PHT
                 </p>
               </div>
               <button
                 type="button"
                 disabled={savingSchedule}
                 onClick={handleSaveScheduleClick}
-                className="rounded-full bg-accent px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-accent px-4 py-1.5 font-mono text-[10px] uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-50"
               >
-                {savingSchedule ? "Saving..." : "Save Schedule"}
+                <IconSave className="h-3.5 w-3.5" />
+                <span>{savingSchedule ? "Saving..." : "Save"}</span>
               </button>
             </div>
 
@@ -1202,18 +1305,36 @@ export function ReservationsManager({
                         <span className="text-xs font-semibold text-fg">
                           {dayName}
                         </span>
-                        <span className="font-mono text-[10px] text-muted">
-                          {activeCount > 0
-                            ? `${activeCount} open slot${activeCount === 1 ? "" : "s"}`
-                            : "Day Off"}
+                        <span className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2 py-0.5 font-mono text-[10px] text-muted tabular-nums">
+                          {activeCount > 0 ? (
+                            <>
+                              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              <span>{activeCount}</span>
+                            </>
+                          ) : (
+                            <>
+                              <IconMoon className="h-3 w-3" />
+                              <span>Off</span>
+                            </>
+                          )}
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => toggleWholeDay(dow)}
-                        className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted hover:border-fg hover:text-fg"
+                        className="inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted hover:border-fg hover:text-fg"
                       >
-                        {activeCount > 0 ? "Set Day Off" : "Enable Default"}
+                        {activeCount > 0 ? (
+                          <>
+                            <IconMoon className="h-3 w-3" />
+                            <span>Off</span>
+                          </>
+                        ) : (
+                          <>
+                            <IconCheck className="h-3 w-3" />
+                            <span>Open</span>
+                          </>
+                        )}
                       </button>
                     </div>
 
@@ -1244,20 +1365,20 @@ export function ReservationsManager({
 
           {/* Specific Blocked Dates / Days Off */}
           <div className="rounded-2xl border border-line bg-surface p-4 sm:p-5 space-y-4">
-            <div className="border-b border-line pb-3">
+            <div className="flex items-center gap-2.5 border-b border-line pb-3">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-surface-2 text-fg">
+                <IconBan className="h-4 w-4 text-rose-500" />
+              </span>
               <p className="font-mono text-xs uppercase tracking-[0.2em] text-fg">
-                Blocked Dates / Days Off
-              </p>
-              <p className="text-xs text-muted mt-0.5">
-                Block exam days, holidays, or busy dates so clients cannot book
-                them. Click Save Schedule after editing.
+                Blocked Dates
               </p>
             </div>
 
             <form onSubmit={addBlockedDate} className="space-y-3">
               <div>
-                <label className="block font-mono text-[10px] uppercase tracking-widest text-muted mb-1">
-                  Date to Block
+                <label className="mb-1 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-muted">
+                  <IconCalendar className="h-3 w-3" />
+                  <span>Date</span>
                 </label>
                 <input
                   type="date"
@@ -1268,8 +1389,9 @@ export function ReservationsManager({
               </div>
 
               <div>
-                <label className="block font-mono text-[10px] uppercase tracking-widest text-muted mb-1">
-                  Reason (Optional)
+                <label className="mb-1 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-widest text-muted">
+                  <IconMessage className="h-3 w-3" />
+                  <span>Reason</span>
                 </label>
                 <input
                   type="text"
@@ -1283,23 +1405,24 @@ export function ReservationsManager({
                       )
                     )
                   }
-                  placeholder="e.g. Exam Week, Holiday, Personal Errand"
+                  placeholder="Holiday, exams (optional)"
                   className="w-full rounded-xl border border-line bg-input px-3 py-2 text-xs text-fg placeholder:text-muted/55 focus:border-fg/60 focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full rounded-full border border-line-strong bg-surface-2 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface-2 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg"
               >
-                + Block This Date
+                <IconPlus className="h-3.5 w-3.5" />
+                <span>Block Date</span>
               </button>
             </form>
 
             <div className="space-y-2 pt-2 border-t border-line">
               {draftOverrides.length === 0 ? (
                 <p className="text-xs text-muted py-3 text-center">
-                  No specific dates blocked.
+                  No blocked dates
                 </p>
               ) : (
                 draftOverrides.map((ov) => (
@@ -1319,14 +1442,16 @@ export function ReservationsManager({
                     </div>
                     <button
                       type="button"
+                      title="Unblock date"
+                      aria-label={`Unblock ${ov.overrideDate}`}
                       onClick={() =>
                         setDraftOverrides((prev) =>
                           prev.filter((o) => o.overrideDate !== ov.overrideDate)
                         )
                       }
-                      className="shrink-0 font-mono text-[10px] uppercase text-red-500 hover:underline"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-red-500/35 text-red-500 hover:bg-red-500/10"
                     >
-                      Unblock
+                      <IconX className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 ))
@@ -1337,9 +1462,10 @@ export function ReservationsManager({
               type="button"
               disabled={savingSchedule}
               onClick={handleSaveScheduleClick}
-              className="w-full rounded-full bg-accent px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2.5 font-mono text-[11px] uppercase tracking-wider text-white hover:opacity-90 disabled:opacity-50"
             >
-              {savingSchedule ? "Saving Schedule..." : "Save Schedule Changes"}
+              <IconSave className="h-3.5 w-3.5" />
+              <span>{savingSchedule ? "Saving..." : "Save Schedule"}</span>
             </button>
           </div>
         </div>
