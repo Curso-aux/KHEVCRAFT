@@ -43,7 +43,53 @@ export const INPUT_LIMITS = {
   projectTechMax: 32,
   maxProjectTechCount: 15,
   maxProjectGalleryCount: 12,
+
+  // Client Reservations & Schedule
+  reservationProjectTitleMin: 3,
+  reservationProjectTitleMax: 80,
+  reservationProjectDetailsMin: 10,
+  reservationProjectDetailsMax: 500,
+  reservationCategoryMax: 60,
+  reservationTimelineMax: 60,
+  reservationBudgetMax: 60,
+  reservationChannelMax: 40,
+  reservationContactHandleMax: 80,
+  reservationAdminNoteMax: 300,
+  reservationMeetingUrlMax: 300,
+  availabilityOverrideReasonMax: 100,
+  maxAdvanceBookingDays: 60,
 } as const;
+
+export const RESERVATION_CATEGORIES = [
+  "Web Application",
+  "Portfolio / Landing Page",
+  "E-Commerce Store",
+  "Business Analytics / Dashboard",
+  "Mobile / Custom System",
+] as const;
+
+export const RESERVATION_TIMELINES = [
+  "ASAP (Within 1 Week)",
+  "1–2 Weeks",
+  "3–4 Weeks",
+  "1–2 Months",
+  "Flexible",
+] as const;
+
+export const RESERVATION_BUDGETS = [
+  "Student / Starter",
+  "₱5,000 – ₱15,000",
+  "₱15,000 – ₱30,000",
+  "₱30,000+",
+  "Let's Discuss",
+] as const;
+
+export const RESERVATION_CHANNELS = [
+  "Google Meet",
+  "Facebook Messenger",
+  "Email",
+  "Phone Call",
+] as const;
 
 /**
  * Removes ASCII control characters (except newline/tab when multiline is allowed)

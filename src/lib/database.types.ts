@@ -14,6 +14,129 @@ export type Database = {
   }
   public: {
     Tables: {
+      availability_overrides: {
+        Row: {
+          created_at: string
+          id: number
+          is_blocked: boolean
+          override_date: string
+          reason: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          is_blocked?: boolean
+          override_date: string
+          reason?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          is_blocked?: boolean
+          override_date?: string
+          reason?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      availability_rules: {
+        Row: {
+          created_at: string
+          day_of_week: number
+          id: number
+          is_active: boolean
+          slot_time: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day_of_week: number
+          id?: never
+          is_active?: boolean
+          slot_time: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          day_of_week?: number
+          id?: never
+          is_active?: boolean
+          slot_time?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      client_reservations: {
+        Row: {
+          admin_note: string
+          avatar_url: string
+          budget_range: string
+          client_email: string
+          client_name: string
+          contact_handle: string
+          created_at: string
+          id: number
+          meeting_url: string
+          preferred_channel: string
+          project_category: string
+          project_details: string
+          project_title: string
+          slot_date: string
+          slot_time: string
+          status: string
+          target_timeline: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_note?: string
+          avatar_url?: string
+          budget_range?: string
+          client_email?: string
+          client_name: string
+          contact_handle?: string
+          created_at?: string
+          id?: never
+          meeting_url?: string
+          preferred_channel?: string
+          project_category: string
+          project_details: string
+          project_title: string
+          slot_date: string
+          slot_time: string
+          status?: string
+          target_timeline?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_note?: string
+          avatar_url?: string
+          budget_range?: string
+          client_email?: string
+          client_name?: string
+          contact_handle?: string
+          created_at?: string
+          id?: never
+          meeting_url?: string
+          preferred_channel?: string
+          project_category?: string
+          project_details?: string
+          project_title?: string
+          slot_date?: string
+          slot_time?: string
+          status?: string
+          target_timeline?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       client_reviews: {
         Row: {
           auth_provider: string
@@ -477,6 +600,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_cancel_user_reservation: {
+        Args: { p_id: number; p_token: string; p_user_id: string }
+        Returns: boolean
+      }
+      admin_create_reservation: {
+        Args: {
+          p_avatar_url: string
+          p_budget_range: string
+          p_client_email: string
+          p_client_name: string
+          p_contact_handle: string
+          p_preferred_channel: string
+          p_project_category: string
+          p_project_details: string
+          p_project_title: string
+          p_slot_date: string
+          p_slot_time: string
+          p_target_timeline: string
+          p_token: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
       admin_create_review: {
         Args: {
           p_auth_provider: string
@@ -491,12 +637,25 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_delete_reservation: {
+        Args: { p_id: number; p_token: string }
+        Returns: boolean
+      }
       admin_delete_review: {
         Args: { p_id: number; p_token: string }
         Returns: boolean
       }
       admin_get_projects: { Args: { p_token: string }; Returns: Json }
+      admin_list_reservations: { Args: { p_token: string }; Returns: Json }
       admin_list_reviews: { Args: { p_token: string }; Returns: Json }
+      admin_list_user_reservations: {
+        Args: { p_token: string; p_user_id: string }
+        Returns: Json
+      }
+      admin_save_availability: {
+        Args: { p_overrides: Json; p_rules: Json; p_token: string }
+        Returns: undefined
+      }
       admin_save_photo: {
         Args: {
           p_alt_text: string
@@ -515,6 +674,24 @@ export type Database = {
       }
       admin_set_review_visibility: {
         Args: { p_id: number; p_token: string; p_visible: boolean }
+        Returns: Json
+      }
+      admin_update_reservation: {
+        Args: {
+          p_admin_note: string
+          p_id: number
+          p_meeting_url: string
+          p_status: string
+          p_token: string
+        }
+        Returns: Json
+      }
+      format_public_client_name: {
+        Args: { p_full_name: string }
+        Returns: string
+      }
+      get_public_schedule_and_queue: {
+        Args: { p_from_date: string; p_to_date: string }
         Returns: Json
       }
       replace_portfolio_data: { Args: { payload: Json }; Returns: undefined }
@@ -650,4 +827,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-

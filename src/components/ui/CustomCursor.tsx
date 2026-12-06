@@ -9,7 +9,8 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 export function CustomCursor() {
   const pathname = usePathname();
-  const isAdminRoute = pathname?.startsWith("/admin") ?? false;
+  const isAdminRoute =
+    (pathname?.startsWith("/admin") || pathname?.startsWith("/reserve")) ?? false;
   const isFinePointer = useMediaQuery("(pointer: fine)");
   const { theme } = useTheme();
   const isLight = theme === "light";

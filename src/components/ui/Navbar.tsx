@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
@@ -71,6 +72,15 @@ export function Navbar() {
                 {link.label}
               </a>
             ))}
+            <Link
+              href="/reserve"
+              onMouseEnter={() => setCursor("link")}
+              onMouseLeave={() => setCursor("default")}
+              className="ml-1 inline-flex items-center gap-1.5 rounded-full bg-fg px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-bg transition-opacity hover:opacity-90 whitespace-nowrap"
+            >
+              <span>Book</span>
+              <span aria-hidden="true">↗</span>
+            </Link>
           </nav>
 
           <div
@@ -176,6 +186,14 @@ export function Navbar() {
                     </span>
                   </a>
                 ))}
+                <Link
+                  href="/reserve"
+                  onClick={() => setMenuOpen(false)}
+                  className="mt-1 flex items-center justify-between rounded-xl bg-fg px-3.5 py-3 text-sm font-semibold uppercase tracking-[0.16em] text-bg transition-opacity hover:opacity-90"
+                >
+                  <span>Book Consultation &amp; Queue</span>
+                  <span aria-hidden="true">↗</span>
+                </Link>
               </div>
             </motion.nav>
           </>

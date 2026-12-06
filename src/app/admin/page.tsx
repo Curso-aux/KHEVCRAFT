@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { readPortfolioData } from "@/lib/portfolio-store";
 import { readAllReviewsAdmin } from "@/lib/reviews-store";
+import { readAllReservationsAdmin } from "@/lib/reservations-store";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -18,15 +19,17 @@ export default async function AdminPage() {
     redirect("/");
   }
 
-  const [data, reviewsData] = await Promise.all([
+  const [data, reviewsData, reservationsData] = await Promise.all([
     readPortfolioData({ includeDrafts: true }),
     readAllReviewsAdmin(),
+    readAllReservationsAdmin(),
   ]);
 
   return (
     <AdminDashboard
       initialData={data}
       initialReviews={reviewsData.reviews}
+      initialReservationsData={reservationsData}
     />
   );
 }

@@ -96,3 +96,72 @@ export type ReviewerProfile = {
   name: string;
   avatarUrl: string;
 };
+
+export type ReservationStatus =
+  | "pending"
+  | "confirmed"
+  | "in_progress"
+  | "completed"
+  | "cancelled";
+
+export type AvailabilityRule = {
+  dayOfWeek: number; // 0 (Sun) - 6 (Sat)
+  slotTime: string; // "HH:MM" (24h, PHT)
+  isActive: boolean;
+};
+
+export type AvailabilityOverride = {
+  overrideDate: string; // "YYYY-MM-DD"
+  isBlocked: boolean;
+  reason: string;
+};
+
+export type BookedSlot = {
+  slotDate: string;
+  slotTime: string;
+  status: ReservationStatus;
+};
+
+export type PublicQueueItem = {
+  id: number;
+  queueNumber: number;
+  displayName: string;
+  avatarUrl: string;
+  slotDate: string;
+  slotTime: string;
+  projectCategory: string;
+  status: ReservationStatus;
+};
+
+export type ClientReservation = {
+  id: number;
+  clientName: string;
+  clientEmail: string;
+  avatarUrl: string;
+  slotDate: string;
+  slotTime: string;
+  projectCategory: string;
+  projectTitle: string;
+  projectDetails: string;
+  targetTimeline: string;
+  budgetRange: string;
+  preferredChannel: string;
+  contactHandle: string;
+  status: ReservationStatus;
+  adminNote: string;
+  meetingUrl: string;
+  createdAt: string;
+};
+
+export type PublicScheduleQueueData = {
+  rules: AvailabilityRule[];
+  overrides: AvailabilityOverride[];
+  bookedSlots: BookedSlot[];
+  queue: PublicQueueItem[];
+};
+
+export type AdminReservationsPayload = {
+  reservations: ClientReservation[];
+  rules: AvailabilityRule[];
+  overrides: AvailabilityOverride[];
+};

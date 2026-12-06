@@ -4,15 +4,24 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import type { ClientReview, PortfolioData } from "@/lib/types";
+import type {
+  AdminReservationsPayload,
+  AvailabilityOverride,
+  AvailabilityRule,
+  ClientReservation,
+  ClientReview,
+  PortfolioData,
+  ReservationStatus,
+} from "@/lib/types";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ProjectsEditor } from "./ProjectsEditor";
 import { ResumeEditor } from "./ResumeEditor";
 import { ContactEditor } from "./ContactEditor";
 import { ReviewsModerator } from "./ReviewsModerator";
+import { ReservationsManager } from "./ReservationsManager";
 
-type TabId = "projects" | "resume" | "contact" | "reviews";
+type TabId = "projects" | "resume" | "contact" | "reviews" | "reservations";
 
 type ToastState = {
   type: "success" | "error";
@@ -22,9 +31,11 @@ type ToastState = {
 export function AdminDashboard({
   initialData,
   initialReviews = [],
+  initialReservationsData = { reservations: [], rules: [], overrides: [] },
 }: {
   initialData: PortfolioData;
   initialReviews?: ClientReview[];
+  initialReservationsData?: AdminReservationsPayload;
 }) {
   const router = useRouter();
   const { theme } = useTheme();
@@ -32,6 +43,8 @@ export function AdminDashboard({
   const [savedSnapshot, setSavedSnapshot] = useState<PortfolioData>(initialData);
   const [draft, setDraft] = useState<PortfolioData>(initialData);
   const [reviews, setReviews] = useState<ClientReview[]>(initialReviews);
+  const [reservationsData, setReservationsData] =
+    useState<AdminReservationsPayload>(initialReservationsData);
   const [activeTab, setActiveTab] = useState<TabId>("projects");
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
@@ -200,11 +213,139 @@ export function AdminDashboard({
     }
   };
 
+  const handleRefreshReservations = async () => {
+    try {
+      const res = await fetch("/api/admin/reservations", { cache: "no-store" });
+      if (res.status === 401) {
+        router.push("/");
+        return;
+      }
+      if (!res.ok) {
+        showToast("error", "Could not load reservations.");
+        return;
+      }
+      const data = (await res.json()) as AdminReservationsPayload;
+      setReservationsData({
+        reservations: Array.isArray(data.reservations) ? data.reservations : [],
+        rules: Array.isArray(data.rules) ? data.rules : [],
+        overrides: Array.isArray(data.overrides) ? data.overrides : [],
+      });
+    } catch {
+      showToast("error", "Network error while refreshing reservations.");
+    }
+  };
+
+  const handleUpdateReservation = async (
+    id: number,
+    patch: {
+      status?: ReservationStatus;
+      adminNote?: string;
+      meetingUrl?: string;
+    }
+  ) => {
+    try {
+      const res = await fetch(`/api/admin/reservations/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (res.status === 401) {
+        router.push("/");
+        return;
+      }
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        reservation?: ClientReservation;
+        error?: string;
+      };
+      if (!res.ok || !payload.reservation) {
+        showToast("error", payload.error || "Could not update reservation.");
+        return;
+      }
+      setReservationsData((prev) => ({
+        ...prev,
+        reservations: prev.reservations.map((r) =>
+          r.id === id ? payload.reservation! : r
+        ),
+      }));
+      showToast("success", "Client reservation updated.");
+    } catch {
+      showToast("error", "Network error while updating reservation.");
+    }
+  };
+
+  const handleDeleteReservation = async (id: number) => {
+    try {
+      const res = await fetch(`/api/admin/reservations/${id}`, {
+        method: "DELETE",
+      });
+      if (res.status === 401) {
+        router.push("/");
+        return;
+      }
+      const payload = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !payload.ok) {
+        showToast("error", payload.error || "Could not delete reservation.");
+        return;
+      }
+      setReservationsData((prev) => ({
+        ...prev,
+        reservations: prev.reservations.filter((r) => r.id !== id),
+      }));
+      showToast("success", "Reservation permanently deleted.");
+    } catch {
+      showToast("error", "Network error while deleting reservation.");
+    }
+  };
+
+  const handleSaveSchedule = async (
+    rules: AvailabilityRule[],
+    overrides: AvailabilityOverride[]
+  ) => {
+    try {
+      const res = await fetch("/api/admin/schedule", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules, overrides }),
+      });
+      if (res.status === 401) {
+        router.push("/");
+        return;
+      }
+      const payload = (await res.json()) as {
+        ok?: boolean;
+        rules?: AvailabilityRule[];
+        overrides?: AvailabilityOverride[];
+        error?: string;
+      };
+      if (!res.ok || !payload.ok) {
+        showToast("error", payload.error || "Could not save schedule.");
+        return;
+      }
+      setReservationsData((prev) => ({
+        ...prev,
+        rules: payload.rules ?? rules,
+        overrides: payload.overrides ?? overrides,
+      }));
+      showToast("success", "Availability schedule saved and synced live.");
+    } catch {
+      showToast("error", "Network error while saving schedule.");
+    }
+  };
+
+  const activeQueueCount = reservationsData.reservations.filter(
+    (r) =>
+      r.status === "pending" ||
+      r.status === "confirmed" ||
+      r.status === "in_progress"
+  ).length;
+
   const tabs: { id: TabId; label: string }[] = [
     { id: "projects", label: `Projects (${draft.projects.length})` },
     { id: "resume", label: `Resume & Skills (${draft.profile.skills.length})` },
     { id: "contact", label: "Contact & Socials" },
     { id: "reviews", label: `Reviews (${reviews.length})` },
+    { id: "reservations", label: `Reservations (${activeQueueCount})` },
   ];
 
   return (
@@ -384,6 +525,18 @@ export function AdminDashboard({
             onToggleVisibility={handleToggleReviewVisibility}
             onDelete={handleDeleteReview}
             onRefresh={handleRefreshReviews}
+          />
+        )}
+
+        {activeTab === "reservations" && (
+          <ReservationsManager
+            reservations={reservationsData.reservations}
+            rules={reservationsData.rules}
+            overrides={reservationsData.overrides}
+            onRefresh={handleRefreshReservations}
+            onUpdateReservation={handleUpdateReservation}
+            onDeleteReservation={handleDeleteReservation}
+            onSaveSchedule={handleSaveSchedule}
           />
         )}
       </main>

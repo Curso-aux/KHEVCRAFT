@@ -27,5 +27,9 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.redirect(`${baseOrigin}/?auth_error=google#reviews`);
+  const errorRedirect = safeNext.startsWith("/reserve")
+    ? `${baseOrigin}/reserve?auth_error=google`
+    : `${baseOrigin}/?auth_error=google#reviews`;
+
+  return NextResponse.redirect(errorRedirect);
 }

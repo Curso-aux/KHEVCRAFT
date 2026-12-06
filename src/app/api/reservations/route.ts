@@ -1,0 +1,271 @@
+import { NextResponse } from "next/server";
+import { assertSameOrigin } from "@/lib/auth";
+import { StorageUnavailableError } from "@/lib/portfolio-store";
+import {
+  createClientReservation,
+  readPublicScheduleAndQueue,
+  readUserReservations,
+  ReservationConflictError,
+} from "@/lib/reservations-store";
+import { getVerifiedReviewer } from "@/lib/supabase-auth";
+import {
+  addDaysToDateString,
+  getManilaTimeString,
+  getManilaTodayDateString,
+  isValidIsoDate,
+  isValidSlotTime,
+} from "@/lib/schedule-utils";
+import { INPUT_LIMITS, sanitizeText } from "@/lib/validation";
+
+const RATE_WINDOW_MS = 1000 * 60 * 15; // 15 minutes
+const MAX_BOOKINGS_PER_WINDOW = 6;
+const MAX_BODY_BYTES = 8192;
+
+const rateMap = new Map<string, { count: number; resetAt: number }>();
+
+function getClientIp(request: Request): string {
+  const cfIp = request.headers.get("cf-connecting-ip");
+  if (cfIp) return cfIp.trim();
+  const forwarded = request.headers.get("x-forwarded-for");
+  if (forwarded) return forwarded.split(",")[0]?.trim() || "local";
+  return request.headers.get("x-real-ip") ?? "local";
+}
+
+function checkRateLimit(key: string): boolean {
+  const now = Date.now();
+  const entry = rateMap.get(key);
+  if (!entry || now >= entry.resetAt) {
+    rateMap.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= MAX_BOOKINGS_PER_WINDOW) return false;
+  entry.count += 1;
+  rateMap.set(key, entry);
+  return true;
+}
+
+export async function GET() {
+  const [scheduleAndQueue, verifiedUser] = await Promise.all([
+    readPublicScheduleAndQueue(),
+    getVerifiedReviewer(),
+  ]);
+
+  const myReservations = verifiedUser
+    ? await readUserReservations(verifiedUser.userId)
+    : [];
+
+  return NextResponse.json(
+    {
+      ...scheduleAndQueue,
+      myReservations,
+      client: verifiedUser
+        ? {
+            name: verifiedUser.name,
+            avatarUrl: verifiedUser.avatarUrl,
+            email: verifiedUser.email,
+          }
+        : null,
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
+
+export async function POST(request: Request) {
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json({ error: "Forbidden origin." }, { status: 403 });
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
+    return NextResponse.json(
+      { error: "Request payload is too large." },
+      { status: 413 }
+    );
+  }
+
+  const clientIp = getClientIp(request);
+  if (!checkRateLimit(clientIp)) {
+    return NextResponse.json(
+      { error: "Too many booking attempts. Please wait a few minutes." },
+      { status: 429 }
+    );
+  }
+
+  // Must be authenticated with Google OAuth so the queue shows their verified face
+  const verifiedUser = await getVerifiedReviewer();
+  if (!verifiedUser) {
+    return NextResponse.json(
+      {
+        error:
+          "Please sign in with your Google account first to reserve a schedule slot.",
+      },
+      { status: 401 }
+    );
+  }
+
+  let body: {
+    slotDate?: unknown;
+    slotTime?: unknown;
+    projectCategory?: unknown;
+    projectTitle?: unknown;
+    projectDetails?: unknown;
+    targetTimeline?: unknown;
+    budgetRange?: unknown;
+    preferredChannel?: unknown;
+    contactHandle?: unknown;
+  };
+
+  try {
+    body = (await request.json()) as typeof body;
+  } catch {
+    return NextResponse.json(
+      { error: "Invalid request payload." },
+      { status: 400 }
+    );
+  }
+
+  const slotDate =
+    typeof body.slotDate === "string" ? body.slotDate.trim() : "";
+  const slotTime =
+    typeof body.slotTime === "string" ? body.slotTime.trim() : "";
+
+  if (!isValidIsoDate(slotDate) || !isValidSlotTime(slotTime)) {
+    return NextResponse.json(
+      { error: "Please select a valid date and time slot." },
+      { status: 400 }
+    );
+  }
+
+  // Validate date window in Asia/Manila time (today through +60 days, and not in the past today)
+  const todayPht = getManilaTodayDateString();
+  const maxDatePht = addDaysToDateString(
+    todayPht,
+    INPUT_LIMITS.maxAdvanceBookingDays
+  );
+
+  if (slotDate < todayPht || slotDate > maxDatePht) {
+    return NextResponse.json(
+      {
+        error: `Please choose a date between today and ${INPUT_LIMITS.maxAdvanceBookingDays} days ahead.`,
+      },
+      { status: 400 }
+    );
+  }
+
+  if (slotDate === todayPht) {
+    const currentPhtTime = getManilaTimeString();
+    if (slotTime <= currentPhtTime) {
+      return NextResponse.json(
+        { error: "That time slot for today has already passed. Pick a later time." },
+        { status: 400 }
+      );
+    }
+  }
+
+  const rawTitle =
+    typeof body.projectTitle === "string" ? body.projectTitle.trim() : "";
+  if (
+    rawTitle.length < INPUT_LIMITS.reservationProjectTitleMin ||
+    rawTitle.length > INPUT_LIMITS.reservationProjectTitleMax
+  ) {
+    return NextResponse.json(
+      {
+        error: `Project title must be between ${INPUT_LIMITS.reservationProjectTitleMin} and ${INPUT_LIMITS.reservationProjectTitleMax} characters.`,
+      },
+      { status: 400 }
+    );
+  }
+
+  const rawDetails =
+    typeof body.projectDetails === "string" ? body.projectDetails.trim() : "";
+  if (
+    rawDetails.length < INPUT_LIMITS.reservationProjectDetailsMin ||
+    rawDetails.length > INPUT_LIMITS.reservationProjectDetailsMax
+  ) {
+    return NextResponse.json(
+      {
+        error: `Project details must be between ${INPUT_LIMITS.reservationProjectDetailsMin} and ${INPUT_LIMITS.reservationProjectDetailsMax} characters.`,
+      },
+      { status: 400 }
+    );
+  }
+
+  const projectCategory =
+    sanitizeText(body.projectCategory, INPUT_LIMITS.reservationCategoryMax) ||
+    "Web Application";
+  const projectTitle = sanitizeText(
+    rawTitle,
+    INPUT_LIMITS.reservationProjectTitleMax
+  );
+  const projectDetails = sanitizeText(
+    rawDetails,
+    INPUT_LIMITS.reservationProjectDetailsMax,
+    { multiline: true }
+  );
+  const targetTimeline =
+    sanitizeText(body.targetTimeline, INPUT_LIMITS.reservationTimelineMax) ||
+    "Flexible";
+  const budgetRange =
+    sanitizeText(body.budgetRange, INPUT_LIMITS.reservationBudgetMax) ||
+    "Let's Discuss";
+  const preferredChannel =
+    sanitizeText(body.preferredChannel, INPUT_LIMITS.reservationChannelMax) ||
+    "Google Meet";
+  const contactHandle = sanitizeText(
+    body.contactHandle,
+    INPUT_LIMITS.reservationContactHandleMax
+  );
+
+  try {
+    const reservation = await createClientReservation({
+      userId: verifiedUser.userId,
+      clientName: verifiedUser.name,
+      clientEmail: verifiedUser.email,
+      avatarUrl: verifiedUser.avatarUrl,
+      slotDate,
+      slotTime,
+      projectCategory,
+      projectTitle,
+      projectDetails,
+      targetTimeline,
+      budgetRange,
+      preferredChannel,
+      contactHandle,
+    });
+
+    const [latestSchedule, myReservations] = await Promise.all([
+      readPublicScheduleAndQueue(),
+      readUserReservations(verifiedUser.userId),
+    ]);
+
+    return NextResponse.json(
+      {
+        ok: true,
+        reservation,
+        ...latestSchedule,
+        myReservations,
+      },
+      { status: 201 }
+    );
+  } catch (err) {
+    if (err instanceof ReservationConflictError) {
+      return NextResponse.json(
+        { error: err.message },
+        { status: err.statusCode }
+      );
+    }
+    if (err instanceof StorageUnavailableError) {
+      return NextResponse.json({ error: err.message }, { status: 503 });
+    }
+    console.error(
+      JSON.stringify({
+        message: "Failed to create client reservation",
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+    return NextResponse.json(
+      { error: "Could not save your reservation. Please try again." },
+      { status: 500 }
+    );
+  }
+}

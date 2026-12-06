@@ -1,0 +1,654 @@
+import "server-only";
+import { revalidatePath } from "next/cache";
+import {
+  getSupabaseAdminClient,
+  getSupabaseReadClient,
+  getSupabaseTokenWriter,
+  isSupabaseConfigured,
+} from "@/lib/supabase";
+import { StorageUnavailableError } from "@/lib/portfolio-store";
+import {
+  addDaysToDateString,
+  getManilaTodayDateString,
+} from "@/lib/schedule-utils";
+import { INPUT_LIMITS } from "@/lib/validation";
+import type { Json } from "@/lib/database.types";
+import type {
+  AdminReservationsPayload,
+  AvailabilityOverride,
+  AvailabilityRule,
+  BookedSlot,
+  ClientReservation,
+  PublicQueueItem,
+  PublicScheduleQueueData,
+  ReservationStatus,
+} from "@/lib/types";
+
+export class ReservationConflictError extends Error {
+  statusCode: number;
+  constructor(message: string, statusCode = 409) {
+    super(message);
+    this.name = "ReservationConflictError";
+    this.statusCode = statusCode;
+  }
+}
+
+const VALID_STATUSES = new Set<ReservationStatus>([
+  "pending",
+  "confirmed",
+  "in_progress",
+  "completed",
+  "cancelled",
+]);
+
+function normalizeStatus(raw: unknown): ReservationStatus {
+  const s = String(raw ?? "pending") as ReservationStatus;
+  return VALID_STATUSES.has(s) ? s : "pending";
+}
+
+function normalizeReservation(raw: Record<string, unknown>): ClientReservation {
+  return {
+    id: Number(raw.id),
+    clientName: String(raw.clientName ?? raw.client_name ?? "Client").trim(),
+    clientEmail: String(raw.clientEmail ?? raw.client_email ?? "").trim(),
+    avatarUrl: String(raw.avatarUrl ?? raw.avatar_url ?? "").trim(),
+    slotDate: String(raw.slotDate ?? raw.slot_date ?? "").slice(0, 10),
+    slotTime: String(raw.slotTime ?? raw.slot_time ?? "").slice(0, 5),
+    projectCategory: String(
+      raw.projectCategory ?? raw.project_category ?? "Web Application"
+    ).trim(),
+    projectTitle: String(raw.projectTitle ?? raw.project_title ?? "").trim(),
+    projectDetails: String(
+      raw.projectDetails ?? raw.project_details ?? ""
+    ).trim(),
+    targetTimeline: String(
+      raw.targetTimeline ?? raw.target_timeline ?? "Flexible"
+    ).trim(),
+    budgetRange: String(
+      raw.budgetRange ?? raw.budget_range ?? "Let's Discuss"
+    ).trim(),
+    preferredChannel: String(
+      raw.preferredChannel ?? raw.preferred_channel ?? "Google Meet"
+    ).trim(),
+    contactHandle: String(
+      raw.contactHandle ?? raw.contact_handle ?? ""
+    ).trim(),
+    status: normalizeStatus(raw.status),
+    adminNote: String(raw.adminNote ?? raw.admin_note ?? "").trim(),
+    meetingUrl: String(raw.meetingUrl ?? raw.meeting_url ?? "").trim(),
+    createdAt: String(
+      raw.createdAt ?? raw.created_at ?? new Date().toISOString()
+    ),
+  };
+}
+
+function normalizeRule(raw: Record<string, unknown>): AvailabilityRule {
+  return {
+    dayOfWeek: Number(raw.dayOfWeek ?? raw.day_of_week ?? 0),
+    slotTime: String(raw.slotTime ?? raw.slot_time ?? "10:00").slice(0, 5),
+    isActive:
+      raw.isActive !== undefined
+        ? Boolean(raw.isActive)
+        : raw.is_active !== false,
+  };
+}
+
+function normalizeOverride(raw: Record<string, unknown>): AvailabilityOverride {
+  return {
+    overrideDate: String(
+      raw.overrideDate ?? raw.override_date ?? ""
+    ).slice(0, 10),
+    isBlocked:
+      raw.isBlocked !== undefined
+        ? Boolean(raw.isBlocked)
+        : raw.is_blocked !== false,
+    reason: String(raw.reason ?? "").trim(),
+  };
+}
+
+function normalizeBookedSlot(raw: Record<string, unknown>): BookedSlot {
+  return {
+    slotDate: String(raw.slotDate ?? raw.slot_date ?? "").slice(0, 10),
+    slotTime: String(raw.slotTime ?? raw.slot_time ?? "").slice(0, 5),
+    status: normalizeStatus(raw.status),
+  };
+}
+
+function normalizePublicQueueItem(raw: Record<string, unknown>): PublicQueueItem {
+  return {
+    id: Number(raw.id),
+    queueNumber: Number(raw.queueNumber ?? raw.queue_num ?? 1),
+    displayName: String(raw.displayName ?? "Client").trim(),
+    avatarUrl: String(raw.avatarUrl ?? "").trim(),
+    slotDate: String(raw.slotDate ?? "").slice(0, 10),
+    slotTime: String(raw.slotTime ?? "").slice(0, 5),
+    projectCategory: String(raw.projectCategory ?? "Web Application").trim(),
+    status: normalizeStatus(raw.status),
+  };
+}
+
+function revalidateReservationRoutes() {
+  try {
+    revalidatePath("/reserve");
+    revalidatePath("/admin");
+  } catch {
+    // Ignore outside request context
+  }
+}
+
+function mapBookingError(err: { code?: string; message?: string }): never {
+  const msg = err.message ?? "";
+  if (
+    err.code === "23505" ||
+    msg.includes("client_reservations_active_slot_uidx") ||
+    msg.includes("duplicate key")
+  ) {
+    throw new ReservationConflictError(
+      "That date and time slot was just reserved by another client. Please choose another open slot.",
+      409
+    );
+  }
+  if (msg.includes("DATE_BLOCKED")) {
+    throw new ReservationConflictError(
+      "That date is currently unavailable on Khevin's schedule. Please pick another date.",
+      409
+    );
+  }
+  if (msg.includes("SLOT_UNAVAILABLE")) {
+    throw new ReservationConflictError(
+      "That time slot is not open for booking. Please select an available time.",
+      400
+    );
+  }
+  if (msg.includes("MAX_ACTIVE_BOOKINGS")) {
+    throw new ReservationConflictError(
+      "You already have 2 active reservations in the queue. Please wait or cancel an existing booking first.",
+      409
+    );
+  }
+  throw new Error(msg || "Could not complete reservation.");
+}
+
+export async function readPublicScheduleAndQueue(): Promise<PublicScheduleQueueData> {
+  const empty: PublicScheduleQueueData = {
+    rules: [],
+    overrides: [],
+    bookedSlots: [],
+    queue: [],
+  };
+  const supabase = getSupabaseReadClient();
+  if (!supabase) return empty;
+
+  const fromDate = getManilaTodayDateString();
+  const toDate = addDaysToDateString(
+    fromDate,
+    INPUT_LIMITS.maxAdvanceBookingDays
+  );
+
+  try {
+    const { data, error } = await supabase.rpc(
+      "get_public_schedule_and_queue",
+      {
+        p_from_date: fromDate,
+        p_to_date: toDate,
+      }
+    );
+    if (error || !data || typeof data !== "object") {
+      throw error ?? new Error("Invalid schedule payload");
+    }
+
+    const obj = data as Record<string, unknown>;
+    return {
+      rules: Array.isArray(obj.rules)
+        ? obj.rules.map((r) => normalizeRule(r as Record<string, unknown>))
+        : [],
+      overrides: Array.isArray(obj.overrides)
+        ? obj.overrides.map((o) =>
+            normalizeOverride(o as Record<string, unknown>)
+          )
+        : [],
+      bookedSlots: Array.isArray(obj.bookedSlots)
+        ? obj.bookedSlots.map((b) =>
+            normalizeBookedSlot(b as Record<string, unknown>)
+          )
+        : [],
+      queue: Array.isArray(obj.queue)
+        ? obj.queue.map((q) =>
+            normalizePublicQueueItem(q as Record<string, unknown>)
+          )
+        : [],
+    };
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: "Failed to load public schedule & queue",
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+    return empty;
+  }
+}
+
+export async function readUserReservations(
+  userId: string
+): Promise<ClientReservation[]> {
+  if (!isSupabaseConfigured() || !userId) return [];
+  const supabaseAdmin = getSupabaseAdminClient();
+  const tokenWriter = getSupabaseTokenWriter();
+
+  try {
+    if (supabaseAdmin) {
+      const { data, error } = await supabaseAdmin
+        .from("client_reservations")
+        .select("*")
+        .eq("user_id", userId)
+        .order("slot_date", { ascending: true })
+        .order("slot_time", { ascending: true });
+      if (error) throw error;
+      return (data ?? []).map((row) =>
+        normalizeReservation(row as unknown as Record<string, unknown>)
+      );
+    }
+
+    if (tokenWriter) {
+      const { data, error } = await tokenWriter.client.rpc(
+        "admin_list_user_reservations",
+        { p_token: tokenWriter.token, p_user_id: userId }
+      );
+      if (error) throw error;
+      const list = Array.isArray(data) ? data : [];
+      return list.map((row) =>
+        normalizeReservation(row as unknown as Record<string, unknown>)
+      );
+    }
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: "Failed to read user reservations",
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+  }
+  return [];
+}
+
+export type CreateReservationInput = {
+  userId: string;
+  clientName: string;
+  clientEmail: string;
+  avatarUrl: string;
+  slotDate: string;
+  slotTime: string;
+  projectCategory: string;
+  projectTitle: string;
+  projectDetails: string;
+  targetTimeline: string;
+  budgetRange: string;
+  preferredChannel: string;
+  contactHandle: string;
+};
+
+export async function createClientReservation(
+  input: CreateReservationInput
+): Promise<ClientReservation> {
+  if (!isSupabaseConfigured()) {
+    throw new StorageUnavailableError(
+      "Supabase database is not configured yet."
+    );
+  }
+
+  const tokenWriter = getSupabaseTokenWriter();
+  const supabaseAdmin = getSupabaseAdminClient();
+
+  // Prefer the atomic SQL RPC (enforces availability rules, blocked dates, max-2 cap, and slot uniqueness in one DB call)
+  if (tokenWriter) {
+    const { data, error } = await tokenWriter.client.rpc(
+      "admin_create_reservation",
+      {
+        p_token: tokenWriter.token,
+        p_user_id: input.userId,
+        p_client_name: input.clientName,
+        p_client_email: input.clientEmail,
+        p_avatar_url: input.avatarUrl,
+        p_slot_date: input.slotDate,
+        p_slot_time: input.slotTime,
+        p_project_category: input.projectCategory,
+        p_project_title: input.projectTitle,
+        p_project_details: input.projectDetails,
+        p_target_timeline: input.targetTimeline,
+        p_budget_range: input.budgetRange,
+        p_preferred_channel: input.preferredChannel,
+        p_contact_handle: input.contactHandle,
+      }
+    );
+
+    if (error || !data) {
+      mapBookingError(error ?? { message: "Failed to create reservation." });
+    }
+
+    revalidateReservationRoutes();
+    return normalizeReservation(data as unknown as Record<string, unknown>);
+  }
+
+  if (supabaseAdmin) {
+    const { data, error } = await supabaseAdmin
+      .from("client_reservations")
+      .insert({
+        user_id: input.userId,
+        client_name: input.clientName,
+        client_email: input.clientEmail,
+        avatar_url: input.avatarUrl,
+        slot_date: input.slotDate,
+        slot_time: input.slotTime,
+        project_category: input.projectCategory,
+        project_title: input.projectTitle,
+        project_details: input.projectDetails,
+        target_timeline: input.targetTimeline,
+        budget_range: input.budgetRange,
+        preferred_channel: input.preferredChannel,
+        contact_handle: input.contactHandle,
+        status: "pending",
+      })
+      .select("*")
+      .single();
+
+    if (error || !data) {
+      mapBookingError(error ?? { message: "Failed to create reservation." });
+    }
+
+    revalidateReservationRoutes();
+    return normalizeReservation(data as unknown as Record<string, unknown>);
+  }
+
+  throw new StorageUnavailableError(
+    "Supabase write credentials are not configured on the server."
+  );
+}
+
+export async function cancelUserReservation(
+  id: number,
+  userId: string
+): Promise<boolean> {
+  const tokenWriter = getSupabaseTokenWriter();
+  const supabaseAdmin = getSupabaseAdminClient();
+
+  if (tokenWriter) {
+    const { data, error } = await tokenWriter.client.rpc(
+      "admin_cancel_user_reservation",
+      {
+        p_token: tokenWriter.token,
+        p_id: id,
+        p_user_id: userId,
+      }
+    );
+    if (error) throw new Error(error.message);
+    revalidateReservationRoutes();
+    return Boolean(data);
+  }
+
+  if (supabaseAdmin) {
+    const { error, count } = await supabaseAdmin
+      .from("client_reservations")
+      .update({ status: "cancelled" }, { count: "exact" })
+      .eq("id", id)
+      .eq("user_id", userId)
+      .in("status", ["pending", "confirmed"]);
+    if (error) throw new Error(error.message);
+    revalidateReservationRoutes();
+    return (count ?? 0) > 0;
+  }
+
+  throw new StorageUnavailableError(
+    "Supabase write credentials are not configured on the server."
+  );
+}
+
+export async function readAllReservationsAdmin(): Promise<AdminReservationsPayload> {
+  const empty: AdminReservationsPayload = {
+    reservations: [],
+    rules: [],
+    overrides: [],
+  };
+  if (!isSupabaseConfigured()) return empty;
+
+  const tokenWriter = getSupabaseTokenWriter();
+  const supabaseAdmin = getSupabaseAdminClient();
+
+  try {
+    if (tokenWriter) {
+      const { data, error } = await tokenWriter.client.rpc(
+        "admin_list_reservations",
+        { p_token: tokenWriter.token }
+      );
+      if (error || !data || typeof data !== "object") {
+        throw error ?? new Error("Invalid admin reservations payload");
+      }
+      const obj = data as Record<string, unknown>;
+      return {
+        reservations: Array.isArray(obj.reservations)
+          ? obj.reservations.map((r) =>
+              normalizeReservation(r as Record<string, unknown>)
+            )
+          : [],
+        rules: Array.isArray(obj.rules)
+          ? obj.rules.map((r) => normalizeRule(r as Record<string, unknown>))
+          : [],
+        overrides: Array.isArray(obj.overrides)
+          ? obj.overrides.map((o) =>
+              normalizeOverride(o as Record<string, unknown>)
+            )
+          : [],
+      };
+    }
+
+    if (supabaseAdmin) {
+      const [resRes, rulesRes, overridesRes] = await Promise.all([
+        supabaseAdmin
+          .from("client_reservations")
+          .select("*")
+          .order("slot_date", { ascending: true })
+          .order("slot_time", { ascending: true }),
+        supabaseAdmin
+          .from("availability_rules")
+          .select("*")
+          .order("day_of_week", { ascending: true })
+          .order("slot_time", { ascending: true }),
+        supabaseAdmin
+          .from("availability_overrides")
+          .select("*")
+          .order("override_date", { ascending: true }),
+      ]);
+      if (resRes.error) throw resRes.error;
+      return {
+        reservations: (resRes.data ?? []).map((r) =>
+          normalizeReservation(r as unknown as Record<string, unknown>)
+        ),
+        rules: (rulesRes.data ?? []).map((r) =>
+          normalizeRule(r as unknown as Record<string, unknown>)
+        ),
+        overrides: (overridesRes.data ?? []).map((o) =>
+          normalizeOverride(o as unknown as Record<string, unknown>)
+        ),
+      };
+    }
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        message: "Failed to read admin reservations",
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+  }
+  return empty;
+}
+
+export async function updateReservationAdmin(
+  id: number,
+  patch: {
+    status?: ReservationStatus;
+    adminNote?: string;
+    meetingUrl?: string;
+  }
+): Promise<ClientReservation | null> {
+  const tokenWriter = getSupabaseTokenWriter();
+  const supabaseAdmin = getSupabaseAdminClient();
+
+  if (tokenWriter) {
+    const { data, error } = await tokenWriter.client.rpc(
+      "admin_update_reservation",
+      {
+        p_token: tokenWriter.token,
+        p_id: id,
+        p_status: patch.status ?? "",
+        p_admin_note: patch.adminNote ?? "",
+        p_meeting_url: patch.meetingUrl ?? "",
+      }
+    );
+    if (error) {
+      if (error.code === "23505") {
+        throw new ReservationConflictError(
+          "Cannot re-activate this booking because another active reservation already occupies that date & time.",
+          409
+        );
+      }
+      throw new Error(error.message);
+    }
+    revalidateReservationRoutes();
+    return data
+      ? normalizeReservation(data as unknown as Record<string, unknown>)
+      : null;
+  }
+
+  if (supabaseAdmin) {
+    const updateObj: {
+      status?: ReservationStatus;
+      admin_note?: string;
+      meeting_url?: string;
+    } = {};
+    if (patch.status) updateObj.status = patch.status;
+    if (patch.adminNote !== undefined) updateObj.admin_note = patch.adminNote;
+    if (patch.meetingUrl !== undefined) updateObj.meeting_url = patch.meetingUrl;
+
+    const { data, error } = await supabaseAdmin
+      .from("client_reservations")
+      .update(updateObj)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle();
+
+    if (error) {
+      if (error.code === "23505") {
+        throw new ReservationConflictError(
+          "Cannot re-activate this booking because another active reservation already occupies that date & time.",
+          409
+        );
+      }
+      throw new Error(error.message);
+    }
+    revalidateReservationRoutes();
+    return data
+      ? normalizeReservation(data as unknown as Record<string, unknown>)
+      : null;
+  }
+
+  throw new StorageUnavailableError(
+    "Supabase write credentials are not configured on the server."
+  );
+}
+
+export async function deleteReservationAdmin(id: number): Promise<boolean> {
+  const tokenWriter = getSupabaseTokenWriter();
+  const supabaseAdmin = getSupabaseAdminClient();
+
+  if (tokenWriter) {
+    const { data, error } = await tokenWriter.client.rpc(
+      "admin_delete_reservation",
+      {
+        p_token: tokenWriter.token,
+        p_id: id,
+      }
+    );
+    if (error) throw new Error(error.message);
+    revalidateReservationRoutes();
+    return Boolean(data);
+  }
+
+  if (supabaseAdmin) {
+    const { error, count } = await supabaseAdmin
+      .from("client_reservations")
+      .delete({ count: "exact" })
+      .eq("id", id);
+    if (error) throw new Error(error.message);
+    revalidateReservationRoutes();
+    return (count ?? 0) > 0;
+  }
+
+  throw new StorageUnavailableError(
+    "Supabase write credentials are not configured on the server."
+  );
+}
+
+export async function saveAvailabilityScheduleAdmin(
+  rules: AvailabilityRule[],
+  overrides: AvailabilityOverride[]
+): Promise<void> {
+  const tokenWriter = getSupabaseTokenWriter();
+  const supabaseAdmin = getSupabaseAdminClient();
+
+  if (tokenWriter) {
+    const { error } = await tokenWriter.client.rpc("admin_save_availability", {
+      p_token: tokenWriter.token,
+      p_rules: rules as unknown as Json,
+      p_overrides: overrides as unknown as Json,
+    });
+    if (error) throw new Error(error.message);
+    revalidateReservationRoutes();
+    return;
+  }
+
+  if (supabaseAdmin) {
+    const { error: delRulesErr } = await supabaseAdmin
+      .from("availability_rules")
+      .delete()
+      .gt("id", 0);
+    if (delRulesErr) throw new Error(delRulesErr.message);
+
+    if (rules.length > 0) {
+      const { error: insRulesErr } = await supabaseAdmin
+        .from("availability_rules")
+        .insert(
+          rules.map((r) => ({
+            day_of_week: r.dayOfWeek,
+            slot_time: r.slotTime,
+            is_active: r.isActive,
+          }))
+        );
+      if (insRulesErr) throw new Error(insRulesErr.message);
+    }
+
+    const { error: delOvErr } = await supabaseAdmin
+      .from("availability_overrides")
+      .delete()
+      .gt("id", 0);
+    if (delOvErr) throw new Error(delOvErr.message);
+
+    if (overrides.length > 0) {
+      const { error: insOvErr } = await supabaseAdmin
+        .from("availability_overrides")
+        .insert(
+          overrides.map((o) => ({
+            override_date: o.overrideDate,
+            is_blocked: o.isBlocked,
+            reason: o.reason,
+          }))
+        );
+      if (insOvErr) throw new Error(insOvErr.message);
+    }
+    revalidateReservationRoutes();
+    return;
+  }
+
+  throw new StorageUnavailableError(
+    "Supabase write credentials are not configured on the server."
+  );
+}
