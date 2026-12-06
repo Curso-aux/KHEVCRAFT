@@ -1,24 +1,62 @@
 "use client";
 
-import { Suspense } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Suspense, useRef } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
+import type * as THREE from "three";
+import { easing } from "maath";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
-import { useTheme } from "@/components/providers/ThemeProvider";
+import { useTheme, type Theme } from "@/components/providers/ThemeProvider";
 import type { Project } from "@/lib/types";
 import { LaptopCarousel } from "./LaptopCarousel";
 import { CameraRig } from "./CameraRig";
+import { OfficeRoom } from "./OfficeRoom";
 
 type SceneProps = {
   projects: Project[];
 };
 
+function AmbientRig({ theme }: { theme: Theme }) {
+  const isLight = theme === "light";
+  const ambRef = useRef<THREE.AmbientLight>(null);
+  const keyRef = useRef<THREE.DirectionalLight>(null);
+  const rimRef = useRef<THREE.DirectionalLight>(null);
+
+  useFrame((_, delta) => {
+    if (ambRef.current) {
+      easing.damp(ambRef.current, "intensity", isLight ? 0.95 : 0.34, 0.55, delta);
+    }
+    if (keyRef.current) {
+      easing.damp(keyRef.current, "intensity", isLight ? 1.55 : 0.92, 0.55, delta);
+    }
+    if (rimRef.current) {
+      easing.damp(rimRef.current, "intensity", isLight ? 0.72 : 0.55, 0.55, delta);
+    }
+  });
+
+  return (
+    <>
+      <ambientLight ref={ambRef} intensity={isLight ? 0.95 : 0.34} />
+      <directionalLight
+        ref={keyRef}
+        position={[3.5, 5.2, 4.5]}
+        intensity={isLight ? 1.55 : 0.92}
+        color={isLight ? "#fffbf2" : "#dbeafe"}
+      />
+      <directionalLight
+        ref={rimRef}
+        position={[-4.5, 2.5, 2.5]}
+        intensity={isLight ? 0.72 : 0.55}
+        color={isLight ? "#fef3c7" : "#93c5fd"}
+      />
+    </>
+  );
+}
+
 export default function Scene({ projects }: SceneProps) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const { theme } = useTheme();
   const isLight = theme === "light";
-
-  const fogColor = isLight ? "#f6f4ef" : "#0b0b0c";
 
   return (
     <Canvas
@@ -26,83 +64,75 @@ export default function Scene({ projects }: SceneProps) {
       camera={{ position: [0, 0.4, 6.5], fov: 35 }}
       gl={{
         antialias: true,
-        alpha: true,
         powerPreference: "high-performance",
       }}
       className={
         isDesktop ? "h-full w-full touch-none" : "h-full w-full touch-pan-y"
       }
     >
-      <fog attach="fog" args={[fogColor, isLight ? 8.8 : 8.5, 16.5]} />
+      <color attach="background" args={[isLight ? "#e8e3d9" : "#0b0c12"]} />
 
-      {/* Architectural Studio Lighting synced with the office backdrop */}
-      <ambientLight intensity={isLight ? 0.92 : 0.48} />
-      <directionalLight
-        position={[3.5, 5.5, 4.5]}
-        intensity={isLight ? 1.68 : 1.45}
-        color={isLight ? "#fffdf7" : "#fff4e6"}
-      />
-      <directionalLight
-        position={[-4.5, 2.5, -2]}
-        intensity={isLight ? 0.72 : 0.65}
-        color={isLight ? "#f1efe9" : "#d6c8b8"}
-      />
+      <AmbientRig theme={theme} />
 
       <Environment resolution={256}>
-        {/* Overhead architectural studio light */}
+        {/* Overhead office ceiling light */}
         <Lightformer
           form="rect"
-          intensity={isLight ? 3.8 : 3.2}
+          intensity={isLight ? 3.4 : 2.2}
           position={[0, 5.5, 2.2]}
           rotation={[Math.PI / 2, 0, 0]}
           scale={[9, 4.5, 1]}
-          color={isLight ? "#fffdf9" : "#fff5e6"}
+          color={isLight ? "#fffdf9" : "#ffe7c2"}
         />
-        {/* Left window daylight / evening city rim */}
+        {/* Left panoramic window reflection (morning sunlight / night moonlight) */}
         <Lightformer
           form="rect"
-          intensity={isLight ? 3.2 : 2.6}
-          position={[-5.2, 2.2, 3]}
+          intensity={isLight ? 3.5 : 2.4}
+          position={[-5.2, 2.2, 2.5]}
           rotation={[0, Math.PI / 3, 0]}
-          scale={[5.5, 4.2, 1]}
-          color={isLight ? "#ffffff" : "#f5e3cc"}
+          scale={[5.5, 4.4, 1]}
+          color={isLight ? "#fff3d6" : "#a8c7fa"}
         />
-        {/* Right subtle studio bounce */}
+        {/* Right warm desk-lamp reflection */}
         <Lightformer
           form="rect"
-          intensity={isLight ? 2.8 : 2.3}
+          intensity={isLight ? 2.4 : 2.6}
           position={[5.2, -0.5, 3]}
           rotation={[0, -Math.PI / 3, 0]}
           scale={[5.5, 4, 1]}
-          color={isLight ? "#f8fafc" : "#e4e4e7"}
+          color={isLight ? "#f8fafc" : "#ffd29d"}
         />
-        {/* Warm walnut / travertine desk bounce underneath */}
+        {/* Walnut desk bounce underneath */}
         <Lightformer
           form="rect"
-          intensity={isLight ? 2.2 : 1.7}
+          intensity={isLight ? 2.0 : 1.4}
           position={[0, -4, 4]}
           rotation={[-Math.PI / 2.5, 0, 0]}
           scale={[8.5, 3, 1]}
-          color={isLight ? "#e8e2d8" : "#6b5542"}
+          color={isLight ? "#cbbba8" : "#5e4633"}
         />
       </Environment>
 
+      {/* Unified 3D Executive Office Room (Night with Moon <-> Morning with Sun) */}
+      <OfficeRoom theme={theme} />
+
       <Suspense fallback={null}>
         <LaptopCarousel
-          axis={isDesktop ? "vertical" : "horizontal"}
+          axis="horizontal"
+          isDesktop={isDesktop}
           projects={projects}
           theme={theme}
         />
       </Suspense>
 
-      {/* Soft grounded shadow directly onto the office desk surface */}
+      {/* Soft grounded shadow directly onto the 3D leather desk mat */}
       <ContactShadows
-        position={[0, -1.06, 0]}
-        opacity={isLight ? 0.34 : 0.68}
-        scale={7.2}
-        blur={2.2}
-        far={2.6}
-        color={isLight ? "#2a241d" : "#000000"}
+        position={[0, -1.03, -0.16]}
+        opacity={isLight ? 0.45 : 0.72}
+        scale={6.4}
+        blur={1.9}
+        far={2.2}
+        color="#09080a"
       />
 
       <CameraRig />

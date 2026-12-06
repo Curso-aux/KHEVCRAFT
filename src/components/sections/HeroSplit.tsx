@@ -28,10 +28,6 @@ export function HeroSplit() {
     x: 50,
     y: 50,
   });
-  const [stageParallax, setStageParallax] = useState<{ x: number; y: number }>({
-    x: 0,
-    y: 0,
-  });
 
   const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
   const activeAccent = projects[safeIndex]?.accent ?? "#E8173A";
@@ -99,90 +95,28 @@ export function HeroSplit() {
         }}
       />
 
-      {/* Left Column: Classy Executive Office Backdrop + 3D Laptop Carousel */}
+      {/* Left Column: Real 3D Executive Office Room + 3D Laptop Carousel */}
       <div
         onMouseEnter={() => {
           if (useCarouselStore.getState().selectedSlug === null) {
             setCursor("scroll");
           }
         }}
-        onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect();
-          const nx = (e.clientX - rect.left) / rect.width - 0.5;
-          const ny = (e.clientY - rect.top) / rect.height - 0.5;
-          setStageParallax({ x: -nx * 16, y: -ny * 12 });
-        }}
-        onMouseLeave={() => {
-          setStageParallax({ x: 0, y: 0 });
-          setCursor("default");
-        }}
-        className="relative h-[40svh] min-h-[275px] max-h-[395px] sm:h-[46svh] sm:max-h-[445px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none overflow-hidden"
+        onMouseLeave={() => setCursor("default")}
+        className="relative h-[40svh] min-h-[275px] max-h-[400px] sm:h-[46svh] sm:max-h-[450px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none overflow-hidden"
       >
-        {/* Architectural Executive Office Studio Backdrop (Dark Night / Light Morning) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
-        >
-          <div
-            className="relative h-full w-full transition-transform duration-500 ease-out will-change-transform"
-            style={{
-              transform: `translate3d(${stageParallax.x}px, ${stageParallax.y}px, 0) scale(1.07)`,
-            }}
-          >
-            <Image
-              src="/studio/office-dark.jpg"
-              alt=""
-              fill
-              priority
-              unoptimized
-              sizes="(max-width: 1024px) 100vw, 55vw"
-              className={`object-cover object-center transition-opacity duration-700 ${
-                isLight ? "opacity-0" : "opacity-85 brightness-[0.86] contrast-[1.05]"
-              }`}
-            />
-            <Image
-              src="/studio/office-light.jpg"
-              alt=""
-              fill
-              priority
-              unoptimized
-              sizes="(max-width: 1024px) 100vw, 55vw"
-              className={`object-cover object-center transition-opacity duration-700 ${
-                isLight ? "opacity-92 brightness-[0.98]" : "opacity-0"
-              }`}
-            />
-          </div>
-
-          {/* Subtle ambient project-accent room light tint */}
-          <div
-            className="absolute inset-0 transition-all duration-700"
-            style={{
-              background: isLight
-                ? `radial-gradient(ellipse 62% 58% at 50% 48%, ${activeAccent}14 0%, transparent 72%)`
-                : `radial-gradient(ellipse 60% 56% at 50% 48%, ${activeAccent}1f 0%, rgba(11,11,12,0.34) 76%)`,
-            }}
-          />
-
-          {/* Seamless studio vignettes blending the office into the Hero canvas */}
-          <div className="absolute inset-x-0 top-0 h-16 lg:h-20 bg-gradient-to-b from-bg via-bg/65 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 h-16 lg:h-24 bg-gradient-to-t from-bg via-bg/70 to-transparent" />
-          <div className="hidden lg:block absolute inset-y-0 right-0 w-24 xl:w-32 bg-gradient-to-l from-bg via-bg/75 to-transparent" />
-          <div className="hidden lg:block absolute inset-y-0 left-0 w-14 bg-gradient-to-r from-bg/75 to-transparent" />
-        </div>
-
-        {/* Transparent 3D WebGL Laptop Carousel floating over the office desk */}
         <div className="relative z-10 h-full w-full">
           <Scene projects={projects} />
         </div>
 
-        {/* Soft edge fade over upper/lower rotating carousel laptops */}
+        {/* Seamless studio edge blending into the Hero layout */}
         <div
           aria-hidden="true"
-          className="pointer-events-none hidden lg:block absolute inset-x-0 top-0 h-14 z-[15] bg-gradient-to-b from-bg via-bg/50 to-transparent"
+          className="pointer-events-none hidden lg:block absolute inset-y-0 right-0 w-20 xl:w-28 z-[15] bg-gradient-to-l from-bg via-bg/55 to-transparent"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none hidden lg:block absolute inset-x-0 bottom-0 h-16 z-[15] bg-gradient-to-t from-bg via-bg/55 to-transparent"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-14 z-[15] bg-gradient-to-t from-bg/85 via-bg/30 to-transparent"
         />
 
         <Loader />

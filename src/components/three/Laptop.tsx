@@ -287,9 +287,9 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
     }
 
     if (innerRef.current) {
-      const targetRotY = isActive && !isSelected ? state.pointer.x * 0.24 : 0;
+      const targetRotY = isActive && !isSelected ? state.pointer.x * 0.12 : 0;
       const targetRotX =
-        0.13 + (isActive && !isSelected ? -state.pointer.y * 0.08 : 0);
+        0.045 + (isActive && !isSelected ? -state.pointer.y * 0.025 : 0);
 
       easing.damp(innerRef.current.rotation, "y", targetRotY, 0.25, delta);
       easing.damp(innerRef.current.rotation, "x", targetRotX, 0.25, delta);
@@ -330,7 +330,7 @@ export function Laptop({ project, index, distRef, theme }: LaptopProps) {
       onPointerOut={handlePointerOut}
       onClick={handleClick}
     >
-      <group ref={innerRef} position={[0, -0.84, 0]} rotation={[0.13, 0, 0]}>
+      <group ref={innerRef} position={[0, -0.96, 0]} rotation={[0.1, 0, 0]}>
         {/* ==================== UNIBODY LOWER CHASSIS ==================== */}
         <RoundedBox args={[3.12, 0.094, 2.12]} radius={0.042} smoothness={5}>
           <meshStandardMaterial

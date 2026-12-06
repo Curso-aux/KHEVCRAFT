@@ -13,13 +13,14 @@ import { Laptop } from "./Laptop";
 
 type LaptopCarouselProps = {
   axis: "vertical" | "horizontal";
+  isDesktop?: boolean;
   projects: Project[];
   theme: Theme;
 };
 
 const VERTICAL_THETA = 0.62;
 const VERTICAL_RADIUS = 4.6;
-const HORIZONTAL_THETA = 0.64;
+const HORIZONTAL_THETA = 0.74;
 const HORIZONTAL_RADIUS = 5.4;
 
 function wrappedDistance(index: number, offset: number, count: number): number {
@@ -27,7 +28,12 @@ function wrappedDistance(index: number, offset: number, count: number): number {
   return (((index - offset) % count) + count * 1.5) % count - count / 2;
 }
 
-export function LaptopCarousel({ axis, projects, theme }: LaptopCarouselProps) {
+export function LaptopCarousel({
+  axis,
+  isDesktop = true,
+  projects,
+  theme,
+}: LaptopCarouselProps) {
   const { gl } = useThree();
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
@@ -63,8 +69,8 @@ export function LaptopCarousel({ axis, projects, theme }: LaptopCarouselProps) {
 
     const handleWheel = (e: WheelEvent) => {
       if (useCarouselStore.getState().selectedSlug !== null) return;
-      // On mobile/tablet horizontal mode, let vertical wheel scroll the page naturally
-      if (axis === "horizontal" && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+      // On mobile/tablet touch viewports, let vertical wheel scroll the page naturally
+      if (!isDesktop && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
         return;
       }
       e.preventDefault();
@@ -107,11 +113,9 @@ export function LaptopCarousel({ axis, projects, theme }: LaptopCarouselProps) {
       activePointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
-      // In horizontal touch mode, defer locking so vertical finger swipes can scroll the page
+      // On mobile/tablet touch, defer locking so vertical finger swipes can scroll the page
       dragLock =
-        axis === "horizontal" && e.pointerType === "touch"
-          ? "pending"
-          : "carousel";
+        !isDesktop && e.pointerType === "touch" ? "pending" : "carousel";
 
       if (dragLock === "carousel") {
         try {
@@ -198,7 +202,7 @@ export function LaptopCarousel({ axis, projects, theme }: LaptopCarouselProps) {
       container.removeEventListener("pointerup", finishDrag);
       container.removeEventListener("pointercancel", finishDrag);
     };
-  }, [gl, axis, step]);
+  }, [gl, axis, isDesktop, step]);
 
   useFrame((_, delta) => {
     const dampTime = prefersReducedMotion ? 0.1 : 0.2;
@@ -220,14 +224,14 @@ export function LaptopCarousel({ axis, projects, theme }: LaptopCarouselProps) {
         const z = (Math.cos(angle) - 1) * VERTICAL_RADIUS;
         slot.position.set(0, -Math.sin(angle) * VERTICAL_RADIUS, z);
         slot.rotation.set(angle * 0.9, 0, 0);
+        slot.visible = Math.abs(d) < 2.3;
       } else {
         const angle = d * HORIZONTAL_THETA;
         const z = (Math.cos(angle) - 1) * HORIZONTAL_RADIUS;
         slot.position.set(Math.sin(angle) * HORIZONTAL_RADIUS, 0, z);
-        slot.rotation.set(0, angle * 0.65, 0);
+        slot.rotation.set(0, angle * 0.55, 0);
+        slot.visible = Math.abs(d) < 1.55;
       }
-
-      slot.visible = Math.abs(d) < 2.3;
     }
   });
 
