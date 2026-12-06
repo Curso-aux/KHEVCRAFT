@@ -70,7 +70,7 @@ export function ResumeEditor({
   return (
     <div className="grid gap-6 md:grid-cols-[270px_1fr] items-start">
       {/* Left: Portrait Card */}
-      <div className="rounded-2xl border border-line bg-[#111113] p-5 space-y-4">
+      <div className="w-full max-w-xs mx-auto md:max-w-none md:mx-0 rounded-2xl border border-line bg-[#111113] p-4 sm:p-5 space-y-4">
         <p className="font-mono text-[11px] uppercase tracking-widest text-muted">
           Profile Portrait
         </p>
@@ -120,8 +120,8 @@ export function ResumeEditor({
       </div>
 
       {/* Right: Profile Fields & Skills */}
-      <div className="space-y-6">
-        <div className="rounded-2xl border border-line bg-[#111113] p-6 sm:p-8 space-y-5">
+      <div className="space-y-6 min-w-0">
+        <div className="rounded-2xl border border-line bg-[#111113] p-4 sm:p-6 lg:p-8 space-y-5">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
             Personal &amp; Academic Details
           </p>
@@ -226,7 +226,7 @@ export function ResumeEditor({
         </div>
 
         {/* Skills Manager */}
-        <div className="rounded-2xl border border-line bg-[#111113] p-6 sm:p-8 space-y-6">
+        <div className="rounded-2xl border border-line bg-[#111113] p-4 sm:p-6 lg:p-8 space-y-6">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted">
             Programming Languages &amp; Technologies ({profile.skills.length})
           </p>

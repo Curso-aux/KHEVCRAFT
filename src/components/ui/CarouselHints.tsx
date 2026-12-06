@@ -30,8 +30,8 @@ export function CarouselHints() {
   return (
     <>
       {/* Top Interactive Badge */}
-      <div className="pointer-events-none absolute top-16 lg:top-20 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full border border-line/80 bg-bg/75 px-3.5 py-1.5 backdrop-blur-md whitespace-nowrap">
-        <span className="relative flex h-2 w-2">
+      <div className="pointer-events-none absolute top-2.5 sm:top-3 lg:top-20 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-full border border-line/80 bg-bg/80 px-3 sm:px-3.5 py-1 sm:py-1.5 backdrop-blur-md whitespace-nowrap max-w-[calc(100%-2rem)]">
+        <span className="relative flex h-2 w-2 shrink-0">
           {!prefersReducedMotion && (
             <span
               className="absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"
@@ -43,10 +43,15 @@ export function CarouselHints() {
             style={{ backgroundColor: activeAccent }}
           />
         </span>
-        <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.16em] text-fg/80">
-          {isDesktop
-            ? "Interactive 3D · Click laptop to preview"
-            : "Interactive 3D · Tap laptop to preview"}
+        <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.16em] text-fg/85 truncate">
+          {isDesktop ? (
+            "Interactive 3D · Click laptop to preview"
+          ) : (
+            <>
+              <span className="hidden sm:inline">Interactive 3D · </span>
+              Tap laptop to preview
+            </>
+          )}
         </span>
       </div>
 
@@ -120,13 +125,13 @@ export function CarouselHints() {
       {/* Mobile Left / Right Prev & Next Controls */}
       <div
         onPointerDown={(e) => e.stopPropagation()}
-        className="flex lg:hidden pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 z-20 items-center justify-between"
+        className="flex lg:hidden pointer-events-none absolute inset-x-3 sm:inset-x-4 top-1/2 -translate-y-1/2 z-20 items-center justify-between"
       >
         <button
           type="button"
           aria-label="Previous project"
           onClick={prev}
-          className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-line/90 bg-bg/75 text-xs text-fg/85 backdrop-blur-md active:scale-95"
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-bg/80 text-sm text-fg/90 backdrop-blur-md active:scale-95"
         >
           ←
         </button>
@@ -134,14 +139,17 @@ export function CarouselHints() {
           type="button"
           aria-label="Next project"
           onClick={next}
-          className="pointer-events-auto flex h-8 w-8 items-center justify-center rounded-full border border-line/90 bg-bg/75 text-xs text-fg/85 backdrop-blur-md active:scale-95"
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-bg/80 text-sm text-fg/90 backdrop-blur-md active:scale-95"
         >
           →
         </button>
       </div>
 
-      {/* Bottom-Center Scroll Mouse Indicator (Desktop) / Swipe Hint (Mobile) */}
-      <div className="pointer-events-none absolute bottom-3 lg:bottom-6 left-1/2 -translate-x-1/2 z-20">
+      {/* Bottom-Center Scroll Mouse Indicator (Desktop) / Pagination + Swipe Hint (Mobile) */}
+      <div
+        onPointerDown={(e) => e.stopPropagation()}
+        className="pointer-events-none absolute bottom-2 sm:bottom-3 lg:bottom-6 left-1/2 -translate-x-1/2 z-20"
+      >
         {isDesktop ? (
           <div className="flex items-center gap-3 rounded-full border border-line/80 bg-bg/75 px-4 py-2 backdrop-blur-md whitespace-nowrap">
             {/* Animated Mouse Icon */}
@@ -204,24 +212,40 @@ export function CarouselHints() {
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-2.5 rounded-full border border-line/80 bg-bg/75 px-3.5 py-1.5 backdrop-blur-md whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.15em] text-fg/80">
-            <motion.span
-              aria-hidden="true"
-              animate={prefersReducedMotion ? undefined : { x: [-2, 1, -2] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-              style={{ color: activeAccent }}
+          <div className="pointer-events-auto flex items-center gap-2.5 rounded-full border border-line/80 bg-bg/80 px-3 py-1.5 backdrop-blur-md whitespace-nowrap">
+            <div
+              role="tablist"
+              aria-label="Project carousel"
+              className="flex items-center gap-1"
             >
-              ←
-            </motion.span>
-            <span>Swipe to browse</span>
-            <motion.span
-              aria-hidden="true"
-              animate={prefersReducedMotion ? undefined : { x: [2, -1, 2] }}
-              transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-              style={{ color: activeAccent }}
-            >
-              →
-            </motion.span>
+              {projects.map((project, i) => {
+                const isActive = i === safeIndex;
+                return (
+                  <button
+                    key={project.slug}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Go to ${project.title}`}
+                    onClick={() => goTo(i)}
+                    className="flex items-center justify-center p-1 rounded-full"
+                  >
+                    <span
+                      style={{
+                        backgroundColor: isActive ? project.accent : undefined,
+                      }}
+                      className={`block rounded-full transition-all duration-300 ${
+                        isActive ? "h-1.5 w-5" : "h-1.5 w-1.5 bg-white/30"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+            <span className="h-3 w-px bg-line" aria-hidden="true" />
+            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-fg/80 tabular-nums">
+              {indexLabel}/{totalLabel} · Swipe
+            </span>
           </div>
         )}
       </div>

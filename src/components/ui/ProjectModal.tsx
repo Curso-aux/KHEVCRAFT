@@ -69,7 +69,7 @@ export function ProjectModal() {
           exit={{ opacity: 0 }}
           transition={{ duration: dur }}
           onClick={closeProject}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 sm:p-6 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-2.5 sm:p-6 backdrop-blur-md"
         >
           <motion.div
             role="dialog"
@@ -80,19 +80,24 @@ export function ProjectModal() {
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: dur, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-5xl max-h-[90svh] overflow-y-auto rounded-2xl border border-line bg-[#111113] p-6 sm:p-8 lg:p-10 shadow-2xl"
+            className="studio-card relative w-full max-w-5xl max-h-[92dvh] overflow-y-auto overscroll-contain rounded-2xl p-4 sm:p-8 lg:p-10 shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-6 border-b border-line pb-6">
-              <div>
-                <p className="font-mono text-xs uppercase tracking-widest text-muted mb-3">
-                  {String(projectIndex + 1).padStart(2, "0")} /{" "}
-                  {String(projects.length).padStart(2, "0")} · {project.year} ·{" "}
+            <div className="flex items-start justify-between gap-3 sm:gap-6 border-b border-white/[0.08] pb-4 sm:pb-6">
+              <div className="min-w-0">
+                <p className="text-xs font-light tracking-[0.02em] text-fg/50 mb-2 sm:mb-3">
+                  <span className="font-mono text-[11px] text-fg/75 tabular-nums">
+                    {String(projectIndex + 1).padStart(2, "0")}/
+                    {String(projects.length).padStart(2, "0")}
+                  </span>
+                  <span className="mx-2 text-fg/25">—</span>
+                  {project.year}
+                  <span className="mx-2 text-fg/25">·</span>
                   {project.role}
                 </p>
                 <h2
                   id={titleId}
-                  className="font-display text-5xl sm:text-6xl uppercase leading-[0.88] tracking-tight text-fg"
+                  className="font-display text-3xl sm:text-5xl lg:text-6xl uppercase leading-[0.92] sm:leading-[0.88] tracking-tight text-fg break-words"
                 >
                   {Array.from(project.title).map((char, idx) => (
                     <span
@@ -167,8 +172,8 @@ export function ProjectModal() {
               </div>
 
               {/* Prev / Next Gallery Buttons */}
-              <div className="mt-4 flex items-center justify-between">
-                <div className="flex items-center gap-2">
+              <div className="mt-3 sm:mt-4 flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   {project.gallery.map((_, i) => (
                     <button
                       key={i}
@@ -183,19 +188,19 @@ export function ProjectModal() {
                             ? project.accent
                             : "rgba(255,255,255,0.2)",
                       }}
-                      className="h-2 w-6 rounded-full transition-colors"
+                      className="h-2 w-5 sm:w-6 rounded-full transition-colors"
                     />
                   ))}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     aria-label="Previous slide"
                     onClick={scrollPrev}
                     onMouseEnter={() => setCursor("link")}
                     onMouseLeave={() => setCursor("default")}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-sm text-fg transition-colors hover:border-fg"
+                    className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-line text-sm text-fg transition-colors hover:border-fg active:scale-95"
                   >
                     ←
                   </button>
@@ -205,7 +210,7 @@ export function ProjectModal() {
                     onClick={scrollNext}
                     onMouseEnter={() => setCursor("link")}
                     onMouseLeave={() => setCursor("default")}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-sm text-fg transition-colors hover:border-fg"
+                    className="flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-line text-sm text-fg transition-colors hover:border-fg active:scale-95"
                   >
                     →
                   </button>
@@ -216,24 +221,24 @@ export function ProjectModal() {
             {/* Body */}
             <div className="mt-8 grid gap-6 md:grid-cols-[1.5fr_1fr]">
               <div>
-                <h3 className="font-mono text-xs uppercase tracking-widest text-muted mb-2">
+                <h3 className="font-mono text-[11px] uppercase tracking-[0.22em] text-fg/45 mb-3">
                   Overview
                 </h3>
-                <p className="text-sm sm:text-base leading-relaxed text-fg/85">
+                <p className="text-[15px] sm:text-base font-light leading-[1.7] tracking-[-0.01em] text-fg/80 text-pretty">
                   {project.description}
                 </p>
               </div>
 
               <div className="flex flex-col justify-between gap-6">
                 <div>
-                  <h3 className="font-mono text-xs uppercase tracking-widest text-muted mb-3">
-                    Tech Stack
+                  <h3 className="font-mono text-[11px] uppercase tracking-[0.22em] text-fg/45 mb-3">
+                    Technologies
                   </h3>
                   <div className="flex flex-wrap gap-2">
                     {project.stack.map((tech) => (
                       <span
                         key={tech}
-                        className="rounded-full border border-line px-3 py-1 font-mono text-xs text-fg/80"
+                        className="rounded-full border border-white/[0.09] bg-white/[0.025] px-3 py-1 text-xs font-normal text-fg/75"
                       >
                         {tech}
                       </span>
@@ -242,7 +247,7 @@ export function ProjectModal() {
                 </div>
 
                 {(project.liveUrl || project.repoUrl) && (
-                  <div className="flex flex-wrap gap-3">
+                  <div className="flex flex-wrap gap-2.5 sm:gap-3">
                     {project.liveUrl && (
                       <a
                         href={project.liveUrl}
@@ -254,7 +259,7 @@ export function ProjectModal() {
                         onMouseEnter={() => setCursor("link")}
                         onMouseLeave={() => setCursor("default")}
                         style={{ backgroundColor: project.accent }}
-                        className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-white transition-opacity hover:opacity-90"
+                        className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-full px-5 py-3 sm:py-2.5 font-mono text-xs uppercase tracking-wider text-white transition-opacity hover:opacity-90"
                       >
                         <span>Live Site</span>
                         <span aria-hidden="true">↗</span>
@@ -270,7 +275,7 @@ export function ProjectModal() {
                         }}
                         onMouseEnter={() => setCursor("link")}
                         onMouseLeave={() => setCursor("default")}
-                        className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-fg transition-colors hover:border-fg"
+                        className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 rounded-full border border-line px-5 py-3 sm:py-2.5 font-mono text-xs uppercase tracking-wider text-fg transition-colors hover:border-fg"
                       >
                         <span>GitHub</span>
                         <span aria-hidden="true">↗</span>

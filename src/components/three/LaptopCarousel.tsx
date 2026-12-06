@@ -55,11 +55,16 @@ export function LaptopCarousel({ axis, projects }: LaptopCarouselProps) {
     let lastWheelStep = 0;
     let pointerDown = false;
     let activePointerId: number | null = null;
+    let dragLock: "pending" | "carousel" | "scroll" = "pending";
     let startX = 0;
     let startY = 0;
 
     const handleWheel = (e: WheelEvent) => {
       if (useCarouselStore.getState().selectedSlug !== null) return;
+      // On mobile/tablet horizontal mode, let vertical wheel scroll the page naturally
+      if (axis === "horizontal" && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        return;
+      }
       e.preventDefault();
 
       const now = performance.now();
@@ -100,10 +105,18 @@ export function LaptopCarousel({ axis, projects }: LaptopCarouselProps) {
       activePointerId = e.pointerId;
       startX = e.clientX;
       startY = e.clientY;
-      try {
-        container.setPointerCapture(e.pointerId);
-      } catch {
-        // Ignore if pointer capture is unavailable
+      // In horizontal touch mode, defer locking so vertical finger swipes can scroll the page
+      dragLock =
+        axis === "horizontal" && e.pointerType === "touch"
+          ? "pending"
+          : "carousel";
+
+      if (dragLock === "carousel") {
+        try {
+          container.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore if pointer capture is unavailable
+        }
       }
     };
 
@@ -114,19 +127,39 @@ export function LaptopCarousel({ axis, projects }: LaptopCarouselProps) {
         return;
       }
 
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (dragLock === "pending") {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx)) {
+          dragLock = "scroll";
+          input.drag = 0;
+          return;
+        }
+        dragLock = "carousel";
+        try {
+          container.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore if pointer capture is unavailable
+        }
+      }
+
+      if (dragLock !== "carousel") return;
+
       if (axis === "vertical") {
-        const dy = e.clientY - startY;
         input.drag = -dy / 85;
       } else {
-        const dx = e.clientX - startX;
-        input.drag = -dx / 90;
+        input.drag = -dx / 80;
       }
     };
 
     const finishDrag = (e: PointerEvent) => {
       if (!pointerDown || e.pointerId !== activePointerId) return;
+      const wasCarousel = dragLock === "carousel";
       pointerDown = false;
       activePointerId = null;
+      dragLock = "pending";
 
       try {
         if (container.hasPointerCapture(e.pointerId)) {
@@ -136,11 +169,11 @@ export function LaptopCarousel({ axis, projects }: LaptopCarouselProps) {
         // Ignore if already released
       }
 
-      const dragAmount = input.drag;
+      const dragAmount = wasCarousel ? input.drag : 0;
       input.drag = 0;
 
       const deltaSteps =
-        Math.abs(dragAmount) >= 0.22
+        Math.abs(dragAmount) >= 0.2
           ? Math.sign(dragAmount) * Math.max(1, Math.round(Math.abs(dragAmount)))
           : 0;
 

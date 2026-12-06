@@ -8,16 +8,12 @@ import { useCarouselStore } from "@/store/useCarouselStore";
 type ContactKey = "email" | "facebook" | "phone";
 
 export function ContactSection() {
-  const { profile, projects, site } = usePortfolio();
-  const activeIndex = useCarouselStore((s) => s.activeIndex);
+  const { profile, site } = usePortfolio();
   const setCursor = useCarouselStore((s) => s.setCursor);
   const prefersReducedMotion = useReducedMotion();
 
   const [copiedKey, setCopiedKey] = useState<ContactKey | null>(null);
   const [hoveredCard, setHoveredCard] = useState<ContactKey | null>(null);
-
-  const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
-  const activeAccent = projects[safeIndex]?.accent ?? "#E8173A";
 
   const copyValue = async (key: ContactKey, value: string) => {
     try {
@@ -118,38 +114,44 @@ export function ContactSection() {
     },
   ];
 
+  const contactHeading =
+    site?.contactHeading ?? "Let's build something memorable.";
+  const headingParts = contactHeading.trim().split(/\s+/);
+  const headingTail = headingParts.length > 1 ? headingParts.pop() : "";
+  const headingLead = headingParts.join(" ");
+
   return (
     <section
       id="contact"
-      className="relative border-t border-line pt-24 pb-12 lg:pt-32 lg:pb-16 px-6 lg:px-10 overflow-hidden"
+      className="relative border-t border-white/[0.07] pt-16 pb-20 sm:pt-24 sm:pb-14 lg:pt-32 lg:pb-16 px-4 sm:px-6 lg:px-10 overflow-hidden"
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-grid opacity-45"
+        className="pointer-events-none absolute inset-0 bg-grid opacity-30"
       />
 
       <div className="relative z-10 mx-auto max-w-6xl">
         {/* Header */}
         <motion.div
           {...reveal}
-          className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-12 lg:mb-14"
+          className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-10 sm:mb-14 lg:mb-16 border-b border-white/[0.07] pb-7 sm:pb-9"
         >
           <div>
-            <div className="flex items-center gap-2.5 mb-3">
-              <span
-                className="h-1.5 w-1.5 rounded-full transition-colors duration-300"
-                style={{ backgroundColor: activeAccent }}
-              />
-              <span className="font-mono text-xs uppercase tracking-[0.22em] text-muted">
-                Contact · {profile.address}
-              </span>
-            </div>
-            <h2 className="font-display text-5xl sm:text-6xl uppercase leading-[0.92] tracking-tight text-fg">
-              {site?.contactHeading ?? "Let's build something memorable."}
+            <p className="font-mono text-[11px] uppercase tracking-[0.26em] text-fg/45 mb-4">
+              Contact · {profile.address}
+            </p>
+            <h2 className="font-serif font-normal text-4xl sm:text-6xl lg:text-[4.5rem] leading-[0.98] tracking-[-0.02em] text-metallic max-w-2xl">
+              {headingLead}
+              {headingTail ? (
+                <>
+                  {" "}
+                  <span className="italic text-fg/90">{headingTail}</span>
+                </>
+              ) : null}
             </h2>
           </div>
 
-          <p className="font-mono text-xs uppercase tracking-widest text-muted">
+          <p className="text-xs sm:text-sm font-light tracking-[-0.01em] text-fg/50">
             {profile.name}
           </p>
         </motion.div>
@@ -157,7 +159,7 @@ export function ContactSection() {
         {/* Contact Cards Grid */}
         <motion.div
           {...reveal}
-          className="grid gap-4 md:grid-cols-3"
+          className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
         >
           {items.map((item) => {
             const isHovered = hoveredCard === item.key;
@@ -174,36 +176,30 @@ export function ContactSection() {
                   setHoveredCard(null);
                   setCursor("default");
                 }}
-                style={{
-                  borderColor: isHovered ? activeAccent : undefined,
-                }}
-                className="group flex flex-col justify-between gap-6 rounded-2xl border border-line bg-[#111113]/95 p-6 backdrop-blur-sm transition-colors duration-200"
+                className="studio-card group flex flex-col justify-between gap-6 rounded-2xl p-5 sm:p-6 backdrop-blur-sm transition-all duration-200 hover:border-white/20"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-3 mb-5">
+                  <div className="flex items-center justify-between gap-3 mb-6">
                     <span
-                      style={{
-                        color: isHovered ? activeAccent : undefined,
-                        borderColor: isHovered ? `${activeAccent}66` : undefined,
-                        backgroundColor: isHovered
-                          ? `${activeAccent}14`
-                          : undefined,
-                      }}
-                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-bg/80 text-fg/80 transition-colors duration-200"
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-colors duration-200 ${
+                        isHovered
+                          ? "border-white/25 bg-white/[0.08] text-white"
+                          : "border-white/[0.08] bg-white/[0.03] text-fg/75"
+                      }`}
                     >
                       {item.icon}
                     </span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-fg/45">
                       {item.label}
                     </span>
                   </div>
 
-                  <p className="text-base sm:text-lg font-medium text-fg break-all">
+                  <p className="text-base sm:text-[17px] font-normal tracking-[-0.015em] text-fg/95 break-all">
                     {item.value}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line/70">
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-white/[0.06]">
                   {item.href && item.actionLabel && (
                     <a
                       href={item.href}
@@ -213,11 +209,11 @@ export function ContactSection() {
                           ? "noopener noreferrer"
                           : undefined
                       }
-                      style={{
-                        backgroundColor: isHovered ? activeAccent : undefined,
-                        borderColor: isHovered ? activeAccent : undefined,
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-line bg-bg/80 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-fg transition-colors duration-200 hover:text-white"
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 sm:px-3.5 sm:py-1.5 text-xs font-medium tracking-[0.01em] transition-colors duration-200 active:scale-95 ${
+                        isHovered
+                          ? "border-fg bg-fg text-bg"
+                          : "border-white/15 bg-white/[0.04] text-fg hover:border-fg hover:bg-fg hover:text-bg"
+                      }`}
                     >
                       <span>{item.actionLabel}</span>
                       <span aria-hidden="true">↗</span>
@@ -227,11 +223,11 @@ export function ContactSection() {
                   <button
                     type="button"
                     onClick={() => copyValue(item.key, item.value)}
-                    style={{
-                      borderColor: isCopied ? activeAccent : undefined,
-                      color: isCopied ? activeAccent : undefined,
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-line bg-transparent px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-wider text-muted transition-colors hover:border-fg/60 hover:text-fg"
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 sm:px-3.5 sm:py-1.5 text-xs font-medium tracking-[0.01em] transition-colors active:scale-95 ${
+                      isCopied
+                        ? "border-white/30 bg-white/[0.08] text-white"
+                        : "border-white/10 bg-transparent text-fg/55 hover:border-white/25 hover:text-fg"
+                    }`}
                   >
                     {isCopied ? "Copied ✓" : "Copy"}
                   </button>
@@ -277,7 +273,7 @@ export function ContactSection() {
         )}
 
         {/* Minimal Footer */}
-        <footer className="mt-16 pt-6 border-t border-line/70 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[11px] uppercase tracking-widest text-muted">
+        <footer className="mt-12 sm:mt-16 pt-6 border-t border-line/70 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-center sm:text-left font-mono text-[11px] uppercase tracking-widest text-muted">
           <p>
             © {site?.copyrightYear ?? 2026} {profile.brand} · {profile.name}
           </p>

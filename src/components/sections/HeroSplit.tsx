@@ -71,7 +71,7 @@ export function HeroSplit() {
   return (
     <section
       id="work"
-      className="relative flex flex-col lg:grid lg:grid-cols-[55%_45%] min-h-[100svh] lg:h-[100svh] overflow-hidden"
+      className="relative flex flex-col pt-14 sm:pt-16 lg:pt-0 lg:grid lg:grid-cols-[55%_45%] min-h-[100svh] lg:h-[100svh] overflow-x-clip lg:overflow-hidden"
     >
       <div
         aria-hidden="true"
@@ -86,7 +86,7 @@ export function HeroSplit() {
           }
         }}
         onMouseLeave={() => setCursor("default")}
-        className="relative h-[46svh] lg:h-full w-full touch-none"
+        className="relative h-[40svh] min-h-[270px] max-h-[390px] sm:h-[46svh] sm:max-h-[460px] lg:h-full lg:min-h-0 lg:max-h-none w-full touch-pan-y lg:touch-none"
       >
         <Scene projects={projects} />
         <div
@@ -101,7 +101,7 @@ export function HeroSplit() {
       </div>
 
       {/* Right Column: Developer Profile Badge + Eyebrow + Kinetic Headline + Details */}
-      <div className="relative z-10 flex flex-col justify-center px-6 py-5 lg:py-0 lg:pr-12 lg:pl-8">
+      <div className="relative z-10 flex flex-col justify-center px-4 sm:px-6 pt-4 pb-12 sm:pt-6 sm:pb-14 lg:py-0 lg:pr-12 lg:pl-8">
         {/* Studio Developer Profile Pill */}
         <a
           href="#resume"
@@ -113,66 +113,52 @@ export function HeroSplit() {
             setCardHovered(false);
             setCursor("default");
           }}
-          style={{
-            borderColor: cardHovered ? activeAccent : undefined,
-          }}
-          className="group mb-4 lg:mb-6 inline-flex w-full max-w-lg items-center justify-between gap-3 rounded-2xl border border-line bg-[#111113]/85 px-3 py-2.5 lg:px-3.5 lg:py-3 backdrop-blur-md transition-colors duration-200"
+          className="studio-card group mb-5 lg:mb-7 inline-flex w-full max-w-lg items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 lg:px-4 lg:py-3 backdrop-blur-md transition-all duration-200 hover:border-white/20"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="relative h-10 w-10 lg:h-12 lg:w-12 shrink-0 rounded-full p-[2px] transition-colors duration-300"
-              style={{
-                background: `linear-gradient(135deg, ${activeAccent}, rgba(255,255,255,0.18))`,
-              }}
-            >
-              <div className="relative h-full w-full overflow-hidden rounded-full bg-bg">
-                <Image
-                  src={profile.photo}
-                  alt={profile.name}
-                  fill
-                  unoptimized
-                  priority
-                  sizes="48px"
-                  className="object-cover object-[42%_28%] scale-[1.18] contrast-[1.06] saturate-[0.9] brightness-[0.96] transition-transform duration-300 group-hover:scale-[1.24]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_12px_rgba(11,11,12,0.55)]"
-                />
-              </div>
-              <span
+            <div className="relative h-10 w-10 lg:h-11 lg:w-11 shrink-0 overflow-hidden rounded-full ring-1 ring-white/15 bg-bg">
+              <Image
+                src={profile.photo}
+                alt={profile.name}
+                fill
+                unoptimized
+                priority
+                sizes="44px"
+                className="object-cover object-[42%_28%] scale-[1.16] contrast-[1.04] saturate-[0.88] brightness-[0.96] transition-transform duration-500 ease-out group-hover:scale-[1.22]"
+              />
+              <div
                 aria-hidden="true"
-                className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#111113]"
-                style={{ backgroundColor: activeAccent }}
+                className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_12px_rgba(11,11,12,0.5)]"
               />
             </div>
 
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-fg leading-tight">
+              <p className="truncate text-sm font-medium tracking-[-0.015em] text-fg leading-tight">
                 {profile.name}
               </p>
-              <p className="truncate font-mono text-[10px] sm:text-[11px] text-muted mt-0.5">
+              <p className="truncate text-xs font-light tracking-[-0.005em] text-fg/50 mt-0.5">
                 {profile.program} · {profile.school}
               </p>
             </div>
           </div>
 
           <span
-            style={{
-              color: cardHovered ? activeAccent : undefined,
-            }}
-            className="shrink-0 rounded-full border border-line/80 bg-bg/70 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-muted transition-colors duration-200"
+            className={`shrink-0 rounded-full border px-3 py-1 text-[11px] font-medium tracking-wide transition-colors duration-200 ${
+              cardHovered
+                ? "border-white/25 bg-white/[0.08] text-fg"
+                : "border-white/10 bg-white/[0.03] text-fg/60"
+            }`}
           >
             Resume ↓
           </span>
         </a>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <span
-            className="h-1.5 w-1.5 rounded-full transition-colors duration-300"
-            style={{ backgroundColor: activeAccent }}
+            aria-hidden="true"
+            className="h-px w-5 bg-fg/35"
           />
-          <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-muted">
+          <span className="font-mono text-[11px] uppercase tracking-[0.26em] text-fg/50">
             {site?.heroEyebrow ?? "Selected Projects"}
           </span>
         </div>

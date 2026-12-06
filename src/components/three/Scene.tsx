@@ -20,8 +20,8 @@ export default function Scene({ projects }: SceneProps) {
     <Canvas
       dpr={[1, isDesktop ? 2 : 1.5]}
       camera={{ position: [0, 0.4, 6.5], fov: 35 }}
-      gl={{ antialias: true }}
-      className="h-full w-full touch-none"
+      gl={{ antialias: true, powerPreference: "high-performance" }}
+      className={isDesktop ? "h-full w-full touch-none" : "h-full w-full touch-pan-y"}
     >
       <color attach="background" args={["#0b0b0c"]} />
       <fog attach="fog" args={["#0b0b0c", 8.5, 16.5]} />

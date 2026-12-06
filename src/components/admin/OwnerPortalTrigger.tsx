@@ -147,7 +147,7 @@ export function OwnerPortalTrigger() {
           borderColor: hovered ? activeAccent : undefined,
           boxShadow: hovered ? `0 0 18px ${activeAccent}33` : undefined,
         }}
-        className="fixed bottom-5 left-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-[#111113]/90 text-fg/75 shadow-lg backdrop-blur-md transition-all duration-200 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 sm:bottom-5 sm:left-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-[#111113]/90 text-fg/75 shadow-lg backdrop-blur-md transition-all duration-200 hover:text-white focus-visible:outline-2 focus-visible:outline-white active:scale-95"
       >
         <span className="font-display text-lg leading-none tracking-tight select-none">
           K
@@ -192,9 +192,9 @@ export function OwnerPortalTrigger() {
               exit={{ opacity: 0, scale: 0.96, y: 10 }}
               transition={{ duration: shakeCount > 0 ? 0.35 : dur }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl border border-line bg-[#111113] p-6 sm:p-8 shadow-2xl"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-[#111113] p-5 sm:p-8 shadow-2xl"
             >
-              <div className="flex items-start justify-between gap-4 mb-6">
+              <div className="flex items-start justify-between gap-4 mb-5 sm:mb-6">
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <span
@@ -207,7 +207,7 @@ export function OwnerPortalTrigger() {
                   </div>
                   <h2
                     id="owner-auth-title"
-                    className="font-display text-4xl uppercase leading-none text-fg"
+                    className="font-display text-3xl sm:text-4xl uppercase leading-none text-fg"
                   >
                     Admin Console
                   </h2>
@@ -248,7 +248,7 @@ export function OwnerPortalTrigger() {
                       autoComplete="current-password"
                       placeholder="Enter admin password"
                       disabled={submitting}
-                      className="w-full rounded-xl border border-line bg-bg px-4 py-3 pr-16 font-mono text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none disabled:opacity-60"
+                      className="w-full rounded-xl border border-line bg-bg px-4 py-3 pr-16 font-mono text-base sm:text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none disabled:opacity-60"
                     />
                     <button
                       type="button"

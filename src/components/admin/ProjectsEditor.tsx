@@ -142,14 +142,14 @@ export function ProjectsEditor({
           </button>
         </div>
 
-        <div className="space-y-2">
+        <div className="flex md:flex-col gap-2 overflow-x-auto md:overflow-visible pb-1 md:pb-0 no-scrollbar">
           {projects.map((p, idx) => {
             const isSelected = idx === safeIdx;
             const isDraft = p.published === false;
             return (
               <div
                 key={`${p.slug}-${idx}`}
-                className={`flex items-center gap-2 rounded-xl border p-2.5 transition-colors ${
+                className={`flex items-center gap-2 rounded-xl border p-2.5 min-w-[200px] md:min-w-0 shrink-0 md:shrink transition-colors ${
                   isSelected
                     ? "border-fg/40 bg-bg"
                     : "border-line/70 bg-bg/40 hover:border-line"
@@ -205,9 +205,9 @@ export function ProjectsEditor({
       </div>
 
       {/* Right Column: Active Project Editor */}
-      <div className="rounded-2xl border border-line bg-[#111113] p-6 sm:p-8 space-y-6">
+      <div className="rounded-2xl border border-line bg-[#111113] p-4 sm:p-6 lg:p-8 space-y-6 min-w-0">
         {/* Mini Laptop Bezel Live Preview */}
-        <div className="rounded-2xl border border-line bg-bg p-5 relative overflow-hidden">
+        <div className="rounded-2xl border border-line bg-bg p-4 sm:p-5 relative overflow-hidden">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-20"
@@ -229,7 +229,7 @@ export function ProjectsEditor({
                   />
                 </div>
               </div>
-              <div className="mx-auto h-2.5 w-[106%] -ml-[3%] rounded-b-lg bg-gradient-to-b from-[#2b2b31] to-[#1a1a1e] border-t border-white/10" />
+              <div className="mx-auto h-2.5 w-full sm:w-[106%] sm:-ml-[3%] rounded-b-lg bg-gradient-to-b from-[#2b2b31] to-[#1a1a1e] border-t border-white/10" />
             </div>
 
             <div className="min-w-0 flex-1 space-y-2 text-center sm:text-left">
@@ -288,7 +288,7 @@ export function ProjectsEditor({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block font-mono text-[11px] uppercase tracking-widest text-muted mb-1.5">
                 Year
@@ -403,7 +403,7 @@ export function ProjectsEditor({
               </span>
             ))}
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               value={newTech}
@@ -415,12 +415,12 @@ export function ProjectsEditor({
                 }
               }}
               placeholder="Add tech (e.g. Supabase, React, Python)"
-              className="flex-1 rounded-xl border border-line bg-bg px-3.5 py-2 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
+              className="flex-1 min-w-0 rounded-xl border border-line bg-bg px-3.5 py-2.5 sm:py-2 text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none"
             />
             <button
               type="button"
               onClick={handleAddTech}
-              className="rounded-xl border border-line bg-bg px-4 py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg"
+              className="rounded-xl border border-line bg-bg px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg shrink-0"
             >
               Add
             </button>
@@ -549,13 +549,13 @@ export function ProjectsEditor({
             ))}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <input
               type="text"
               value={newGalleryUrl}
               onChange={(e) => setNewGalleryUrl(e.target.value)}
               placeholder="Or paste image path/URL to add to gallery"
-              className="flex-1 rounded-xl border border-line bg-bg px-3.5 py-2 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
+              className="flex-1 min-w-0 rounded-xl border border-line bg-bg px-3.5 py-2.5 sm:py-2 font-mono text-xs text-fg placeholder:text-muted/50 focus:border-fg/60 focus:outline-none"
             />
             <button
               type="button"
@@ -565,7 +565,7 @@ export function ProjectsEditor({
                 updateCurrent({ gallery: [...current.gallery, url] });
                 setNewGalleryUrl("");
               }}
-              className="rounded-xl border border-line bg-bg px-4 py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg"
+              className="rounded-xl border border-line bg-bg px-4 py-2.5 sm:py-2 font-mono text-xs uppercase tracking-wider text-fg hover:border-fg shrink-0"
             >
               Add URL
             </button>
@@ -573,7 +573,7 @@ export function ProjectsEditor({
         </div>
 
         {/* Danger Zone */}
-        <div className="pt-4 border-t border-line/70 flex items-center justify-between gap-4">
+        <div className="pt-4 border-t border-line/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
           <span className="font-mono text-[11px] text-muted">
             {projects.length <= 1
               ? "At least one project is required."

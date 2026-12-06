@@ -13,7 +13,7 @@ export function ContactEditor({ contact, onChange }: ContactEditorProps) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-[#111113] p-6 sm:p-8 space-y-6">
+    <div className="mx-auto max-w-3xl rounded-2xl border border-line bg-[#111113] p-4 sm:p-6 lg:p-8 space-y-6">
       <div>
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted mb-1">
           Public Contact Cards

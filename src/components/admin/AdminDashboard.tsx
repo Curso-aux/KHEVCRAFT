@@ -129,23 +129,40 @@ export function AdminDashboard({
 
       {/* Sticky Top Header */}
       <header className="sticky top-0 z-30 border-b border-line bg-bg/90 backdrop-blur-md">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="font-display text-2xl tracking-wide uppercase text-fg hover:text-white"
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-3 sm:py-4 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-center justify-between sm:justify-start gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <Link
+                href="/"
+                className="font-display text-xl sm:text-2xl tracking-wide uppercase text-fg hover:text-white shrink-0"
+              >
+                {draft.profile.brand}
+              </Link>
+              <span className="hidden sm:inline-block h-4 w-px bg-line" aria-hidden="true" />
+              <span className="hidden sm:inline-block font-mono text-[11px] uppercase tracking-[0.2em] text-muted truncate">
+                Owner Admin Console
+              </span>
+            </div>
+
+            <span
+              className={`inline-flex sm:hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider shrink-0 ${
+                isDirty
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                  : "border-line bg-[#111113] text-muted"
+              }`}
             >
-              {draft.profile.brand}
-            </Link>
-            <span className="h-4 w-px bg-line" aria-hidden="true" />
-            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-              Owner Admin Console
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isDirty ? "bg-amber-400" : "bg-emerald-400"
+                }`}
+              />
+              {isDirty ? "Unsaved" : "Saved"}
             </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-wider ${
+              className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-[10px] uppercase tracking-wider ${
                 isDirty
                   ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
                   : "border-line bg-[#111113] text-muted"
@@ -163,7 +180,7 @@ export function AdminDashboard({
               <button
                 type="button"
                 onClick={() => setDraft(savedSnapshot)}
-                className="rounded-full border border-line px-3.5 py-2 font-mono text-[11px] uppercase tracking-wider text-muted hover:border-fg hover:text-fg"
+                className="rounded-full border border-line px-3 py-1.5 sm:px-3.5 sm:py-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-muted hover:border-fg hover:text-fg"
               >
                 Discard
               </button>
@@ -173,14 +190,14 @@ export function AdminDashboard({
               type="button"
               onClick={handleSave}
               disabled={saving || !isDirty}
-              className="rounded-full bg-accent px-5 py-2 font-mono text-[11px] uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-45"
+              className="rounded-full bg-accent px-4 py-1.5 sm:px-5 sm:py-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-45"
             >
               {saving ? "Saving..." : "Save Changes"}
             </button>
 
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg hover:border-fg"
+              className="inline-flex items-center gap-1.5 rounded-full border border-line px-3 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-fg hover:border-fg"
             >
               <span>Live Site</span>
               <span aria-hidden="true">↗</span>
@@ -190,7 +207,7 @@ export function AdminDashboard({
               type="button"
               onClick={handleSignOut}
               disabled={signingOut}
-              className="rounded-full border border-line px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-muted hover:border-red-500/60 hover:text-red-300 disabled:opacity-50"
+              className="rounded-full border border-line px-3 py-1.5 sm:px-4 sm:py-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-wider text-muted hover:border-red-500/60 hover:text-red-300 disabled:opacity-50"
             >
               {signingOut ? "Signing out..." : "Sign Out"}
             </button>
@@ -199,12 +216,12 @@ export function AdminDashboard({
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6">
         {/* Tab Bar */}
         <div
           role="tablist"
           aria-label="Admin sections"
-          className="inline-flex flex-wrap items-center gap-1 rounded-2xl sm:rounded-full border border-line bg-[#111113] p-1"
+          className="flex max-w-full overflow-x-auto no-scrollbar sm:inline-flex flex-nowrap items-center gap-1 rounded-full border border-line bg-[#111113] p-1"
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
@@ -215,7 +232,7 @@ export function AdminDashboard({
                 role="tab"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wider transition-colors ${
+                className={`relative whitespace-nowrap rounded-full px-3.5 sm:px-4 py-2 font-mono text-[11px] sm:text-xs uppercase tracking-wider transition-colors ${
                   active ? "text-white" : "text-muted hover:text-fg"
                 }`}
               >
@@ -271,7 +288,7 @@ export function AdminDashboard({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 16 }}
             role="status"
-            className={`fixed bottom-6 right-6 z-50 rounded-full border px-5 py-3 font-mono text-xs shadow-2xl backdrop-blur-md ${
+            className={`fixed inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:inset-x-auto sm:bottom-6 sm:right-6 z-50 rounded-2xl sm:rounded-full border px-4 sm:px-5 py-3 text-center font-mono text-xs shadow-2xl backdrop-blur-md ${
               toast.type === "success"
                 ? "border-emerald-500/40 bg-[#111113]/95 text-emerald-300"
                 : "border-red-500/40 bg-[#111113]/95 text-red-300"

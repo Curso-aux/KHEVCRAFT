@@ -20,8 +20,8 @@ export function KineticTitle() {
   let globalIndex = 0;
 
   return (
-    <div className="relative my-3 lg:my-5">
-      <h1 className="font-display uppercase leading-[0.85] tracking-tight text-[clamp(3.25rem,8.5vw,9.5rem)] text-fg">
+    <div className="relative my-2.5 sm:my-3 lg:my-5 max-w-full overflow-hidden">
+      <h1 className="font-display uppercase leading-[0.88] sm:leading-[0.85] tracking-tight text-[clamp(2.4rem,11vw,4.5rem)] sm:text-[clamp(3.25rem,8.5vw,9.5rem)] text-fg">
         <AnimatePresence mode="popLayout" initial={true}>
           <motion.span
             key={text}
