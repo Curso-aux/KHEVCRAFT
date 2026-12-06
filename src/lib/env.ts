@@ -77,5 +77,11 @@ export function getServerEnv() {
     supabaseSecretKey: supabase.supabaseSecretKey,
     supabaseServiceRoleKey: supabase.supabaseSecretKey,
     resendApiKey: process.env.RESEND_API_KEY?.trim() ?? "",
+    smtpHost: process.env.SMTP_HOST?.trim() || "smtp.gmail.com",
+    smtpPort: Number(process.env.SMTP_PORT?.trim() || "465") || 465,
+    smtpUser: process.env.SMTP_USER?.trim() || "luyahan007@gmail.com",
+    smtpPass: (process.env.SMTP_PASS?.trim() ?? "").replace(/\s+/g, ""),
+    smtpFrom: process.env.SMTP_FROM?.trim() ?? "",
+    adminOtpEmail: process.env.ADMIN_OTP_EMAIL?.trim() || "luyahan007@gmail.com",
   };
 }

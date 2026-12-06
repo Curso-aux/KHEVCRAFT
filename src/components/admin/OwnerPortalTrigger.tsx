@@ -7,6 +7,15 @@ import { useCarouselStore } from "@/store/useCarouselStore";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { INPUT_LIMITS } from "@/lib/validation";
 
+type AuthStep = "password" | "otp";
+
+function formatMmSs(totalSec: number): string {
+  const safe = Math.max(0, Math.floor(totalSec));
+  const m = Math.floor(safe / 60);
+  const s = safe % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 export function OwnerPortalTrigger() {
   const router = useRouter();
   const { theme } = useTheme();
@@ -17,14 +26,22 @@ export function OwnerPortalTrigger() {
 
   const [authenticated, setAuthenticated] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [step, setStep] = useState<AuthStep>("password");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [otp, setOtp] = useState("");
+  const [maskedEmail, setMaskedEmail] = useState("lu****07@gmail.com");
+  const [expiresLeft, setExpiresLeft] = useState(0);
+  const [resendCooldown, setResendCooldown] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shakeCount, setShakeCount] = useState(0);
   const [hovered, setHovered] = useState(false);
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const passwordInputRef = useRef<HTMLInputElement>(null);
+  const otpInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -45,6 +62,17 @@ export function OwnerPortalTrigger() {
     };
   }, []);
 
+  const openFreshLogin = () => {
+    setStep("password");
+    setError(null);
+    setInfo(null);
+    setPassword("");
+    setOtp("");
+    setExpiresLeft(0);
+    setResendCooldown(0);
+    setModalOpen(true);
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "k") {
@@ -52,9 +80,7 @@ export function OwnerPortalTrigger() {
         if (authenticated) {
           router.push("/admin");
         } else {
-          setError(null);
-          setPassword("");
-          setModalOpen(true);
+          openFreshLogin();
         }
         return;
       }
@@ -73,12 +99,28 @@ export function OwnerPortalTrigger() {
     if (!modalOpen) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const id = setTimeout(() => inputRef.current?.focus(), 60);
+    const id = setTimeout(() => {
+      if (step === "otp") {
+        otpInputRef.current?.focus();
+      } else {
+        passwordInputRef.current?.focus();
+      }
+    }, 60);
     return () => {
       clearTimeout(id);
       document.body.style.overflow = prevOverflow;
     };
-  }, [modalOpen]);
+  }, [modalOpen, step]);
+
+  // Countdown timers for OTP expiry & resend cooldown
+  useEffect(() => {
+    if (!modalOpen || step !== "otp") return;
+    const timer = setInterval(() => {
+      setExpiresLeft((prev) => (prev > 0 ? prev - 1 : 0));
+      setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [modalOpen, step]);
 
   const handleTriggerClick = () => {
     setCursor("default");
@@ -86,12 +128,10 @@ export function OwnerPortalTrigger() {
       router.push("/admin");
       return;
     }
-    setError(null);
-    setPassword("");
-    setModalOpen(true);
+    openFreshLogin();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password.trim() || submitting) return;
     if (password.length > INPUT_LIMITS.adminPasswordMax) {
@@ -103,6 +143,7 @@ export function OwnerPortalTrigger() {
 
     setSubmitting(true);
     setError(null);
+    setInfo(null);
 
     try {
       const res = await fetch("/api/admin/login", {
@@ -111,13 +152,32 @@ export function OwnerPortalTrigger() {
         body: JSON.stringify({ password }),
       });
 
-      const data = (await res.json()) as { ok?: boolean; error?: string };
+      const data = (await res.json()) as {
+        ok?: boolean;
+        otpRequired?: boolean;
+        maskedEmail?: string;
+        expiresInSeconds?: number;
+        error?: string;
+      };
 
       if (!res.ok || !data.ok) {
         setError(data.error || "Incorrect password.");
         setShakeCount((c) => c + 1);
         setPassword("");
-        inputRef.current?.focus();
+        passwordInputRef.current?.focus();
+        return;
+      }
+
+      if (data.otpRequired) {
+        setPassword("");
+        setOtp("");
+        setMaskedEmail(data.maskedEmail || "lu****07@gmail.com");
+        setExpiresLeft(data.expiresInSeconds ?? 300);
+        setResendCooldown(30);
+        setInfo(
+          `6-digit OTP sent to ${data.maskedEmail || "lu****07@gmail.com"}. Check your inbox or spam folder.`
+        );
+        setStep("otp");
         return;
       }
 
@@ -128,6 +188,91 @@ export function OwnerPortalTrigger() {
       setError("Could not reach server. Please try again.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleOtpSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanOtp = otp.replace(/\D+/g, "").slice(0, 6);
+    if (cleanOtp.length !== 6 || submitting) return;
+
+    setSubmitting(true);
+    setError(null);
+
+    try {
+      const res = await fetch("/api/admin/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ otp: cleanOtp }),
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        expired?: boolean;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        setError(data.error || "Incorrect OTP code.");
+        setShakeCount((c) => c + 1);
+        setOtp("");
+        if (data.expired) {
+          setStep("password");
+          setInfo(null);
+        } else {
+          otpInputRef.current?.focus();
+        }
+        return;
+      }
+
+      setAuthenticated(true);
+      setModalOpen(false);
+      router.push("/admin");
+    } catch {
+      setError("Could not reach server. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resending || resendCooldown > 0) return;
+    setResending(true);
+    setError(null);
+    setInfo(null);
+
+    try {
+      const res = await fetch("/api/admin/resend-otp", {
+        method: "POST",
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        expired?: boolean;
+        maskedEmail?: string;
+        expiresInSeconds?: number;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok) {
+        setError(data.error || "Could not resend OTP.");
+        if (data.expired) {
+          setStep("password");
+        }
+        return;
+      }
+
+      setOtp("");
+      setMaskedEmail(data.maskedEmail || maskedEmail);
+      setExpiresLeft(data.expiresInSeconds ?? 300);
+      setResendCooldown(30);
+      setInfo(
+        `A fresh 6-digit OTP has been sent to ${data.maskedEmail || maskedEmail}.`
+      );
+      otpInputRef.current?.focus();
+    } catch {
+      setError("Network error while resending OTP.");
+    } finally {
+      setResending(false);
     }
   };
 
@@ -171,7 +316,7 @@ export function OwnerPortalTrigger() {
         )}
       </button>
 
-      {/* Owner Password Modal */}
+      {/* Owner 2-Step Password + Email OTP Modal */}
       <AnimatePresence>
         {modalOpen && (
           <motion.div
@@ -214,14 +359,16 @@ export function OwnerPortalTrigger() {
                       style={{ backgroundColor: activeAccent }}
                     />
                     <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">
-                      Owner Access
+                      {step === "password"
+                        ? "Owner Access · Step 1 of 2"
+                        : "Email Verification · Step 2 of 2"}
                     </span>
                   </div>
                   <h2
                     id="owner-auth-title"
                     className="font-display text-3xl sm:text-4xl uppercase leading-none text-fg"
                   >
-                    Admin Console
+                    {step === "password" ? "Admin Console" : "Verify OTP"}
                   </h2>
                 </div>
 
@@ -237,87 +384,225 @@ export function OwnerPortalTrigger() {
                 </button>
               </div>
 
-              <p className="text-sm text-muted leading-relaxed mb-4">
-                Enter your owner password to manage projects, resume details,
-                skills, and contact information.
-              </p>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label
-                      htmlFor="owner-password-input"
-                      className="font-mono text-[11px] uppercase tracking-widest text-muted"
-                    >
-                      Password
-                    </label>
-                    <span className="font-mono text-[10px] text-muted tabular-nums">
-                      {password.length} / {INPUT_LIMITS.adminPasswordMax}
-                    </span>
-                  </div>
-                  <div className="relative">
-                    <input
-                      ref={inputRef}
-                      id="owner-password-input"
-                      type={showPassword ? "text" : "password"}
-                      maxLength={INPUT_LIMITS.adminPasswordMax}
-                      value={password}
-                      onChange={(e) =>
-                        setPassword(
-                          e.target.value.slice(0, INPUT_LIMITS.adminPasswordMax)
-                        )
-                      }
-                      autoComplete="current-password"
-                      placeholder="Enter admin password"
-                      disabled={submitting}
-                      className="w-full rounded-xl border border-line bg-input px-4 py-3 pr-16 font-mono text-base sm:text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none disabled:opacity-60"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((v) => !v)}
-                      onMouseEnter={() => setCursor("link")}
-                      onMouseLeave={() => setCursor("default")}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-fg px-1.5 py-1"
-                    >
-                      {showPassword ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                </div>
-
-                {error && (
-                  <p
-                    role="alert"
-                    className={`rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 font-mono text-xs ${
-                      isLight ? "text-red-700" : "text-red-300"
-                    }`}
-                  >
-                    {error}
+              {step === "password" ? (
+                <>
+                  <p className="text-sm text-muted leading-relaxed mb-4">
+                    Enter your owner password. A 6-digit verification code will
+                    be emailed to verify admin access.
                   </p>
-                )}
 
-                <div className="flex items-center justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setModalOpen(false)}
-                    onMouseEnter={() => setCursor("link")}
-                    onMouseLeave={() => setCursor("default")}
-                    className="rounded-full border border-line px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:border-fg hover:text-fg"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={submitting || !password.trim()}
-                    onMouseEnter={() => setCursor("link")}
-                    onMouseLeave={() => setCursor("default")}
-                    style={{ backgroundColor: activeAccent }}
-                    className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-50"
-                  >
-                    <span>{submitting ? "Verifying..." : "Unlock"}</span>
-                    <span aria-hidden="true">→</span>
-                  </button>
-                </div>
-              </form>
+                  <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label
+                          htmlFor="owner-password-input"
+                          className="font-mono text-[11px] uppercase tracking-widest text-muted"
+                        >
+                          Password
+                        </label>
+                        <span className="font-mono text-[10px] text-muted tabular-nums">
+                          {password.length} / {INPUT_LIMITS.adminPasswordMax}
+                        </span>
+                      </div>
+                      <div className="relative">
+                        <input
+                          ref={passwordInputRef}
+                          id="owner-password-input"
+                          type={showPassword ? "text" : "password"}
+                          maxLength={INPUT_LIMITS.adminPasswordMax}
+                          value={password}
+                          onChange={(e) =>
+                            setPassword(
+                              e.target.value.slice(
+                                0,
+                                INPUT_LIMITS.adminPasswordMax
+                              )
+                            )
+                          }
+                          autoComplete="current-password"
+                          placeholder="Enter admin password"
+                          disabled={submitting}
+                          className="w-full rounded-xl border border-line bg-input px-4 py-3 pr-16 font-mono text-base sm:text-sm text-fg placeholder:text-muted/60 focus:border-fg/60 focus:outline-none disabled:opacity-60"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          onMouseEnter={() => setCursor("link")}
+                          onMouseLeave={() => setCursor("default")}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] uppercase tracking-wider text-muted hover:text-fg px-1.5 py-1"
+                        >
+                          {showPassword ? "Hide" : "Show"}
+                        </button>
+                      </div>
+                    </div>
+
+                    {error && (
+                      <p
+                        role="alert"
+                        className={`rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 font-mono text-xs leading-relaxed ${
+                          isLight ? "text-red-700" : "text-red-300"
+                        }`}
+                      >
+                        {error}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-end gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setModalOpen(false)}
+                        onMouseEnter={() => setCursor("link")}
+                        onMouseLeave={() => setCursor("default")}
+                        className="rounded-full border border-line px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:border-fg hover:text-fg"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={submitting || !password.trim()}
+                        onMouseEnter={() => setCursor("link")}
+                        onMouseLeave={() => setCursor("default")}
+                        style={{ backgroundColor: activeAccent }}
+                        className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                      >
+                        <span>
+                          {submitting ? "Sending OTP..." : "Send OTP"}
+                        </span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  </form>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-muted leading-relaxed mb-4">
+                    Enter the 6-digit code sent to{" "}
+                    <strong className="font-mono text-xs text-fg">
+                      {maskedEmail}
+                    </strong>{" "}
+                    to access the Owner Admin Console.
+                  </p>
+
+                  <form onSubmit={handleOtpSubmit} className="space-y-4">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label
+                          htmlFor="owner-otp-input"
+                          className="font-mono text-[11px] uppercase tracking-widest text-muted"
+                        >
+                          6-Digit OTP Code
+                        </label>
+                        <span
+                          className={`font-mono text-[10px] tabular-nums ${
+                            expiresLeft <= 30 ? "text-amber-500" : "text-muted"
+                          }`}
+                        >
+                          {expiresLeft > 0
+                            ? `Expires in ${formatMmSs(expiresLeft)}`
+                            : "Code expired"}
+                        </span>
+                      </div>
+
+                      <input
+                        ref={otpInputRef}
+                        id="owner-otp-input"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        value={otp}
+                        onChange={(e) => {
+                          const digits = e.target.value
+                            .replace(/\D+/g, "")
+                            .slice(0, 6);
+                          setOtp(digits);
+                          setError(null);
+                        }}
+                        placeholder="000000"
+                        disabled={submitting}
+                        className="w-full rounded-xl border border-line bg-input px-4 py-3.5 text-center font-mono text-2xl font-bold tracking-[0.42em] text-fg placeholder:text-muted/35 focus:border-fg/60 focus:outline-none disabled:opacity-60 tabular-nums"
+                      />
+                    </div>
+
+                    {info && (
+                      <p
+                        role="status"
+                        className={`rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-xs leading-relaxed ${
+                          isLight ? "text-emerald-700" : "text-emerald-300"
+                        }`}
+                      >
+                        {info}
+                      </p>
+                    )}
+
+                    {error && (
+                      <p
+                        role="alert"
+                        className={`rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 py-2.5 font-mono text-xs leading-relaxed ${
+                          isLight ? "text-red-700" : "text-red-300"
+                        }`}
+                      >
+                        {error}
+                      </p>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStep("password");
+                          setError(null);
+                          setInfo(null);
+                          setOtp("");
+                        }}
+                        className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-fg"
+                      >
+                        ← Back
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={resending || resendCooldown > 0}
+                        onClick={handleResendOtp}
+                        className="font-mono text-[11px] uppercase tracking-wider text-fg underline decoration-line-strong underline-offset-4 hover:text-accent disabled:opacity-45 disabled:no-underline"
+                      >
+                        {resending
+                          ? "Resending..."
+                          : resendCooldown > 0
+                            ? `Resend in ${resendCooldown}s`
+                            : "Resend OTP"}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-3 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setModalOpen(false)}
+                        onMouseEnter={() => setCursor("link")}
+                        onMouseLeave={() => setCursor("default")}
+                        className="rounded-full border border-line px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-muted transition-colors hover:border-fg hover:text-fg"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={
+                          submitting || otp.length !== 6 || expiresLeft === 0
+                        }
+                        onMouseEnter={() => setCursor("link")}
+                        onMouseLeave={() => setCursor("default")}
+                        style={{ backgroundColor: activeAccent }}
+                        className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+                      >
+                        <span>
+                          {submitting ? "Verifying..." : "Verify & Unlock"}
+                        </span>
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  </form>
+                </>
+              )}
             </motion.div>
           </motion.div>
         )}

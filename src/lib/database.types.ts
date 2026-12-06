@@ -14,6 +14,40 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_otp_challenges: {
+        Row: {
+          attempts: number
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          max_attempts: number
+          otp_hash: string
+          recipient_email: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id: string
+          max_attempts?: number
+          otp_hash: string
+          recipient_email: string
+        }
+        Update: {
+          attempts?: number
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          max_attempts?: number
+          otp_hash?: string
+          recipient_email?: string
+        }
+        Relationships: []
+      }
       availability_overrides: {
         Row: {
           created_at: string
@@ -728,6 +762,16 @@ export type Database = {
         Args: { p_id: number; p_token: string; p_user_id: string }
         Returns: boolean
       }
+      admin_create_otp_challenge: {
+        Args: {
+          p_challenge_id: string
+          p_otp_hash: string
+          p_recipient_email: string
+          p_token: string
+          p_ttl_seconds?: number
+        }
+        Returns: Json
+      }
       admin_create_reservation: {
         Args: {
           p_attachment_base64?: string
@@ -848,6 +892,10 @@ export type Database = {
           p_status: string
           p_token: string
         }
+        Returns: Json
+      }
+      admin_verify_otp_challenge: {
+        Args: { p_challenge_id: string; p_otp_hash: string; p_token: string }
         Returns: Json
       }
       format_public_client_name: {

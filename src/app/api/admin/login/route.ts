@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import {
-  ADMIN_COOKIE_NAME,
   assertSameOrigin,
   checkRateLimit,
   clearFailedAttempts,
-  createSessionToken,
-  getSessionCookieOptions,
   isAdminPasswordConfigured,
   recordFailedAttempt,
   verifyAdminPassword,
 } from "@/lib/auth";
+import {
+  ADMIN_OTP_COOKIE_NAME,
+  getOtpCookieOptions,
+  issueAndSendAdminOtp,
+} from "@/lib/admin-otp";
+import { StorageUnavailableError } from "@/lib/portfolio-store";
+import { SmtpNotConfiguredError } from "@/lib/smtp-mailer";
 import { INPUT_LIMITS } from "@/lib/validation";
 
 const MAX_LOGIN_BODY_BYTES = 1024;
@@ -85,6 +89,7 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+
   if (!verifyAdminPassword(password)) {
     const remaining = recordFailedAttempt(clientKey);
     return NextResponse.json(
@@ -101,8 +106,46 @@ export async function POST(request: Request) {
 
   clearFailedAttempts(clientKey);
 
-  const token = createSessionToken();
-  const response = NextResponse.json({ ok: true });
-  response.cookies.set(ADMIN_COOKIE_NAME, token, getSessionCookieOptions());
-  return response;
+  try {
+    const issued = await issueAndSendAdminOtp(clientKey);
+    const response = NextResponse.json({
+      ok: true,
+      otpRequired: true,
+      maskedEmail: issued.maskedEmail,
+      expiresInSeconds: issued.expiresInSeconds,
+    });
+    response.cookies.set(
+      ADMIN_OTP_COOKIE_NAME,
+      issued.cookieValue,
+      getOtpCookieOptions()
+    );
+    return response;
+  } catch (err) {
+    if (err instanceof SmtpNotConfiguredError) {
+      return NextResponse.json(
+        { ok: false, error: err.message },
+        { status: 503 }
+      );
+    }
+    if (err instanceof StorageUnavailableError) {
+      return NextResponse.json(
+        { ok: false, error: err.message },
+        { status: 503 }
+      );
+    }
+    console.error(
+      JSON.stringify({
+        message: "Failed to send admin login OTP email",
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Password verified, but failed to send OTP email. Verify your Gmail App Password in SMTP_PASS and try again.",
+      },
+      { status: 502 }
+    );
+  }
 }
