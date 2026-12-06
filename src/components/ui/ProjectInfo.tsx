@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { TechIcon } from "@/components/ui/TechIcon";
 
 export function ProjectInfo() {
   const { projects } = usePortfolio();
@@ -100,9 +101,10 @@ export function ProjectInfo() {
             {project.stack.map((tech) => (
               <span
                 key={tech}
-                className="inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-[11px] sm:text-xs font-medium tracking-[-0.005em] text-fg/80 shadow-2xs"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-[11px] sm:text-xs font-medium tracking-[-0.005em] text-fg/80 shadow-2xs"
               >
-                {tech}
+                <TechIcon name={tech} className="h-3.5 w-3.5 shrink-0" />
+                <span>{tech}</span>
               </span>
             ))}
           </motion.div>

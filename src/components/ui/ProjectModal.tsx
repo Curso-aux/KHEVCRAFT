@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import { TechIcon } from "@/components/ui/TechIcon";
 import { useCarouselStore } from "@/store/useCarouselStore";
 
 export function ProjectModal() {
@@ -246,9 +247,10 @@ export function ProjectModal() {
                     {project.stack.map((tech) => (
                       <span
                         key={tech}
-                        className="rounded-full border border-line bg-surface-2 px-3 py-1 text-xs font-normal text-fg/80"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface-2 px-3 py-1 text-xs font-normal text-fg/80"
                       >
-                        {tech}
+                        <TechIcon name={tech} className="h-3.5 w-3.5 shrink-0" />
+                        <span>{tech}</span>
                       </span>
                     ))}
                   </div>

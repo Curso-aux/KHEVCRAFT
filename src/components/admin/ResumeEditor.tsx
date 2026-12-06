@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Image from "next/image";
 import type { ProfileData, SkillCategory } from "@/lib/types";
+import { TechIcon } from "@/components/ui/TechIcon";
 import { INPUT_LIMITS } from "@/lib/validation";
 
 type ResumeEditorProps = {
@@ -326,8 +327,13 @@ export function ResumeEditor({
                     {items.map(({ skill, index }) => (
                       <span
                         key={`${skill.name}-${index}`}
-                        className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3.5 py-1.5 font-mono text-xs text-fg"
+                        className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1.5 font-mono text-xs text-fg"
                       >
+                        <TechIcon
+                          name={skill.name}
+                          category={skill.category}
+                          className="h-3.5 w-3.5 shrink-0"
+                        />
                         <span>{skill.name}</span>
                         <button
                           type="button"

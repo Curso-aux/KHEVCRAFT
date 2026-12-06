@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { SkillCategory } from "@/lib/types";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { TechIcon } from "@/components/ui/TechIcon";
 import { useCarouselStore } from "@/store/useCarouselStore";
 
 type FilterOption = "All" | SkillCategory;
@@ -308,12 +309,19 @@ export function ResumeSection() {
                         {group.title}
                       </h4>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
                         {group.items.map((skill) => (
                           <div
                             key={skill.name}
-                            className="flex items-center justify-between rounded-xl border border-line bg-surface px-3 py-2 shadow-2xs"
+                            className="flex items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2.5 shadow-2xs"
                           >
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line/80 bg-input text-fg">
+                              <TechIcon
+                                name={skill.name}
+                                category={skill.category}
+                                className="h-4 w-4"
+                              />
+                            </span>
                             <span className="text-[13px] font-medium tracking-[-0.01em] text-fg/90 truncate">
                               {skill.name}
                             </span>
