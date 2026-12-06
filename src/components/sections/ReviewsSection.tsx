@@ -171,7 +171,7 @@ export function ReviewsSection({
 
   const [rating, setRating] = useState<number>(5);
   const [hoverRating, setHoverRating] = useState<number>(0);
-  const [isAnonymous, setIsAnonymous] = useState<boolean>(!initialReviewer);
+  const [isAnonymous, setIsAnonymous] = useState<boolean>(false);
   const [authorRole, setAuthorRole] = useState<string>("");
   const [comment, setComment] = useState<string>("");
   const [honeypot, setHoneypot] = useState<string>("");
@@ -236,14 +236,39 @@ export function ReviewsSection({
 
   const handleGoogleSignIn = async () => {
     const supabase = createSupabaseBrowserClient();
-    if (!supabase) {
-      setError("Google sign-in is not configured yet. You can still post anonymously.");
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+    const publishableKey =
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+
+    if (!supabase || !supabaseUrl || !publishableKey) {
+      setError(
+        "Google sign-in is not configured yet. You can still comment anonymously."
+      );
       return;
     }
 
     setSigningIn(true);
     setError(null);
     try {
+      // Pre-check that Google provider is enabled in Supabase before redirecting
+      // so visitors never land on a raw JSON 400 "Unsupported provider" screen.
+      const settingsRes = await fetch(`${supabaseUrl}/auth/v1/settings`, {
+        headers: { apikey: publishableKey },
+        cache: "no-store",
+      });
+      if (settingsRes.ok) {
+        const settings = (await settingsRes.json()) as {
+          external?: { google?: boolean };
+        };
+        if (!settings.external?.google) {
+          setError(
+            "Google sign-in isn't enabled in Supabase yet (Authentication → Providers → Google). Turn on 'Comment anonymously' above to post right away."
+          );
+          setSigningIn(false);
+          return;
+        }
+      }
+
       const redirectTo = `${window.location.origin}/auth/callback?next=/%23reviews`;
       const { error: authErr } = await supabase.auth.signInWithOAuth({
         provider: "google",
