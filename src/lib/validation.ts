@@ -47,7 +47,7 @@ export const INPUT_LIMITS = {
   // Client Reservations & Schedule
   reservationProjectTitleMin: 3,
   reservationProjectTitleMax: 80,
-  reservationProjectDetailsMin: 10,
+  reservationProjectDetailsMin: 3,
   reservationProjectDetailsMax: 500,
   reservationCategoryMax: 60,
   reservationTimelineMax: 60,

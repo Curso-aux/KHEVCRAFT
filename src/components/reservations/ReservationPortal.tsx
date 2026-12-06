@@ -338,8 +338,9 @@ export function ReservationPortal({
     }));
 
     const openCount = slots.filter((s) => !s.booked && !s.passed).length;
+    const isLateToday = dateStr === todayPht && currentPhtTime >= "23:45";
     return {
-      status: openCount > 0 ? ("open" as const) : ("full" as const),
+      status: isLateToday ? ("full" as const) : ("open" as const),
       openCount,
       slots,
       blockedReason: "",
@@ -347,6 +348,34 @@ export function ReservationPortal({
   };
 
   const selectedDayInfo = getDateAvailability(selectedDate);
+
+  const takenTimesOnSelectedDate = useMemo(() => {
+    return schedule.bookedSlots
+      .filter((b) => b.slotDate === selectedDate)
+      .map((b) => b.slotTime)
+      .sort();
+  }, [schedule.bookedSlots, selectedDate]);
+
+  const isSelectedTimeTaken = Boolean(
+    selectedTime && bookedSet.has(`${selectedDate}|${selectedTime}`)
+  );
+  const isSelectedTimePassed = Boolean(
+    selectedTime &&
+      selectedDate === todayPht &&
+      selectedTime <= getManilaTimeString()
+  );
+
+  const isTitleValid =
+    projectTitle.trim().length >= INPUT_LIMITS.reservationProjectTitleMin;
+  const isDetailsValid =
+    projectDetails.trim().length >= INPUT_LIMITS.reservationProjectDetailsMin;
+  const isSlotValid = Boolean(
+    selectedDate &&
+      selectedTime &&
+      selectedDayInfo.status === "open" &&
+      !isSelectedTimeTaken &&
+      !isSelectedTimePassed
+  );
 
   const calendarCells = useMemo(() => {
     const firstOfMonth = new Date(
@@ -393,6 +422,10 @@ export function ReservationPortal({
           r.status === "in_progress"
       ).length,
     [myReservations]
+  );
+
+  const isFormReady = Boolean(
+    client && isSlotValid && isTitleValid && isDetailsValid && activeMyCount < 2
   );
 
   const refreshLive = async () => {
@@ -481,12 +514,30 @@ export function ReservationPortal({
       return;
     }
     if (!selectedDate || !selectedTime) {
-      setError("Please pick an available date and time slot on the calendar.");
+      setError("Please pick a date and your preferred time on the left.");
+      return;
+    }
+    if (selectedDayInfo.status !== "open") {
+      setError(
+        "The selected date is unavailable. Please choose a date marked with a green dot."
+      );
+      return;
+    }
+    if (isSelectedTimeTaken) {
+      setError(
+        `${formatSlotTime12h(selectedTime)} on ${formatFriendlyDate(selectedDate)} is already taken. Please pick another time.`
+      );
+      return;
+    }
+    if (isSelectedTimePassed) {
+      setError(
+        "That time for today has already passed. Please pick a later time or another date."
+      );
       return;
     }
     if (projectTitle.trim().length < INPUT_LIMITS.reservationProjectTitleMin) {
       setError(
-        `Please enter a project title (${INPUT_LIMITS.reservationProjectTitleMin}–${INPUT_LIMITS.reservationProjectTitleMax} characters).`
+        `Project Title is required (at least ${INPUT_LIMITS.reservationProjectTitleMin} characters).`
       );
       return;
     }
@@ -494,7 +545,7 @@ export function ReservationPortal({
       projectDetails.trim().length < INPUT_LIMITS.reservationProjectDetailsMin
     ) {
       setError(
-        `Please describe your project (${INPUT_LIMITS.reservationProjectDetailsMin}–${INPUT_LIMITS.reservationProjectDetailsMax} characters).`
+        `Project Requirements is required (at least ${INPUT_LIMITS.reservationProjectDetailsMin} characters).`
       );
       return;
     }
@@ -1036,14 +1087,14 @@ export function ReservationPortal({
               </div>
             </div>
 
-            {/* Available Time Slots for Selected Date */}
-            <div className="border-t border-line pt-4 space-y-3">
+            {/* Flexible Time Selection for Selected Date */}
+            <div className="border-t border-line pt-4 space-y-3.5">
               <div className="flex items-center justify-between gap-2">
                 <p className="font-mono text-[11px] uppercase tracking-wider text-fg">
                   {formatFriendlyDate(selectedDate)}
                 </p>
                 <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                  PHT (UTC+8)
+                  Flexible · PHT (UTC+8)
                 </span>
               </div>
 
@@ -1057,46 +1108,118 @@ export function ReservationPortal({
                 </p>
               ) : selectedDayInfo.slots.length === 0 ? (
                 <p className="rounded-xl border border-line bg-input px-3.5 py-3 text-xs text-muted">
-                  No open inquiry slots scheduled for this day. Pick a date
+                  Day off — no inquiries accepted on this date. Pick a date
                   marked with a green dot.
                 </p>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {selectedDayInfo.slots.map((slot) => {
-                    const unavailable = slot.booked || slot.passed;
-                    const active = selectedTime === slot.time && !unavailable;
-                    return (
-                      <button
-                        key={slot.time}
-                        type="button"
-                        disabled={unavailable}
-                        onClick={() => {
-                          setSelectedTime(slot.time);
+                <div className="space-y-3.5">
+                  {/* Flexible Custom Time Picker */}
+                  <div className="rounded-xl border border-line bg-input p-3.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="custom-time-picker"
+                        className="font-mono text-[10px] uppercase tracking-[0.18em] text-fg"
+                      >
+                        Pick Any Preferred Time
+                      </label>
+                      <span className="rounded-full bg-accent/15 px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-accent">
+                        Required
+                      </span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                      <input
+                        id="custom-time-picker"
+                        type="time"
+                        value={selectedTime}
+                        onChange={(e) => {
+                          setSelectedTime(e.target.value);
                           setError(null);
                         }}
-                        className={`flex flex-col items-center justify-center rounded-xl border px-3 py-2.5 font-mono text-xs transition-all ${
-                          active
-                            ? "border-accent bg-accent text-white font-semibold shadow-sm"
-                            : unavailable
-                              ? "border-line/50 bg-input/60 text-muted/45 line-through cursor-not-allowed"
-                              : "border-line bg-surface text-fg hover:border-fg active:scale-95"
-                        }`}
-                      >
-                        <span>{formatSlotTime12h(slot.time)}</span>
+                        className="w-full sm:w-44 rounded-xl border border-line-strong bg-surface px-3 py-2 font-mono text-sm text-fg focus:border-accent focus:outline-none"
+                      />
+                      <span className="text-xs text-muted">
+                        {selectedTime ? (
+                          isSelectedTimeTaken ? (
+                            <span className="text-red-500 font-medium">
+                              {formatSlotTime12h(selectedTime)} is already taken
+                              — pick another time.
+                            </span>
+                          ) : isSelectedTimePassed ? (
+                            <span className="text-amber-500 font-medium">
+                              That time today has passed — pick a later time.
+                            </span>
+                          ) : (
+                            <span className="text-emerald-500 font-medium">
+                              ✓ {formatSlotTime12h(selectedTime)} PHT is open
+                            </span>
+                          )
+                        ) : (
+                          "Choose any custom time or tap a quick slot below"
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Quick Suggested Time Pills */}
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mb-2">
+                      Or Tap a Quick Suggested Time
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {selectedDayInfo.slots.map((slot) => {
+                        const unavailable = slot.booked || slot.passed;
+                        const active =
+                          selectedTime === slot.time && !unavailable;
+                        return (
+                          <button
+                            key={slot.time}
+                            type="button"
+                            disabled={unavailable}
+                            onClick={() => {
+                              setSelectedTime(slot.time);
+                              setError(null);
+                            }}
+                            className={`flex flex-col items-center justify-center rounded-xl border px-3 py-2 font-mono text-xs transition-all ${
+                              active
+                                ? "border-accent bg-accent text-white font-semibold shadow-sm"
+                                : unavailable
+                                  ? "border-line/50 bg-input/60 text-muted/45 line-through cursor-not-allowed"
+                                  : "border-line bg-surface text-fg hover:border-fg active:scale-95"
+                            }`}
+                          >
+                            <span>{formatSlotTime12h(slot.time)}</span>
+                            <span
+                              className={`text-[9px] uppercase tracking-wider mt-0.5 ${
+                                active ? "text-white/85" : "text-muted"
+                              }`}
+                            >
+                              {slot.booked
+                                ? "Taken"
+                                : slot.passed
+                                  ? "Passed"
+                                  : "Open"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {takenTimesOnSelectedDate.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px] text-muted">
+                      <span className="font-mono text-[10px] uppercase tracking-wider">
+                        Taken on this date:
+                      </span>
+                      {takenTimesOnSelectedDate.map((t) => (
                         <span
-                          className={`text-[9px] uppercase tracking-wider mt-0.5 ${
-                            active ? "text-white/85" : "text-muted"
-                          }`}
+                          key={t}
+                          className="rounded-full border border-line bg-surface-2 px-2 py-0.5 font-mono text-[10px] text-muted line-through"
                         >
-                          {slot.booked
-                            ? "Taken"
-                            : slot.passed
-                              ? "Passed"
-                              : "Available"}
+                          {formatSlotTime12h(t)}
                         </span>
-                      </button>
-                    );
-                  })}
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1233,14 +1356,22 @@ export function ReservationPortal({
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor="res-title"
-                  className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
+                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
                 >
-                  Project Title / Name *
+                  <span>Project Title / Name</span>
+                  <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[9px] font-semibold text-accent">
+                    Required
+                  </span>
                 </label>
-                <span className="font-mono text-[10px] text-muted tabular-nums">
+                <span
+                  className={`font-mono text-[10px] tabular-nums ${
+                    isTitleValid ? "text-emerald-500" : "text-muted"
+                  }`}
+                >
+                  {isTitleValid ? "✓ " : `Min ${INPUT_LIMITS.reservationProjectTitleMin} · `}
                   {projectTitle.length} /{" "}
                   {INPUT_LIMITS.reservationProjectTitleMax}
                 </span>
@@ -1339,21 +1470,29 @@ export function ReservationPortal({
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1.5">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
                 <label
                   htmlFor="res-details"
-                  className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
+                  className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-muted"
                 >
-                  Project Requirements / Notes *
+                  <span>Project Requirements / Notes</span>
+                  <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-[9px] font-semibold text-accent">
+                    Required
+                  </span>
                 </label>
                 <span
                   className={`font-mono text-[10px] tabular-nums ${
                     projectDetails.length >=
                     INPUT_LIMITS.reservationProjectDetailsMax
                       ? "text-amber-500 font-semibold"
-                      : "text-muted"
+                      : isDetailsValid
+                        ? "text-emerald-500"
+                        : "text-muted"
                   }`}
                 >
+                  {isDetailsValid
+                    ? "✓ "
+                    : `Min ${INPUT_LIMITS.reservationProjectDetailsMin} · `}
                   {projectDetails.length} /{" "}
                   {INPUT_LIMITS.reservationProjectDetailsMax}
                 </span>
@@ -1374,6 +1513,33 @@ export function ReservationPortal({
                 placeholder="Tell me what you want to build, key features needed, or any questions for our call..."
                 className="w-full rounded-xl border border-line bg-input px-3.5 py-2.5 text-base sm:text-sm font-light leading-relaxed text-fg placeholder:text-muted/60 focus:border-line-strong focus:outline-none resize-y"
               />
+            </div>
+
+            {/* Live Required Fields Checklist */}
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-input/70 px-3 py-2.5">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted mr-1">
+                Checklist:
+              </span>
+              {[
+                { label: "Google Sign-In", ok: Boolean(client) },
+                { label: "Date & Time", ok: isSlotValid },
+                { label: "Project Title", ok: isTitleValid },
+                { label: "Requirements", ok: isDetailsValid },
+              ].map((step) => (
+                <span
+                  key={step.label}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] ${
+                    step.ok
+                      ? isLight
+                        ? "border-emerald-600/30 bg-emerald-500/12 text-emerald-800"
+                        : "border-emerald-500/35 bg-emerald-500/12 text-emerald-300"
+                      : "border-line bg-surface text-muted"
+                  }`}
+                >
+                  <span>{step.ok ? "✓" : "○"}</span>
+                  <span>{step.label}</span>
+                </span>
+              ))}
             </div>
 
             <p className="text-[11px] text-muted leading-relaxed">
@@ -1409,17 +1575,12 @@ export function ReservationPortal({
 
             <button
               type="submit"
-              disabled={
-                submitting ||
-                !client ||
-                !selectedTime ||
-                activeMyCount >= 2 ||
-                projectTitle.trim().length <
-                  INPUT_LIMITS.reservationProjectTitleMin ||
-                projectDetails.trim().length <
-                  INPUT_LIMITS.reservationProjectDetailsMin
-              }
-              className="w-full rounded-full bg-fg px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-bg transition-opacity hover:opacity-90 disabled:opacity-40 active:scale-[0.99]"
+              disabled={submitting || activeMyCount >= 2}
+              className={`w-full rounded-full px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-all active:scale-[0.99] disabled:opacity-45 ${
+                isFormReady
+                  ? "bg-fg text-bg hover:opacity-90"
+                  : "border border-line-strong bg-surface-2 text-fg hover:border-fg"
+              }`}
             >
               {submitting
                 ? "Submitting Inquiry..."
