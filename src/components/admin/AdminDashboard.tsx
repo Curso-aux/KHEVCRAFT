@@ -273,6 +273,8 @@ export function AdminDashboard({
         showToast("success", "Inquiry moved to Archive.");
       } else if (patch.isArchived === false) {
         showToast("success", "Inquiry restored from Archive.");
+      } else if (patch.status === "rejected") {
+        showToast("success", "Inquiry marked as rejected.");
       } else {
         showToast("success", "Client inquiry updated.");
       }

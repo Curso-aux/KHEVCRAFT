@@ -102,7 +102,8 @@ export type ReservationStatus =
   | "confirmed"
   | "in_progress"
   | "completed"
-  | "cancelled";
+  | "cancelled"
+  | "rejected";
 
 export type AvailabilityRule = {
   dayOfWeek: number; // 0 (Sun) - 6 (Sat)

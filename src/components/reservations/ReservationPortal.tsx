@@ -90,6 +90,12 @@ const STATUS_META: Record<
     lightClass: "border-red-500/35 bg-red-500/10 text-red-700",
     dotClass: "bg-red-500",
   },
+  rejected: {
+    label: "Rejected",
+    darkClass: "border-rose-500/40 bg-rose-500/12 text-rose-300",
+    lightClass: "border-rose-600/35 bg-rose-500/12 text-rose-800",
+    dotClass: "bg-rose-500",
+  },
 };
 
 function GoogleGlyph() {
@@ -490,7 +496,7 @@ export function ReservationPortal({
   );
 
   const isFormReady = Boolean(
-    client && isSlotValid && isTitleValid && isDetailsValid && activeMyCount < 2
+    client && isSlotValid && isTitleValid && isDetailsValid && activeMyCount < 1
   );
 
   const refreshLive = async () => {
@@ -602,6 +608,12 @@ export function ReservationPortal({
 
     if (!client) {
       setError("Please sign in with Google first to submit a project inquiry.");
+      return;
+    }
+    if (activeMyCount >= 1) {
+      setError(
+        "You already have an active project inquiry in the queue. You can submit another project once your current inquiry is completed, cancelled, or rejected."
+      );
       return;
     }
     if (!selectedDate || !selectedTime || !selectedEndTime) {
@@ -1531,6 +1543,26 @@ export function ReservationPortal({
               </div>
             )}
 
+            {/* 1 Active Project Per Account Notice */}
+            {client && activeMyCount >= 1 && (
+              <div
+                role="status"
+                className={`rounded-xl border px-3.5 py-2.5 text-xs leading-relaxed ${
+                  isLight
+                    ? "border-amber-600/35 bg-amber-500/10 text-amber-900"
+                    : "border-amber-500/35 bg-amber-500/12 text-amber-200"
+                }`}
+              >
+                <strong className="font-semibold">
+                  1 active project per account:
+                </strong>{" "}
+                You currently have an active inquiry in the queue above. You can
+                submit a new project once your current one is{" "}
+                <strong>completed</strong>, <strong>cancelled</strong>, or{" "}
+                <strong>rejected</strong>.
+              </div>
+            )}
+
             {/* Selected Slot Confirmation Pill */}
             <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2.5">
               <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
@@ -1941,7 +1973,7 @@ export function ReservationPortal({
 
             <button
               type="submit"
-              disabled={submitting || activeMyCount >= 2}
+              disabled={submitting || activeMyCount >= 1}
               className={`w-full rounded-full px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-all active:scale-[0.99] disabled:opacity-45 ${
                 isFormReady
                   ? "bg-fg text-bg hover:opacity-90"
@@ -1950,8 +1982,8 @@ export function ReservationPortal({
             >
               {submitting
                 ? "Submitting Inquiry..."
-                : activeMyCount >= 2
-                  ? "Max 2 Active Inquiries Reached"
+                : activeMyCount >= 1
+                  ? "1 Active Project Already In Queue"
                   : "Submit Project Inquiry →"}
             </button>
           </form>

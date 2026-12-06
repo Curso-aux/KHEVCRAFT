@@ -41,6 +41,7 @@ const VALID_STATUSES = new Set<ReservationStatus>([
   "in_progress",
   "completed",
   "cancelled",
+  "rejected",
 ]);
 
 function normalizeStatus(raw: unknown): ReservationStatus {
@@ -162,6 +163,15 @@ function revalidateReservationRoutes() {
 function mapBookingError(err: { code?: string; message?: string }): never {
   const msg = err.message ?? "";
   if (
+    msg.includes("MAX_ACTIVE_BOOKINGS") ||
+    msg.includes("client_reservations_one_active_per_user_uidx")
+  ) {
+    throw new ReservationConflictError(
+      "You already have an active project inquiry in the queue. You can submit another project once your current inquiry is completed, cancelled, or rejected.",
+      409
+    );
+  }
+  if (
     err.code === "23505" ||
     msg.includes("SLOT_OVERLAP") ||
     msg.includes("client_reservations_active_slot_uidx") ||
@@ -188,12 +198,6 @@ function mapBookingError(err: { code?: string; message?: string }): never {
     throw new ReservationConflictError(
       "That time slot is not open for booking. Please select an available time.",
       400
-    );
-  }
-  if (msg.includes("MAX_ACTIVE_BOOKINGS")) {
-    throw new ReservationConflictError(
-      "You already have 2 active inquiries in the queue. Please wait or cancel an existing inquiry first.",
-      409
     );
   }
   if (msg.includes("INVALID_ATTACHMENT_SIZE")) {
@@ -710,6 +714,12 @@ export async function updateReservationAdmin(
       }
     );
     if (error) {
+      if (error.message?.includes("client_reservations_one_active_per_user_uidx")) {
+        throw new ReservationConflictError(
+          "Cannot restore or re-activate this inquiry because this client already has another active project inquiry in the queue.",
+          409
+        );
+      }
       if (error.code === "23505" || error.message?.includes("SLOT_OVERLAP")) {
         throw new ReservationConflictError(
           "Cannot restore or re-activate this inquiry because another active inquiry already occupies that date & time window.",
@@ -750,6 +760,12 @@ export async function updateReservationAdmin(
       .maybeSingle();
 
     if (error) {
+      if (error.message?.includes("client_reservations_one_active_per_user_uidx")) {
+        throw new ReservationConflictError(
+          "Cannot restore or re-activate this inquiry because this client already has another active project inquiry in the queue.",
+          409
+        );
+      }
       if (error.code === "23505" || error.message?.includes("SLOT_OVERLAP")) {
         throw new ReservationConflictError(
           "Cannot restore or re-activate this inquiry because another active inquiry already occupies that date & time window.",

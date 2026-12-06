@@ -19,6 +19,7 @@ const ALLOWED_STATUSES = new Set<ReservationStatus>([
   "in_progress",
   "completed",
   "cancelled",
+  "rejected",
 ]);
 
 export async function PATCH(

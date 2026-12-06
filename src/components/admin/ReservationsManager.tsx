@@ -31,6 +31,7 @@ type StatusFilter =
   | "pending"
   | "confirmed"
   | "completed"
+  | "rejected"
   | "cancelled"
   | "all"
   | "archived";
@@ -133,6 +134,7 @@ export function ReservationsManager({
     let confirmed = 0;
     let pending = 0;
     let completed = 0;
+    let rejected = 0;
     let cancelled = 0;
     let archived = 0;
     let nonArchivedTotal = 0;
@@ -146,6 +148,7 @@ export function ReservationsManager({
       else if (r.status === "confirmed") confirmed++;
       else if (r.status === "pending") pending++;
       else if (r.status === "completed") completed++;
+      else if (r.status === "rejected") rejected++;
       else if (r.status === "cancelled") cancelled++;
     }
     return {
@@ -154,6 +157,7 @@ export function ReservationsManager({
       confirmed,
       pending,
       completed,
+      rejected,
       cancelled,
       nonArchivedTotal,
       archived,
@@ -417,6 +421,11 @@ export function ReservationsManager({
         ? "border-amber-600/35 bg-amber-500/12 text-amber-800"
         : "border-amber-500/40 bg-amber-500/15 text-amber-300";
     }
+    if (status === "rejected") {
+      return isLight
+        ? "border-rose-600/35 bg-rose-500/12 text-rose-800"
+        : "border-rose-500/40 bg-rose-500/15 text-rose-300";
+    }
     if (status === "cancelled") {
       return isLight
         ? "border-red-500/35 bg-red-500/10 text-red-700"
@@ -487,6 +496,7 @@ export function ReservationsManager({
                   { id: "pending", label: `Pending (${counts.pending})` },
                   { id: "confirmed", label: `Confirmed (${counts.confirmed})` },
                   { id: "completed", label: `Completed (${counts.completed})` },
+                  { id: "rejected", label: `Rejected (${counts.rejected})` },
                   { id: "cancelled", label: `Cancelled (${counts.cancelled})` },
                   { id: "all", label: `All (${counts.nonArchivedTotal})` },
                   { id: "archived", label: `Archived (${counts.archived})` },
@@ -812,21 +822,38 @@ export function ReservationsManager({
                               </button>
                             )}
                             {res.status !== "cancelled" &&
-                              res.status !== "completed" && (
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() =>
-                                    handleStatusChange(res, "cancelled")
-                                  }
-                                  className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
-                                    isLight
-                                      ? "border-amber-600/40 text-amber-800 hover:bg-amber-500/10"
-                                      : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
-                                  }`}
-                                >
-                                  Cancel Slot
-                                </button>
+                              res.status !== "completed" &&
+                              res.status !== "rejected" && (
+                                <>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      handleStatusChange(res, "cancelled")
+                                    }
+                                    className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                                      isLight
+                                        ? "border-amber-600/40 text-amber-800 hover:bg-amber-500/10"
+                                        : "border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                                    }`}
+                                  >
+                                    Cancel Slot
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() =>
+                                      handleStatusChange(res, "rejected")
+                                    }
+                                    className={`rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider disabled:opacity-50 ${
+                                      isLight
+                                        ? "border-rose-600/40 text-rose-800 hover:bg-rose-500/10"
+                                        : "border-rose-500/40 text-rose-300 hover:bg-rose-500/10"
+                                    }`}
+                                  >
+                                    Reject
+                                  </button>
+                                </>
                               )}
 
                             <button
