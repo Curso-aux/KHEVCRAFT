@@ -13,6 +13,10 @@ import {
   issueAndSendAdminOtp,
 } from "@/lib/admin-otp";
 import { StorageUnavailableError } from "@/lib/portfolio-store";
+import {
+  extractRequestMeta,
+  notifyOwnerAdminAccessAttempt,
+} from "@/lib/owner-notifications";
 import { SmtpNotConfiguredError } from "@/lib/smtp-mailer";
 import { INPUT_LIMITS } from "@/lib/validation";
 
@@ -46,9 +50,17 @@ export async function POST(request: Request) {
   }
 
   const clientKey = getClientKey(request);
+  const reqMeta = extractRequestMeta(request.headers);
   const limit = checkRateLimit(clientKey);
 
   if (!limit.allowed) {
+    await notifyOwnerAdminAccessAttempt({
+      kind: "rate_limited",
+      ip: reqMeta.ip,
+      userAgent: reqMeta.userAgent,
+      country: reqMeta.country,
+      detail: `Blocked after repeated failed attempts (${Math.ceil(limit.retryAfterSeconds / 60)} min remaining)`,
+    });
     return NextResponse.json(
       {
         ok: false,
@@ -92,6 +104,16 @@ export async function POST(request: Request) {
 
   if (!verifyAdminPassword(password)) {
     const remaining = recordFailedAttempt(clientKey);
+    await notifyOwnerAdminAccessAttempt({
+      kind: remaining > 0 ? "failed_password" : "rate_limited",
+      ip: reqMeta.ip,
+      userAgent: reqMeta.userAgent,
+      country: reqMeta.country,
+      detail:
+        remaining > 0
+          ? `Incorrect admin password (${remaining} attempt${remaining === 1 ? "" : "s"} left before lockout)`
+          : "Incorrect admin password — triggered 10-minute lockout",
+    });
     return NextResponse.json(
       {
         ok: false,

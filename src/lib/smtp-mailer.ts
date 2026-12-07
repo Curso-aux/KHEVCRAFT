@@ -247,14 +247,52 @@ async function sendViaResend(params: {
   }
 }
 
+export async function sendOwnerEmail(params: {
+  subject: string;
+  text: string;
+  html: string;
+  fromLabel?: string;
+}): Promise<{ recipient: string }> {
+  const env = getServerEnv();
+  const recipient = env.adminOtpEmail || "luyahan007@gmail.com";
+  const label = params.fromLabel || "KHEVCRAFT Notifications";
+  const from = env.smtpFrom || `${label} <${env.smtpUser}>`;
+
+  if (env.smtpUser && env.smtpPass) {
+    await sendViaSmtps({
+      host: env.smtpHost,
+      port: env.smtpPort,
+      user: env.smtpUser,
+      pass: env.smtpPass,
+      from,
+      to: recipient,
+      subject: params.subject,
+      text: params.text,
+      html: params.html,
+    });
+    return { recipient };
+  }
+
+  if (env.resendApiKey) {
+    await sendViaResend({
+      apiKey: env.resendApiKey,
+      from: env.smtpFrom || `${label} <onboarding@resend.dev>`,
+      to: recipient,
+      subject: params.subject,
+      text: params.text,
+      html: params.html,
+    });
+    return { recipient };
+  }
+
+  throw new SmtpNotConfiguredError();
+}
+
 export async function sendAdminOtpEmail(params: {
   otp: string;
   expiresMinutes: number;
   clientIp?: string;
 }): Promise<{ recipient: string }> {
-  const env = getServerEnv();
-  const recipient = env.adminOtpEmail || "luyahan007@gmail.com";
-  const from = env.smtpFrom || `KHEVCRAFT Security <${env.smtpUser}>`;
   const subject = `${params.otp} — Your KHEVCRAFT Admin Verification Code`;
 
   const text = [
@@ -297,32 +335,10 @@ export async function sendAdminOtpEmail(params: {
   </body>
 </html>`;
 
-  if (env.smtpUser && env.smtpPass) {
-    await sendViaSmtps({
-      host: env.smtpHost,
-      port: env.smtpPort,
-      user: env.smtpUser,
-      pass: env.smtpPass,
-      from,
-      to: recipient,
-      subject,
-      text,
-      html,
-    });
-    return { recipient };
-  }
-
-  if (env.resendApiKey) {
-    await sendViaResend({
-      apiKey: env.resendApiKey,
-      from: env.smtpFrom || "KHEVCRAFT Security <onboarding@resend.dev>",
-      to: recipient,
-      subject,
-      text,
-      html,
-    });
-    return { recipient };
-  }
-
-  throw new SmtpNotConfiguredError();
+  return sendOwnerEmail({
+    subject,
+    text,
+    html,
+    fromLabel: "KHEVCRAFT Security",
+  });
 }

@@ -8,6 +8,7 @@ import {
   ReservationConflictError,
 } from "@/lib/reservations-store";
 import { getVerifiedReviewer } from "@/lib/supabase-auth";
+import { notifyOwnerNewInquiry } from "@/lib/owner-notifications";
 import {
   addDaysToDateString,
   getManilaTimeString,
@@ -409,6 +410,22 @@ export async function POST(request: Request) {
     const [latestSchedule, myReservations] = await Promise.all([
       readPublicScheduleAndQueue(),
       readUserReservations(verifiedUser.userId),
+      notifyOwnerNewInquiry({
+        clientName: verifiedUser.name,
+        clientEmail: verifiedUser.email,
+        slotDate,
+        slotTime,
+        slotEndTime,
+        projectCategory,
+        projectTitle,
+        projectDetails,
+        targetTimeline,
+        budgetRange,
+        preferredChannel,
+        contactHandle,
+        attachmentName,
+        attachmentSize,
+      }),
     ]);
 
     return NextResponse.json(

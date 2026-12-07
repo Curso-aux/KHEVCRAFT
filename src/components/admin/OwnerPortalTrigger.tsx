@@ -42,6 +42,7 @@ export function OwnerPortalTrigger() {
 
   const passwordInputRef = useRef<HTMLInputElement>(null);
   const otpInputRef = useRef<HTMLInputElement>(null);
+  const portalAlertSentRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -62,7 +63,7 @@ export function OwnerPortalTrigger() {
     };
   }, []);
 
-  const openFreshLogin = () => {
+  const openFreshLogin = (trigger: "button" | "shortcut" = "button") => {
     setStep("password");
     setError(null);
     setInfo(null);
@@ -71,6 +72,18 @@ export function OwnerPortalTrigger() {
     setExpiresLeft(0);
     setResendCooldown(0);
     setModalOpen(true);
+
+    if (!portalAlertSentRef.current) {
+      portalAlertSentRef.current = true;
+      fetch("/api/admin/access-alert", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ trigger }),
+        keepalive: true,
+      }).catch(() => {
+        // Silent best-effort alert
+      });
+    }
   };
 
   useEffect(() => {
@@ -80,7 +93,7 @@ export function OwnerPortalTrigger() {
         if (authenticated) {
           router.push("/admin");
         } else {
-          openFreshLogin();
+          openFreshLogin("shortcut");
         }
         return;
       }

@@ -16,6 +16,7 @@ import {
   ReviewCooldownError,
 } from "@/lib/reviews-store";
 import { getVerifiedReviewer } from "@/lib/supabase-auth";
+import { notifyOwnerNewReview } from "@/lib/owner-notifications";
 import { INPUT_LIMITS, sanitizeText } from "@/lib/validation";
 
 const MAX_REVIEW_BODY_BYTES = 4096;
@@ -129,6 +130,7 @@ export async function POST(request: Request) {
   try {
     let userId: string | null = null;
     let authorName = "Anonymous";
+    let authorEmail = "";
     let avatarUrl = "";
 
     if (!isAnonymous) {
@@ -144,6 +146,7 @@ export async function POST(request: Request) {
       }
       userId = reviewer.userId;
       authorName = reviewer.name;
+      authorEmail = reviewer.email;
       avatarUrl = reviewer.avatarUrl;
     }
 
@@ -160,11 +163,21 @@ export async function POST(request: Request) {
       ipHash,
     });
 
-    const cooldownState = await readReviewerCooldownState({
-      userId,
-      deviceHash,
-      ipHash,
-    });
+    const [cooldownState] = await Promise.all([
+      readReviewerCooldownState({
+        userId,
+        deviceHash,
+        ipHash,
+      }),
+      notifyOwnerNewReview({
+        authorName,
+        authorRole: isAnonymous ? "" : authorRole,
+        rating,
+        comment,
+        isAnonymous,
+        authorEmail,
+      }),
+    ]);
     const latest = await readPublicReviews({
       editableReviewIds: cooldownState.editableReviewIds,
     });

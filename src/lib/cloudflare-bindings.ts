@@ -71,3 +71,31 @@ export async function getUploadsBucket(): Promise<UploadsR2Binding | null> {
   const candidate = Reflect.get(env, "UPLOADS_BUCKET");
   return isUploadsR2(candidate) ? candidate : null;
 }
+
+/**
+ * Schedules a non-blocking async task (such as Gmail notifications) via Cloudflare's
+ * `ctx.waitUntil()` so it completes reliably after the HTTP response is returned.
+ * Falls back cleanly outside Cloudflare Workers.
+ */
+export async function runInBackground(task: Promise<unknown>): Promise<void> {
+  const safeTask = task.catch((err) => {
+    console.error(
+      JSON.stringify({
+        message: "Background notification task failed",
+        error: err instanceof Error ? err.message : String(err),
+      })
+    );
+  });
+
+  try {
+    const context = await getCloudflareContext({ async: true });
+    if (context.ctx && typeof context.ctx.waitUntil === "function") {
+      context.ctx.waitUntil(safeTask);
+      return;
+    }
+  } catch {
+    // Running outside OpenNext / Cloudflare Workers (e.g. local Node dev)
+  }
+
+  await safeTask;
+}
