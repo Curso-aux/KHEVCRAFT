@@ -54,13 +54,6 @@ export async function POST(request: Request) {
   const limit = checkRateLimit(clientKey);
 
   if (!limit.allowed) {
-    await notifyOwnerAdminAccessAttempt({
-      kind: "rate_limited",
-      ip: reqMeta.ip,
-      userAgent: reqMeta.userAgent,
-      country: reqMeta.country,
-      detail: `Blocked after repeated failed attempts (${Math.ceil(limit.retryAfterSeconds / 60)} min remaining)`,
-    });
     return NextResponse.json(
       {
         ok: false,

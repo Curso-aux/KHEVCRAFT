@@ -12,10 +12,6 @@ import {
   verifyAdminOtpChallenge,
 } from "@/lib/admin-otp";
 import { StorageUnavailableError } from "@/lib/portfolio-store";
-import {
-  extractRequestMeta,
-  notifyOwnerAdminAccessAttempt,
-} from "@/lib/owner-notifications";
 
 const MAX_BODY_BYTES = 512;
 
@@ -68,17 +64,9 @@ export async function POST(request: Request) {
   }
 
   try {
-    const reqMeta = extractRequestMeta(request.headers);
     const result = await verifyAdminOtpChallenge(challenge.challengeId, otp);
 
     if (result.ok) {
-      await notifyOwnerAdminAccessAttempt({
-        kind: "login_success",
-        ip: reqMeta.ip,
-        userAgent: reqMeta.userAgent,
-        country: reqMeta.country,
-        detail: "2-step Password + Email OTP verified",
-      });
       const token = createSessionToken();
       const response = NextResponse.json({ ok: true });
       response.cookies.set(ADMIN_COOKIE_NAME, token, getSessionCookieOptions());
@@ -88,13 +76,6 @@ export async function POST(request: Request) {
 
     if (result.reason === "MISMATCH") {
       const rem = result.remaining ?? 0;
-      await notifyOwnerAdminAccessAttempt({
-        kind: "failed_otp",
-        ip: reqMeta.ip,
-        userAgent: reqMeta.userAgent,
-        country: reqMeta.country,
-        detail: `Incorrect 6-digit OTP (${rem} attempt${rem === 1 ? "" : "s"} remaining)`,
-      });
       return NextResponse.json(
         {
           ok: false,
@@ -102,16 +83,6 @@ export async function POST(request: Request) {
         },
         { status: 401 }
       );
-    }
-
-    if (result.reason === "LOCKED") {
-      await notifyOwnerAdminAccessAttempt({
-        kind: "failed_otp",
-        ip: reqMeta.ip,
-        userAgent: reqMeta.userAgent,
-        country: reqMeta.country,
-        detail: "OTP challenge locked after too many incorrect codes",
-      });
     }
 
     const message =

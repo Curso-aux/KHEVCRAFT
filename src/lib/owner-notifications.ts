@@ -9,10 +9,6 @@ import { formatFileSize } from "@/lib/validation";
 
 const ADMIN_CONSOLE_URL = "https://khevcraft.luyahan007.workers.dev/admin";
 
-// Per-IP cooldown for passive admin-access probes (/admin visits & K button opens) to prevent bot spam
-const ACCESS_ALERT_COOLDOWN_MS = 3 * 60 * 1000;
-const accessAlertCooldownMap = new Map<string, number>();
-
 function escapeHtml(raw: string): string {
   return raw
     .replace(/&/g, "&amp;")
@@ -59,19 +55,6 @@ export function extractRequestMeta(headers: Headers): {
   );
   const country = (headers.get("cf-ipcountry") || "").trim().toUpperCase();
   return { ip, userAgent, country };
-}
-
-function shouldThrottleAccessAlert(key: string): boolean {
-  const now = Date.now();
-  const expiresAt = accessAlertCooldownMap.get(key) ?? 0;
-  if (now < expiresAt) return true;
-  accessAlertCooldownMap.set(key, now + ACCESS_ALERT_COOLDOWN_MS);
-  if (accessAlertCooldownMap.size > 200) {
-    for (const [k, exp] of accessAlertCooldownMap) {
-      if (now >= exp) accessAlertCooldownMap.delete(k);
-    }
-  }
-  return false;
 }
 
 function renderCardShell(params: {
@@ -287,13 +270,7 @@ export async function notifyOwnerNewReview(
   );
 }
 
-export type AdminAccessAlertKind =
-  | "direct_url"
-  | "portal_opened"
-  | "failed_password"
-  | "rate_limited"
-  | "failed_otp"
-  | "login_success";
+export type AdminAccessAlertKind = "failed_password" | "rate_limited";
 
 export type AdminAccessAlertInput = {
   kind: AdminAccessAlertKind;
@@ -310,56 +287,21 @@ const ADMIN_ALERT_COPY: Record<
     heading: string;
     subtitle: string;
     accentColor: string;
-    throttle: boolean;
   }
 > = {
-  direct_url: {
-    subjectPrefix: "Alert: Someone tried to open /admin",
-    heading: "Unauthorized /admin Page Visit",
-    subtitle:
-      "Someone tried to visit your /admin URL directly without an active admin session and was redirected away.",
-    accentColor: "#f59e0b",
-    throttle: true,
-  },
-  portal_opened: {
-    subjectPrefix: "Alert: Someone opened the Admin Login Portal",
-    heading: "Admin Login Modal Opened",
-    subtitle:
-      "Someone clicked the Owner Admin button (or pressed Ctrl+Shift+K) on your site to open the admin password prompt.",
-    accentColor: "#f59e0b",
-    throttle: true,
-  },
   failed_password: {
-    subjectPrefix: "Security Alert: Failed Admin Password Attempt",
-    heading: "Incorrect Admin Password Entered",
+    subjectPrefix: "Security Alert: Wrong Admin Password Entered",
+    heading: "Incorrect Admin Password Attempt",
     subtitle:
-      "Someone submitted an incorrect password at the KHEVCRAFT Owner Admin login screen.",
+      "Someone entered a wrong password at the KHEVCRAFT Owner Admin login screen.",
     accentColor: "#ef4444",
-    throttle: false,
   },
   rate_limited: {
-    subjectPrefix: "Security Alert: Admin Login Locked (Too Many Attempts)",
-    heading: "Admin Login Rate-Limited",
+    subjectPrefix: "Security Alert: Admin Login Locked (Wrong Passwords)",
+    heading: "Admin Login Locked After Wrong Passwords",
     subtitle:
-      "Multiple failed password attempts triggered a temporary 10-minute login lockout.",
+      "Multiple wrong password attempts triggered a temporary 10-minute admin login lockout.",
     accentColor: "#dc2626",
-    throttle: true,
-  },
-  failed_otp: {
-    subjectPrefix: "Security Alert: Incorrect Admin OTP Entered",
-    heading: "Failed Admin OTP Verification",
-    subtitle:
-      "Someone entered an incorrect 6-digit OTP code after passing the admin password step.",
-    accentColor: "#ef4444",
-    throttle: false,
-  },
-  login_success: {
-    subjectPrefix: "Admin Console Unlocked — KHEVCRAFT",
-    heading: "Owner Admin Session Started",
-    subtitle:
-      "Your 6-digit OTP was verified and the Owner Admin Console was opened.",
-    accentColor: "#10b981",
-    throttle: false,
   },
 };
 
@@ -369,12 +311,6 @@ export async function notifyOwnerAdminAccessAttempt(
   if (!isAdminEmailDeliveryConfigured()) return;
 
   const meta = ADMIN_ALERT_COPY[input.kind];
-  if (meta.throttle) {
-    const throttleKey = `${input.kind}:${input.ip}`;
-    if (shouldThrottleAccessAlert(throttleKey)) {
-      return;
-    }
-  }
 
   const locationText = input.country ? `${input.ip} (${input.country})` : input.ip;
   const subject = `${meta.subjectPrefix} — KHEVCRAFT`;
