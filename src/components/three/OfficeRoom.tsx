@@ -375,7 +375,7 @@ const SKYLINE_TOWERS: { x: number; w: number; h: number; z: number }[] = [
 ];
 
 export function OfficeRoom({ theme }: OfficeRoomProps) {
-  const { gl } = useThree();
+  const { gl, invalidate } = useThree();
   const isLight = theme === "light";
 
   const dayMixRef = useRef(isLight ? 1 : 0);
@@ -384,7 +384,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
   const slatsRef = useRef<THREE.InstancedMesh>(null);
   const moonGroupRef = useRef<THREE.Group>(null);
   const moonMeshRef = useRef<THREE.Mesh>(null);
-  const moonMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const moonMatRef = useRef<THREE.MeshLambertMaterial>(null);
   const moonGlowMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const sunGroupRef = useRef<THREE.Group>(null);
   const sunMatRef = useRef<THREE.MeshBasicMaterial>(null);
@@ -392,14 +392,13 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
   const sunOuterGlowMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const beam1MatRef = useRef<THREE.MeshBasicMaterial>(null);
   const beam2MatRef = useRef<THREE.MeshBasicMaterial>(null);
-  const coveLedMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const coveLightRef = useRef<THREE.PointLight>(null);
+  const coveLedMatRef = useRef<THREE.MeshBasicMaterial>(null);
   const windowLightRef = useRef<THREE.DirectionalLight>(null);
   const sharedMatsRef = useRef<{
     sky: THREE.ShaderMaterial;
-    plaster: THREE.MeshStandardMaterial;
-    ceiling: THREE.MeshStandardMaterial;
-    tower: THREE.MeshStandardMaterial;
+    plaster: THREE.MeshLambertMaterial;
+    ceiling: THREE.MeshLambertMaterial;
+    tower: THREE.MeshLambertMaterial;
     cityWin: THREE.MeshBasicMaterial;
   } | null>(null);
 
@@ -421,14 +420,12 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
   const beamTex = useMemo(() => getLightShaftTexture(), []);
   const cityWinTex = useMemo(() => getCityWindowsTexture(), []);
 
-  // Shared reactive materials so ALL walls/towers transition smoothly together
+  // Shared fast Lambert materials (skip expensive PBR IBL lookups on matte architecture)
   const sharedPlasterMat = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshLambertMaterial({
         map: plasterTex ?? undefined,
         color: isLight ? "#ebe6dc" : "#2b2c32",
-        roughness: 0.88,
-        metalness: 0.02,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [plasterTex]
@@ -436,9 +433,8 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
 
   const sharedCeilingMat = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshLambertMaterial({
         color: isLight ? "#f0ebe1" : "#1a1b20",
-        roughness: 0.92,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
@@ -446,12 +442,15 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
 
   const sharedTowerMat = useMemo(
     () =>
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshLambertMaterial({
         color: isLight ? "#9bb0c7" : "#0f1524",
-        roughness: 0.95,
-        metalness: 0.05,
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
+  const sharedMullionMat = useMemo(
+    () => new THREE.MeshLambertMaterial({ color: "#151619" }),
     []
   );
 
@@ -522,6 +521,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       sharedPlasterMat.dispose();
       sharedCeilingMat.dispose();
       sharedTowerMat.dispose();
+      sharedMullionMat.dispose();
       sharedCityWinMat.dispose();
       vaseGeo.dispose();
       cupGeo.dispose();
@@ -531,6 +531,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
     sharedPlasterMat,
     sharedCeilingMat,
     sharedTowerMat,
+    sharedMullionMat,
     sharedCityWinMat,
     vaseGeo,
     cupGeo,
@@ -554,13 +555,14 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       tex.needsUpdate = true;
       loadedTex = tex;
       setFrameArtTex(tex);
+      invalidate();
     });
 
     return () => {
       active = false;
       loadedTex?.dispose();
     };
-  }, [gl]);
+  }, [gl, invalidate]);
 
   useEffect(() => {
     const mesh = slatsRef.current;
@@ -576,17 +578,11 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
     mesh.instanceMatrix.needsUpdate = true;
   }, []);
 
-  // Smooth real-time Night (Moon) <-> Morning (Sun) ambience interpolation
-  useFrame((state, delta) => {
+  // Smooth real-time Night (Moon) <-> Morning (Sun) ambience interpolation (on-demand!)
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const targetDay = isLight ? 1 : 0;
     const mats = sharedMatsRef.current;
-
-    if (mats) {
-      mats.sky.uniforms.uTime.value = state.clock.elapsedTime;
-    }
-    if (moonMeshRef.current && dayMixRef.current < 0.98) {
-      moonMeshRef.current.rotation.y = 0.4 + state.clock.elapsedTime * 0.015;
-    }
 
     // Skip all material/light interpolations once theme transition has fully settled
     const needsSync =
@@ -596,9 +592,11 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
 
     if (!needsSync) return;
 
-    easing.damp(dayMixRef, "current", targetDay, 0.55, delta);
+    easing.damp(dayMixRef, "current", targetDay, 0.5, delta);
     if (Math.abs(dayMixRef.current - targetDay) <= 0.0005) {
       dayMixRef.current = targetDay;
+    } else {
+      state.invalidate();
     }
     const d = dayMixRef.current;
     const n = 1 - d;
@@ -646,12 +644,9 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       beam2MatRef.current.opacity = THREE.MathUtils.lerp(0.045, 0.12, d);
     }
 
-    // Interior night accent light (warm cove LED)
+    // Interior night accent LED strip opacity
     if (coveLedMatRef.current) {
-      coveLedMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(2.5, 0.22, d);
-    }
-    if (coveLightRef.current) {
-      coveLightRef.current.intensity = THREE.MathUtils.lerp(3.2, 0.35, d);
+      coveLedMatRef.current.opacity = THREE.MathUtils.lerp(0.95, 0.25, d);
     }
 
     // Directional Sun / Moon light streaming through the window
@@ -661,7 +656,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
         winLightDayColor,
         d
       );
-      windowLightRef.current.intensity = THREE.MathUtils.lerp(0.9, 2.45, d);
+      windowLightRef.current.intensity = THREE.MathUtils.lerp(0.85, 2.2, d);
     }
 
     // Smoothly transition shared architectural materials
@@ -682,16 +677,15 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
 
       {/* Realistic Textured 3D Moon + Lunar Halo (Night Mode) */}
       <group ref={moonGroupRef} position={[-2.75, 3.18, -10.5]}>
-        <mesh ref={moonMeshRef}>
-          <sphereGeometry args={[0.76, 24, 24]} />
-          <meshStandardMaterial
+        <mesh ref={moonMeshRef} rotation={[0, 0.4, 0]}>
+          <sphereGeometry args={[0.76, 20, 20]} />
+          <meshLambertMaterial
             ref={moonMatRef}
             map={moonTex ?? undefined}
             color="#f2f6ff"
             emissive="#cce0ff"
             emissiveMap={moonTex ?? undefined}
             emissiveIntensity={0.78}
-            roughness={0.82}
             transparent
           />
         </mesh>
@@ -792,7 +786,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       {/* Right Feature Wall Backing (dark acoustic felt behind walnut slats) */}
       <mesh position={[3.35, 1.0, -4.22]}>
         <boxGeometry args={[5.1, 7.2, 0.24]} />
-        <meshStandardMaterial color="#18171a" roughness={0.94} />
+        <meshLambertMaterial color="#18171a" />
       </mesh>
 
       {/* 26 Precision Vertical Walnut Acoustic Wood Slats (1 draw call) */}
@@ -801,33 +795,23 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
         args={[undefined, undefined, SLAT_COUNT]}
       >
         <boxGeometry args={[0.095, 6.8, 0.12]} />
-        <meshStandardMaterial
+        <meshLambertMaterial
           map={walnutTex ?? undefined}
           color="#734f39"
-          roughness={0.54}
-          metalness={0.05}
         />
       </instancedMesh>
 
       {/* Architectural Hidden Vertical Linear LED Cove Strip */}
       <mesh position={[0.92, 1.0, -4.08]}>
         <boxGeometry args={[0.032, 6.4, 0.032]} />
-        <meshStandardMaterial
+        <meshBasicMaterial
           ref={coveLedMatRef}
-          color="#ffe6bd"
-          emissive="#ffb86c"
-          emissiveIntensity={isLight ? 0.22 : 2.5}
+          color="#ffd599"
+          transparent
+          opacity={isLight ? 0.25 : 0.95}
           toneMapped={false}
         />
       </mesh>
-      <pointLight
-        ref={coveLightRef}
-        position={[1.35, 1.65, -3.4]}
-        color="#ffc47a"
-        intensity={isLight ? 0.3 : 2.6}
-        distance={7.5}
-        decay={2}
-      />
 
       {/* Ceiling Soffit & Side Return Walls */}
       <mesh
@@ -855,40 +839,24 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       {/* ==================== PANORAMIC BLACK STEEL WINDOW MULLIONS ==================== */}
       <group position={[0, 0, -4.16]}>
         {/* Outer Frame Perimeter */}
-        <mesh position={[-1.65, 3.24, 0]}>
+        <mesh position={[-1.65, 3.24, 0]} material={sharedMullionMat}>
           <boxGeometry args={[5.35, 0.1, 0.26]} />
-          <meshStandardMaterial color="#151619" metalness={0.75} roughness={0.35} />
         </mesh>
-        <mesh position={[-1.65, -1.42, 0]}>
+        <mesh position={[-1.65, -1.42, 0]} material={sharedMullionMat}>
           <boxGeometry args={[5.35, 0.14, 0.38]} />
-          <meshStandardMaterial color="#1a1b1f" metalness={0.5} roughness={0.42} />
         </mesh>
-        <mesh position={[-4.28, 0.92, 0]}>
+        <mesh position={[-4.28, 0.92, 0]} material={sharedMullionMat}>
           <boxGeometry args={[0.1, 4.74, 0.26]} />
-          <meshStandardMaterial color="#151619" metalness={0.75} roughness={0.35} />
         </mesh>
-        <mesh position={[0.92, 0.92, 0]}>
+        <mesh position={[0.92, 0.92, 0]} material={sharedMullionMat}>
           <boxGeometry args={[0.12, 4.74, 0.26]} />
-          <meshStandardMaterial color="#151619" metalness={0.75} roughness={0.35} />
         </mesh>
         {/* Inner Architectural Grid Mullions (framed cleanly around Moon/Sun) */}
-        <mesh position={[-0.7, 0.92, 0]}>
+        <mesh position={[-0.7, 0.92, 0]} material={sharedMullionMat}>
           <boxGeometry args={[0.06, 4.68, 0.18]} />
-          <meshStandardMaterial color="#151619" metalness={0.75} roughness={0.35} />
         </mesh>
-        <mesh position={[-1.65, 0.45, 0]}>
+        <mesh position={[-1.65, 0.45, 0]} material={sharedMullionMat}>
           <boxGeometry args={[5.2, 0.055, 0.16]} />
-          <meshStandardMaterial color="#151619" metalness={0.75} roughness={0.35} />
-        </mesh>
-        {/* Subtle Reflective Architectural Window Glass */}
-        <mesh position={[-1.65, 0.92, 0.02]}>
-          <planeGeometry args={[5.15, 4.6]} />
-          <meshBasicMaterial
-            color="#ffffff"
-            transparent
-            opacity={0.035}
-            depthWrite={false}
-          />
         </mesh>
       </group>
 
@@ -927,84 +895,49 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       {/* ==================== ARCHITECTURAL WALL SHELF & DECOR ==================== */}
       <group position={[2.6, 0.56, -3.72]}>
         <RoundedBox args={[2.1, 0.085, 0.56]} radius={0.02} smoothness={2}>
-          <meshStandardMaterial
-            map={walnutTex ?? undefined}
-            color="#62422e"
-            roughness={0.48}
-            metalness={0.06}
-          />
+          <meshLambertMaterial map={walnutTex ?? undefined} color="#62422e" />
         </RoundedBox>
 
         <mesh geometry={vaseGeo} position={[0.48, 0.04, 0.02]}>
-          <meshStandardMaterial
-            color="#ddd8cd"
-            roughness={0.78}
-            metalness={0.04}
-          />
+          <meshLambertMaterial color="#ddd8cd" />
         </mesh>
 
-        <RoundedBox
-          args={[0.52, 0.075, 0.36]}
-          radius={0.01}
-          smoothness={2}
-          position={[-0.42, 0.08, 0.03]}
-          rotation={[0, 0.08, 0]}
-        >
-          <meshStandardMaterial color="#27272c" roughness={0.85} />
-        </RoundedBox>
-        <RoundedBox
-          args={[0.46, 0.065, 0.32]}
-          radius={0.01}
-          smoothness={2}
-          position={[-0.4, 0.15, 0.02]}
-          rotation={[0, -0.05, 0]}
-        >
-          <meshStandardMaterial color="#bfb4a2" roughness={0.82} />
-        </RoundedBox>
-        <RoundedBox
-          args={[0.38, 0.055, 0.28]}
-          radius={0.01}
-          smoothness={2}
-          position={[-0.41, 0.21, 0.01]}
-          rotation={[0, 0.12, 0]}
-        >
-          <meshStandardMaterial color="#4b535e" roughness={0.84} />
-        </RoundedBox>
+        <mesh position={[-0.42, 0.08, 0.03]} rotation={[0, 0.08, 0]}>
+          <boxGeometry args={[0.52, 0.075, 0.36]} />
+          <meshLambertMaterial color="#27272c" />
+        </mesh>
+        <mesh position={[-0.4, 0.15, 0.02]} rotation={[0, -0.05, 0]}>
+          <boxGeometry args={[0.46, 0.065, 0.32]} />
+          <meshLambertMaterial color="#bfb4a2" />
+        </mesh>
+        <mesh position={[-0.41, 0.21, 0.01]} rotation={[0, 0.12, 0]}>
+          <boxGeometry args={[0.38, 0.055, 0.28]} />
+          <meshLambertMaterial color="#4b535e" />
+        </mesh>
       </group>
 
       {/* Framed 1:1 Gallery Print above Shelf (The 1975 — Matty Healy) */}
       <group position={[2.6, 1.88, -3.96]}>
         {/* Matte Black Square Gallery Frame */}
-        <RoundedBox args={[1.46, 1.46, 0.06]} radius={0.015} smoothness={2}>
-          <meshStandardMaterial color="#141417" roughness={0.38} metalness={0.42} />
-        </RoundedBox>
+        <mesh>
+          <boxGeometry args={[1.46, 1.46, 0.06]} />
+          <meshLambertMaterial color="#141417" />
+        </mesh>
         {/* Crisp Off-White Gallery Mat Border */}
         <mesh position={[0, 0, 0.0315]}>
           <planeGeometry args={[1.34, 1.34]} />
-          <meshStandardMaterial color="#ece8df" roughness={0.92} />
+          <meshLambertMaterial color="#ece8df" />
         </mesh>
         {/* 1:1 Square Artwork Print (exact square aspect ratio, zero crop/distortion) */}
         <mesh position={[0, 0, 0.034]}>
           <planeGeometry args={[1.22, 1.22]} />
-          <meshStandardMaterial
+          <meshLambertMaterial
             key={frameArtTex ? "art-loaded" : "art-loading"}
             map={frameArtTex ?? undefined}
             color={frameArtTex ? "#ffffff" : "#d8d4cc"}
             emissive={frameArtTex ? "#ffffff" : "#000000"}
             emissiveMap={frameArtTex ?? undefined}
-            emissiveIntensity={isLight ? 0.06 : 0.2}
-            roughness={0.62}
-            metalness={0.02}
-          />
-        </mesh>
-        {/* Subtle Protective Frame Glass Glaze */}
-        <mesh position={[0, 0, 0.0365]}>
-          <planeGeometry args={[1.34, 1.34]} />
-          <meshBasicMaterial
-            color="#ffffff"
-            transparent
-            opacity={0.035}
-            depthWrite={false}
+            emissiveIntensity={isLight ? 0.06 : 0.22}
           />
         </mesh>
       </group>
@@ -1013,62 +946,44 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       <group position={[0, -1.12, -0.25]}>
         {/* Main Machined Walnut Executive Desk Slab */}
         <RoundedBox args={[9.2, 0.12, 3.2]} radius={0.03} smoothness={2}>
-          <meshStandardMaterial
-            map={walnutTex ?? undefined}
-            color="#5f402c"
-            roughness={0.42}
-            metalness={0.06}
-          />
+          <meshLambertMaterial map={walnutTex ?? undefined} color="#5f402c" />
         </RoundedBox>
 
         {/* Matte Black Steel Desk Apron */}
         <mesh position={[0, -0.1, -0.1]}>
           <boxGeometry args={[8.4, 0.09, 2.5]} />
-          <meshStandardMaterial color="#141418" metalness={0.7} roughness={0.4} />
+          <meshLambertMaterial color="#141418" />
         </mesh>
 
         {/* Stitched Matte Charcoal Leather Desk Pad directly beneath Laptop */}
-        <RoundedBox
-          args={[4.1, 0.016, 2.05]}
-          radius={0.008}
-          smoothness={2}
-          position={[0, 0.066, 0.08]}
-        >
-          <meshStandardMaterial
-            color="#1b1c20"
-            roughness={0.78}
-            metalness={0.08}
-          />
-        </RoundedBox>
+        <mesh position={[0, 0.066, 0.08]}>
+          <boxGeometry args={[4.1, 0.016, 2.05]} />
+          <meshLambertMaterial color="#1b1c20" />
+        </mesh>
 
         {/* Minimalist Linen Notebook & Ceramic Espresso Cup (Left) */}
         <group position={[-2.62, 0.06, -0.45]}>
-          <RoundedBox
-            args={[0.68, 0.045, 0.92]}
-            radius={0.01}
-            smoothness={2}
-            position={[0.12, 0.024, 0.18]}
-            rotation={[0, 0.24, 0]}
-          >
-            <meshStandardMaterial color="#2a2a31" roughness={0.84} />
-          </RoundedBox>
+          <mesh position={[0.12, 0.024, 0.18]} rotation={[0, 0.24, 0]}>
+            <boxGeometry args={[0.68, 0.045, 0.92]} />
+            <meshLambertMaterial color="#2a2a31" />
+          </mesh>
           <mesh
             position={[0.16, 0.056, 0.16]}
             rotation={[0, 0.34, Math.PI / 2]}
           >
-            <cylinderGeometry args={[0.012, 0.012, 0.52, 12]} />
-            <meshStandardMaterial color="#c7a05e" metalness={0.92} roughness={0.22} />
+            <cylinderGeometry args={[0.012, 0.012, 0.52, 8]} />
+            <meshLambertMaterial color="#c7a05e" />
           </mesh>
           <mesh position={[-0.36, 0.012, -0.26]}>
-            <cylinderGeometry args={[0.17, 0.14, 0.022, 24]} />
-            <meshStandardMaterial color="#d8d3c9" roughness={0.62} />
+            <cylinderGeometry args={[0.17, 0.14, 0.022, 16]} />
+            <meshLambertMaterial color="#d8d3c9" />
           </mesh>
           <mesh geometry={cupGeo} position={[-0.36, 0.02, -0.26]}>
-            <meshStandardMaterial color="#e6e1d7" roughness={0.55} />
+            <meshLambertMaterial color="#e6e1d7" />
           </mesh>
           <mesh position={[-0.36, 0.155, -0.26]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[0.095, 20]} />
-            <meshStandardMaterial color="#21140d" roughness={0.18} metalness={0.1} />
+            <circleGeometry args={[0.095, 14]} />
+            <meshLambertMaterial color="#21140d" />
           </mesh>
         </group>
       </group>

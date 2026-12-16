@@ -302,7 +302,7 @@ export function OwnerPortalTrigger() {
           borderColor: hovered ? activeAccent : undefined,
           boxShadow: hovered ? `0 0 18px ${activeAccent}33` : undefined,
         }}
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 sm:bottom-5 sm:left-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/90 text-fg/80 shadow-lg backdrop-blur-md transition-all duration-200 hover:text-fg focus-visible:outline-2 focus-visible:outline-fg active:scale-95"
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 sm:bottom-5 sm:left-5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-fg/80 shadow-lg transition-colors duration-200 hover:text-fg focus-visible:outline-2 focus-visible:outline-fg active:scale-95"
       >
         <span className="font-display text-lg leading-none tracking-tight select-none">
           K

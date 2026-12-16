@@ -70,15 +70,19 @@ export function CustomCursor() {
 
   if (!enabled || !visible) return null;
 
-  const ringSize =
-    cursor === "view" ? 34 : cursor === "link" ? 34 : cursor === "scroll" ? 30 : 26;
+  const ringScale =
+    (cursor === "view" || cursor === "link"
+      ? 1.25
+      : cursor === "scroll"
+        ? 1.1
+        : 0.96) * (pressed ? 0.86 : 1);
 
   return (
     <>
-      {/* Layer 1: Zero-lag precision pointer dot */}
+      {/* Layer 1: Zero-lag precision pointer dot (transform-only, zero layout thrash) */}
       <motion.div
         aria-hidden="true"
-        className={`fixed top-0 left-0 pointer-events-none z-[72] rounded-full ${
+        className={`fixed top-0 left-0 h-1.5 w-1.5 pointer-events-none z-[72] rounded-full will-change-transform ${
           isLight
             ? "bg-fg shadow-[0_0_0_1px_rgba(255,255,255,0.75)]"
             : "bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.5)]"
@@ -90,8 +94,7 @@ export function CustomCursor() {
           translateY: "-50%",
         }}
         animate={{
-          width: pressed ? 5 : 6,
-          height: pressed ? 5 : 6,
+          scale: pressed ? 0.8 : 1,
           backgroundColor:
             cursor === "view" || cursor === "link"
               ? accent
@@ -105,23 +108,20 @@ export function CustomCursor() {
       {/* Layer 2: Snappy trailing ring + contextual compact pill */}
       <motion.div
         aria-hidden="true"
-        className="fixed top-0 left-0 pointer-events-none z-[70]"
+        className="fixed top-0 left-0 pointer-events-none z-[70] will-change-transform"
         style={{
           x: ringX,
           y: ringY,
         }}
       >
         <motion.div
-          className="rounded-full"
+          className="h-7 w-7 rounded-full border will-change-transform"
           style={{
             translateX: "-50%",
             translateY: "-50%",
           }}
           animate={{
-            width: ringSize,
-            height: ringSize,
-            scale: pressed ? 0.86 : 1,
-            borderWidth: cursor === "link" || cursor === "view" ? 1.5 : 1,
+            scale: ringScale,
             borderColor:
               cursor === "link" || cursor === "view"
                 ? accent

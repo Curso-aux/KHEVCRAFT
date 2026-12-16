@@ -36,7 +36,8 @@ export function CameraRig() {
     };
   }, [camera, isDesktop]);
 
-  useFrame(({ camera: activeCam, pointer, size: vp }, delta) => {
+  useFrame(({ camera: activeCam, pointer, size: vp, invalidate }, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const sel = selectedSlug !== null;
     const persp = activeCam as THREE.PerspectiveCamera;
     const vFovRad = THREE.MathUtils.degToRad(persp.fov || 35);
@@ -48,7 +49,12 @@ export function CameraRig() {
 
     // Smoothly glide the desktop view offset from left-54% column -> dead center with ZERO canvas resize
     const goalViewShift = isDesktop && !sel ? DESKTOP_IDLE_VIEW_SHIFT_X : 0;
-    easing.damp(viewShiftRef, "current", goalViewShift, sel ? 0.22 : 0.28, delta);
+    const shiftMoving = Math.abs(viewShiftRef.current - goalViewShift) > 0.0004;
+    if (shiftMoving) {
+      easing.damp(viewShiftRef, "current", goalViewShift, sel ? 0.22 : 0.28, delta);
+    } else {
+      viewShiftRef.current = goalViewShift;
+    }
 
     if (vp.width > 0 && vp.height > 0) {
       const sizeChanged =
@@ -117,6 +123,13 @@ export function CameraRig() {
     easing.damp3(activeCam.position, goalPosVecRef.current, smoothTime, delta);
     easing.damp3(lookTargetRef.current, goalLookVecRef.current, smoothTime, delta);
     activeCam.lookAt(lookTargetRef.current);
+
+    const posDistSq = activeCam.position.distanceToSquared(goalPosVecRef.current);
+    const lookDistSq = lookTargetRef.current.distanceToSquared(goalLookVecRef.current);
+
+    if (shiftMoving || posDistSq > 0.00001 || lookDistSq > 0.00001) {
+      invalidate();
+    }
   });
 
   // Keep size subscribed so R3F updates projection seamlessly on window resize

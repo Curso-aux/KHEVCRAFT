@@ -193,37 +193,15 @@ const SCREEN_VERTEX_SHADER = /* glsl */ `
 
 const SCREEN_FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uMap;
-  uniform vec2 uTexelSize;
   uniform vec2 uUvScale;
   uniform vec2 uUvOffset;
   uniform vec3 uTint;
-  uniform float uSharpen;
   varying vec2 vUv;
 
-  vec3 sampleCrisp(vec2 uv) {
-    // Negative mipmap LOD bias prevents WebGL from selecting blurry lower mip levels on angled 3D screens
-    return texture2D(uMap, uv, -0.85).rgb;
-  }
-
   void main() {
-    // Aspect-preserving cover UV mapping prevents horizontal/vertical squishing on any screenshot ratio
+    // Aspect-preserving cover UV mapping prevents horizontal/vertical squishing (1 fast texture fetch)
     vec2 uv = vUv * uUvScale + uUvOffset;
-    vec3 c = sampleCrisp(uv);
-
-    if (uSharpen > 0.001) {
-      vec3 n = sampleCrisp(uv + vec2(0.0, uTexelSize.y));
-      vec3 s = sampleCrisp(uv - vec2(0.0, uTexelSize.y));
-      vec3 e = sampleCrisp(uv + vec2(uTexelSize.x, 0.0));
-      vec3 w = sampleCrisp(uv - vec2(uTexelSize.x, 0.0));
-
-      // Local contrast-clamped unsharp mask: sharpens fine UI text cleanly without halos
-      vec3 minC = min(c, min(min(n, s), min(e, w)));
-      vec3 maxC = max(c, max(max(n, s), max(e, w)));
-      vec3 blur = 0.25 * (n + s + e + w);
-      vec3 sharp = c + (c - blur) * (uSharpen * 2.1);
-      c = clamp(sharp, minC, maxC);
-    }
-
+    vec3 c = texture2D(uMap, uv, -0.5).rgb;
     gl_FragColor = vec4(c * uTint, 1.0);
     #include <colorspace_fragment>
   }
@@ -287,19 +265,17 @@ export function Laptop({
 
   // Machined aluminum palette: Anodized Silver in Light Mode, Space Black in Dark Mode
   const chassisColor = isLight ? "#cfd2d9" : "#25262b";
-  const chassisRimColor = isLight ? "#b7bbc4" : "#1a1b1f";
   const trackpadColor = isLight ? "#c6c9d1" : "#1f2025";
-  const trackpadRimColor = isLight ? "#9ea2ad" : "#121216";
   const emblemColor = isLight ? "#9ca0ab" : "#3b3d45";
   const hingeColor = isLight ? "#202126" : "#101013";
 
   const rawTexture = useTexture(project.cover);
   const maxAnisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
 
-  const { texture, texelSize, uvScale, uvOffset } = useMemo(() => {
+  const { texture, uvScale, uvOffset } = useMemo(() => {
     const tex = rawTexture.clone();
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = maxAnisotropy;
+    tex.anisotropy = Math.min(4, maxAnisotropy);
     tex.wrapS = THREE.ClampToEdgeWrapping;
     tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -331,7 +307,6 @@ export function Laptop({
 
     return {
       texture: tex,
-      texelSize: new THREE.Vector2(1 / w, 1 / h),
       uvScale: new THREE.Vector2(sx, sy),
       uvOffset: new THREE.Vector2(ox, oy),
     };
@@ -340,13 +315,11 @@ export function Laptop({
   const screenUniforms = useMemo(
     () => ({
       uMap: { value: texture },
-      uTexelSize: { value: texelSize },
       uUvScale: { value: uvScale },
       uUvOffset: { value: uvOffset },
       uTint: { value: ACTIVE_SCREEN.clone() },
-      uSharpen: { value: 0.34 },
     }),
-    [texture, texelSize, uvScale, uvOffset]
+    [texture, uvScale, uvOffset]
   );
 
   const speakerTexture = useMemo(() => getSpeakerGrilleTexture(), []);
@@ -373,18 +346,21 @@ export function Laptop({
     mesh.instanceMatrix.needsUpdate = true;
   }, []);
 
-  useFrame((state, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const d = distRef.current[index] ?? 0;
     // Skip per-frame animation work for laptops hidden outside the carousel arc
     if (Math.abs(d) >= 1.6 && !isFocused) return;
 
     const isActive = Math.abs(d) < 0.5;
     const isSelected = selectedSlug !== null;
+    let moving = false;
 
     if (hingeRef.current) {
       const targetAngle = isFocused ? 0 : isActive ? -0.08 : 0.96;
-      if (Math.abs(hingeRef.current.rotation.x - targetAngle) > 0.0005) {
+      if (Math.abs(hingeRef.current.rotation.x - targetAngle) > 0.001) {
         easing.damp(hingeRef.current.rotation, "x", targetAngle, 0.25, delta);
+        moving = true;
       }
     }
 
@@ -392,22 +368,18 @@ export function Laptop({
       const uTint = screenMatRef.current.uniforms.uTint
         ?.value as THREE.Color | undefined;
       if (uTint) {
-        easing.dampC(
-          uTint,
-          isActive
-            ? ACTIVE_SCREEN
-            : isLight
-              ? DIM_SCREEN_LIGHT
-              : DIM_SCREEN_DARK,
-          0.25,
-          delta
-        );
-      }
-      const uSharpen = screenMatRef.current.uniforms.uSharpen;
-      if (uSharpen) {
-        const targetSharpen = isActive ? 0.34 : 0.0;
-        if (Math.abs(uSharpen.value - targetSharpen) > 0.001) {
-          easing.damp(uSharpen, "value", targetSharpen, 0.25, delta);
+        const goalColor = isActive
+          ? ACTIVE_SCREEN
+          : isLight
+            ? DIM_SCREEN_LIGHT
+            : DIM_SCREEN_DARK;
+        const colorDelta =
+          Math.abs(uTint.r - goalColor.r) +
+          Math.abs(uTint.g - goalColor.g) +
+          Math.abs(uTint.b - goalColor.b);
+        if (colorDelta > 0.004) {
+          easing.dampC(uTint, goalColor, 0.25, delta);
+          moving = true;
         }
       }
     }
@@ -416,6 +388,7 @@ export function Laptop({
       const nextOpacity = isActive ? 0.9 : 0.15;
       if (camLedRef.current.opacity !== nextOpacity) {
         camLedRef.current.opacity = nextOpacity;
+        moving = true;
       }
     }
 
@@ -425,9 +398,17 @@ export function Laptop({
         ? 0
         : 0.02 + (isActive && !isSelected ? -state.pointer.y * 0.02 : 0);
 
-      easing.damp(innerRef.current.rotation, "y", targetRotY, 0.25, delta);
-      easing.damp(innerRef.current.rotation, "x", targetRotX, 0.25, delta);
+      if (Math.abs(innerRef.current.rotation.y - targetRotY) > 0.0008) {
+        easing.damp(innerRef.current.rotation, "y", targetRotY, 0.25, delta);
+        moving = true;
+      }
+      if (Math.abs(innerRef.current.rotation.x - targetRotX) > 0.0008) {
+        easing.damp(innerRef.current.rotation, "x", targetRotX, 0.25, delta);
+        moving = true;
+      }
     }
+
+    if (moving) state.invalidate();
   });
 
   const handlePointerOver = (e: ThreeEvent<PointerEvent>) => {
@@ -474,108 +455,16 @@ export function Laptop({
           />
         </RoundedBox>
 
-        {/* Subtle tapered lower belly plate */}
-        <RoundedBox
-          args={[2.9, 0.016, 1.92]}
-          radius={0.008}
-          smoothness={2}
-          position={[0, -0.048, 0]}
-        >
-          <meshStandardMaterial
-            color={chassisRimColor}
-            metalness={0.82}
-            roughness={0.34}
-          />
-        </RoundedBox>
-
-        {/* 4 Circular Dark Rubber Feet */}
-        {(
-          [
-            [-1.24, -0.058, -0.78],
-            [1.24, -0.058, -0.78],
-            [-1.24, -0.058, 0.78],
-            [1.24, -0.058, 0.78],
-          ] as [number, number, number][]
-        ).map(([fx, fy, fz], idx) => (
-          <mesh key={idx} position={[fx, fy, fz]}>
-            <cylinderGeometry args={[0.085, 0.085, 0.016, 12]} />
-            <meshStandardMaterial
-              color="#0b0b0d"
-              roughness={0.92}
-              metalness={0.05}
-            />
-          </mesh>
-        ))}
-
         {/* Front Recessed Thumb-Opening Scoop */}
-        <mesh position={[0, 0.036, 1.046]}>
-          <boxGeometry args={[0.48, 0.022, 0.034]} />
-          <meshStandardMaterial
-            color={chassisRimColor}
-            metalness={0.85}
-            roughness={0.32}
-          />
+        <mesh position={[0, 0.038, 1.052]}>
+          <boxGeometry args={[0.46, 0.016, 0.022]} />
+          <meshLambertMaterial color="#0b0b0e" />
         </mesh>
-        <mesh position={[0, 0.039, 1.055]}>
-          <boxGeometry args={[0.44, 0.014, 0.018]} />
-          <meshStandardMaterial
-            color="#0b0b0e"
-            metalness={0.4}
-            roughness={0.5}
-          />
-        </mesh>
-
-        {/* Left Edge I/O Ports (MagSafe, 2x Thunderbolt/USB-C, 3.5mm Jack) */}
-        <group position={[-1.561, -0.002, 0]}>
-          {/* MagSafe 3 */}
-          <mesh position={[0, 0, -0.58]}>
-            <boxGeometry args={[0.006, 0.024, 0.11]} />
-            <meshStandardMaterial color="#09090b" metalness={0.6} roughness={0.35} />
-          </mesh>
-          {/* USB-C 1 */}
-          <mesh position={[0, 0, -0.4]}>
-            <boxGeometry args={[0.006, 0.02, 0.075]} />
-            <meshStandardMaterial color="#09090b" metalness={0.6} roughness={0.35} />
-          </mesh>
-          {/* USB-C 2 */}
-          <mesh position={[0, 0, -0.28]}>
-            <boxGeometry args={[0.006, 0.02, 0.075]} />
-            <meshStandardMaterial color="#09090b" metalness={0.6} roughness={0.35} />
-          </mesh>
-          {/* 3.5mm Audio Jack */}
-          <mesh position={[0, 0, -0.14]} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.013, 0.013, 0.006, 12]} />
-            <meshStandardMaterial color="#09090b" metalness={0.5} roughness={0.4} />
-          </mesh>
-        </group>
-
-        {/* Right Edge I/O Ports (HDMI, USB-C, SDXC Card Slot) */}
-        <group position={[1.561, -0.002, 0]}>
-          {/* HDMI */}
-          <mesh position={[0, 0, -0.56]}>
-            <boxGeometry args={[0.006, 0.024, 0.12]} />
-            <meshStandardMaterial color="#09090b" metalness={0.6} roughness={0.35} />
-          </mesh>
-          {/* USB-C */}
-          <mesh position={[0, 0, -0.38]}>
-            <boxGeometry args={[0.006, 0.02, 0.075]} />
-            <meshStandardMaterial color="#09090b" metalness={0.6} roughness={0.35} />
-          </mesh>
-          {/* SDXC Card Slot */}
-          <mesh position={[0, 0, -0.18]}>
-            <boxGeometry args={[0.006, 0.016, 0.175]} />
-            <meshStandardMaterial color="#09090b" metalness={0.5} roughness={0.45} />
-          </mesh>
-        </group>
 
         {/* Black Anodized Recessed Keyboard Well */}
         <mesh position={[0, 0.0465, -0.22]}>
           <boxGeometry args={[2.24, 0.006, 0.96]} />
-          <meshStandardMaterial
-            color="#0f1013"
-            metalness={0.35}
-            roughness={0.68}
-          />
+          <meshLambertMaterial color="#0f1013" />
         </mesh>
 
         {/* 78 Individual Sculpted ANSI Keys (Single Draw Call via InstancedMesh) */}
@@ -584,22 +473,8 @@ export function Laptop({
           args={[undefined, undefined, KEY_LAYOUT.length]}
         >
           <boxGeometry args={[1, 0.014, 1]} />
-          <meshStandardMaterial
-            color="#15161b"
-            metalness={0.18}
-            roughness={0.48}
-          />
+          <meshLambertMaterial color="#15161b" />
         </instancedMesh>
-
-        {/* Subtle Touch ID Sensor Ring on Top-Right Function Key */}
-        <mesh position={[1.015, 0.064, -0.61]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.024, 0.032, 24]} />
-          <meshStandardMaterial
-            color="#3d3f48"
-            metalness={0.75}
-            roughness={0.25}
-          />
-        </mesh>
 
         {/* Left & Right Micro-Perforated Speaker Grilles */}
         {speakerTexture && (
@@ -609,11 +484,9 @@ export function Laptop({
               rotation={[-Math.PI / 2, 0, 0]}
             >
               <planeGeometry args={[0.25, 0.92]} />
-              <meshStandardMaterial
+              <meshBasicMaterial
                 map={speakerTexture}
                 transparent
-                roughness={0.8}
-                metalness={0.1}
                 depthWrite={false}
               />
             </mesh>
@@ -622,67 +495,26 @@ export function Laptop({
               rotation={[-Math.PI / 2, 0, 0]}
             >
               <planeGeometry args={[0.25, 0.92]} />
-              <meshStandardMaterial
+              <meshBasicMaterial
                 map={speakerTexture}
                 transparent
-                roughness={0.8}
-                metalness={0.1}
                 depthWrite={false}
               />
             </mesh>
           </>
         )}
 
-        {/* Flush Force Touch Glass Trackpad + Chamfer Hairline Rim */}
-        <mesh position={[0, 0.0468, 0.58]}>
-          <boxGeometry args={[1.05, 0.004, 0.66]} />
-          <meshStandardMaterial
-            color={trackpadRimColor}
-            metalness={0.7}
-            roughness={0.35}
-          />
-        </mesh>
-        <mesh position={[0, 0.048, 0.58]}>
-          <boxGeometry args={[1.03, 0.005, 0.64]} />
-          <meshStandardMaterial
-            color={trackpadColor}
-            metalness={0.5}
-            roughness={0.13}
-          />
+        {/* Flush Force Touch Glass Trackpad */}
+        <mesh position={[0, 0.0475, 0.58]}>
+          <boxGeometry args={[1.04, 0.005, 0.65]} />
+          <meshLambertMaterial color={trackpadColor} />
         </mesh>
 
         {/* ==================== ARTICULATED CLUTCH HINGE ==================== */}
-        {/* Rear thermal vent channel */}
-        <mesh position={[0, 0.045, -0.99]}>
-          <boxGeometry args={[2.24, 0.018, 0.09]} />
-          <meshStandardMaterial color="#0a0a0c" metalness={0.3} roughness={0.7} />
-        </mesh>
-
         {/* Cylindrical black clutch barrel linking base & display lid */}
         <mesh position={[0, 0.052, -1.025]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.036, 0.036, 2.16, 16]} />
-          <meshStandardMaterial
-            color={hingeColor}
-            metalness={0.45}
-            roughness={0.38}
-          />
-        </mesh>
-        {/* Left & Right machined aluminum hinge end caps */}
-        <mesh position={[-1.13, 0.052, -1.025]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.038, 0.038, 0.1, 14]} />
-          <meshStandardMaterial
-            color={chassisRimColor}
-            metalness={0.85}
-            roughness={0.26}
-          />
-        </mesh>
-        <mesh position={[1.13, 0.052, -1.025]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.038, 0.038, 0.1, 14]} />
-          <meshStandardMaterial
-            color={chassisRimColor}
-            metalness={0.85}
-            roughness={0.26}
-          />
+          <cylinderGeometry args={[0.036, 0.036, 2.26, 12]} />
+          <meshLambertMaterial color={hingeColor} />
         </mesh>
 
         {/* ==================== PRECISION DISPLAY LID ==================== */}
@@ -718,24 +550,10 @@ export function Laptop({
             />
           </mesh>
 
-          {/* Thin Dark Rubber Screen Gasket Perimeter */}
-          <mesh position={[0, 0.98, 0.025]}>
-            <planeGeometry args={[3.07, 1.89]} />
-            <meshStandardMaterial
-              color="#0b0b0e"
-              roughness={0.85}
-              metalness={0.05}
-            />
-          </mesh>
-
           {/* Edge-to-Edge Glossy Black Glass Bezel */}
           <mesh position={[0, 0.98, 0.0268]}>
-            <planeGeometry args={[3.03, 1.85]} />
-            <meshStandardMaterial
-              color="#050507"
-              roughness={0.08}
-              metalness={0.25}
-            />
+            <planeGeometry args={[3.04, 1.86]} />
+            <meshBasicMaterial color="#050507" />
           </mesh>
 
           {/* Crisp Retina Backlit Display Panel with Aspect-Preserving Cover UV + CAS Sharpening */}
@@ -802,18 +620,9 @@ export function Laptop({
             <meshBasicMaterial color="#050507" />
           </mesh>
 
-          {/* Sapphire Webcam Glass Lens */}
-          <mesh position={[0, 1.838, 0.0325]}>
-            <circleGeometry args={[0.013, 18]} />
-            <meshStandardMaterial
-              color="#142640"
-              metalness={0.92}
-              roughness={0.06}
-            />
-          </mesh>
           {/* Microscopic Green Camera Indicator Dot */}
           <mesh position={[0.035, 1.838, 0.0325]}>
-            <circleGeometry args={[0.0055, 12]} />
+            <circleGeometry args={[0.0055, 8]} />
             <meshBasicMaterial
               ref={camLedRef}
               color="#22c55e"

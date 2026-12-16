@@ -45,7 +45,7 @@ export function Navbar() {
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] bg-bg/95 backdrop-blur-sm border-b border-line transition-all duration-300 ease-out ${
+      className={`fixed top-0 inset-x-0 z-40 pt-[env(safe-area-inset-top)] bg-bg/96 border-b border-line transition-transform duration-300 ease-out ${
         isLaptopZoomed
           ? "-translate-y-full opacity-0 pointer-events-none"
           : "translate-y-0 opacity-100"

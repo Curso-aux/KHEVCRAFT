@@ -274,12 +274,12 @@ export function HeroSplit() {
             <button
               type="button"
               onClick={closeProject}
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/90 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg shadow-xl backdrop-blur-md transition-colors hover:border-fg active:scale-95"
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface/95 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-fg shadow-xl transition-colors hover:border-fg active:scale-95"
             >
               <span aria-hidden="true">←</span>
               <span>Back to Studio</span>
             </button>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/85 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted backdrop-blur-md">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/92 px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-muted">
               <span>ESC to exit · ← → slides</span>
             </span>
           </motion.div>

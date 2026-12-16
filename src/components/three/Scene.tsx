@@ -1,12 +1,13 @@
 "use client";
 
-import { memo, Suspense, useRef } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
-import type * as THREE from "three";
+import { memo, Suspense, useEffect, useMemo, useRef } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Environment, Lightformer } from "@react-three/drei";
+import * as THREE from "three";
 import { easing } from "maath";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useTheme, type Theme } from "@/components/providers/ThemeProvider";
+import { useCarouselStore } from "@/store/useCarouselStore";
 import type { Project } from "@/lib/types";
 import { LaptopCarousel } from "./LaptopCarousel";
 import { CameraRig } from "./CameraRig";
@@ -17,42 +18,126 @@ type SceneProps = {
   paused?: boolean;
 };
 
+let cachedDeskShadowTex: THREE.CanvasTexture | null = null;
+function getDeskShadowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  if (cachedDeskShadowTex) return cachedDeskShadowTex;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const grad = ctx.createRadialGradient(128, 128, 18, 128, 128, 124);
+  grad.addColorStop(0.0, "rgba(6, 5, 8, 0.92)");
+  grad.addColorStop(0.42, "rgba(6, 5, 8, 0.58)");
+  grad.addColorStop(0.75, "rgba(6, 5, 8, 0.16)");
+  grad.addColorStop(1.0, "rgba(6, 5, 8, 0)");
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  cachedDeskShadowTex = tex;
+  return tex;
+}
+
+function DeskContactShadow({ isLight }: { isLight: boolean }) {
+  const shadowTex = useMemo(() => getDeskShadowTexture(), []);
+  if (!shadowTex) return null;
+
+  return (
+    <mesh position={[0, -1.032, -0.16]} rotation={[-Math.PI / 2, 0, 0]}>
+      <planeGeometry args={[4.5, 3.1]} />
+      <meshBasicMaterial
+        map={shadowTex}
+        transparent
+        opacity={isLight ? 0.38 : 0.65}
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}
+
+function SceneInvalidator({
+  theme,
+  isDesktop,
+  paused,
+}: {
+  theme: Theme;
+  isDesktop: boolean;
+  paused: boolean;
+}) {
+  const { gl, invalidate } = useThree();
+
+  // Wake up on-demand renderer whenever theme, viewport breakpoint, or pause state changes
+  useEffect(() => {
+    if (!paused) invalidate();
+  }, [theme, isDesktop, paused, invalidate]);
+
+  // Wake up whenever carousel target, active project, or zoom selection changes
+  useEffect(() => {
+    const unsub = useCarouselStore.subscribe((state, prev) => {
+      if (
+        state.target !== prev.target ||
+        state.selectedSlug !== prev.selectedSlug ||
+        state.activeIndex !== prev.activeIndex
+      ) {
+        invalidate();
+      }
+    });
+    return unsub;
+  }, [invalidate]);
+
+  // Wake up smoothly on desktop mouse parallax over the 3D studio stage
+  useEffect(() => {
+    if (!isDesktop || paused) return;
+    const dom = gl.domElement;
+    const onMove = () => {
+      if (useCarouselStore.getState().selectedSlug === null) {
+        invalidate();
+      }
+    };
+    dom.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      dom.removeEventListener("pointermove", onMove);
+    };
+  }, [gl, isDesktop, paused, invalidate]);
+
+  return null;
+}
+
 function AmbientRig({ theme }: { theme: Theme }) {
   const isLight = theme === "light";
   const ambRef = useRef<THREE.AmbientLight>(null);
   const keyRef = useRef<THREE.DirectionalLight>(null);
-  const rimRef = useRef<THREE.DirectionalLight>(null);
 
-  useFrame((_, delta) => {
-    const tAmb = isLight ? 0.95 : 0.34;
-    const tKey = isLight ? 1.55 : 0.92;
-    const tRim = isLight ? 0.72 : 0.55;
+  useFrame((state, delta) => {
+    const tAmb = isLight ? 1.05 : 0.45;
+    const tKey = isLight ? 1.7 : 1.05;
+    let moving = false;
 
-    if (ambRef.current && Math.abs(ambRef.current.intensity - tAmb) > 0.001) {
-      easing.damp(ambRef.current, "intensity", tAmb, 0.55, delta);
+    if (ambRef.current && Math.abs(ambRef.current.intensity - tAmb) > 0.002) {
+      easing.damp(ambRef.current, "intensity", tAmb, 0.5, delta);
+      moving = true;
     }
-    if (keyRef.current && Math.abs(keyRef.current.intensity - tKey) > 0.001) {
-      easing.damp(keyRef.current, "intensity", tKey, 0.55, delta);
+    if (keyRef.current && Math.abs(keyRef.current.intensity - tKey) > 0.002) {
+      easing.damp(keyRef.current, "intensity", tKey, 0.5, delta);
+      moving = true;
     }
-    if (rimRef.current && Math.abs(rimRef.current.intensity - tRim) > 0.001) {
-      easing.damp(rimRef.current, "intensity", tRim, 0.55, delta);
-    }
+    if (moving) state.invalidate();
   });
 
   return (
     <>
-      <ambientLight ref={ambRef} intensity={isLight ? 0.95 : 0.34} />
+      <ambientLight ref={ambRef} intensity={isLight ? 1.05 : 0.45} />
       <directionalLight
         ref={keyRef}
         position={[3.5, 5.2, 4.5]}
-        intensity={isLight ? 1.55 : 0.92}
+        intensity={isLight ? 1.7 : 1.05}
         color={isLight ? "#fffbf2" : "#dbeafe"}
-      />
-      <directionalLight
-        ref={rimRef}
-        position={[-4.5, 2.5, 2.5]}
-        intensity={isLight ? 0.72 : 0.55}
-        color={isLight ? "#fef3c7" : "#93c5fd"}
       />
     </>
   );
@@ -65,12 +150,13 @@ function SceneInner({ projects, paused = false }: SceneProps) {
 
   return (
     <Canvas
-      frameloop={paused ? "demand" : "always"}
-      dpr={[1, 1.5]}
+      frameloop="demand"
+      dpr={[1, 1.25]}
       camera={{ position: [0, 0.4, 5.95], fov: 35 }}
       gl={{
         antialias: true,
         powerPreference: "high-performance",
+        stencil: false,
       }}
       className={
         isDesktop ? "h-full w-full touch-none" : "h-full w-full touch-pan-y"
@@ -78,44 +164,25 @@ function SceneInner({ projects, paused = false }: SceneProps) {
     >
       <color attach="background" args={[isLight ? "#e8e3d9" : "#0b0c12"]} />
 
+      <SceneInvalidator theme={theme} isDesktop={isDesktop} paused={paused} />
       <AmbientRig theme={theme} />
 
-      <Environment resolution={128}>
-        {/* Overhead office ceiling light */}
+      <Environment resolution={64} frames={1}>
         <Lightformer
           form="rect"
-          intensity={isLight ? 3.4 : 2.2}
+          intensity={isLight ? 3.2 : 2.3}
           position={[0, 5.5, 2.2]}
           rotation={[Math.PI / 2, 0, 0]}
           scale={[9, 4.5, 1]}
           color={isLight ? "#fffdf9" : "#ffe7c2"}
         />
-        {/* Left panoramic window reflection (morning sunlight / night moonlight) */}
         <Lightformer
           form="rect"
-          intensity={isLight ? 3.5 : 2.4}
+          intensity={isLight ? 3.2 : 2.4}
           position={[-5.2, 2.2, 2.5]}
           rotation={[0, Math.PI / 3, 0]}
           scale={[5.5, 4.4, 1]}
           color={isLight ? "#fff3d6" : "#a8c7fa"}
-        />
-        {/* Right warm desk-lamp reflection */}
-        <Lightformer
-          form="rect"
-          intensity={isLight ? 2.4 : 2.6}
-          position={[5.2, -0.5, 3]}
-          rotation={[0, -Math.PI / 3, 0]}
-          scale={[5.5, 4, 1]}
-          color={isLight ? "#f8fafc" : "#ffd29d"}
-        />
-        {/* Walnut desk bounce underneath */}
-        <Lightformer
-          form="rect"
-          intensity={isLight ? 2.0 : 1.4}
-          position={[0, -4, 4]}
-          rotation={[-Math.PI / 2.5, 0, 0]}
-          scale={[8.5, 3, 1]}
-          color={isLight ? "#cbbba8" : "#5e4633"}
         />
       </Environment>
 
@@ -131,17 +198,8 @@ function SceneInner({ projects, paused = false }: SceneProps) {
         />
       </Suspense>
 
-      {/* Baked soft grounded shadow onto the 3D leather desk mat (1-frame bake avoids 60fps double-scene passes) */}
-      <ContactShadows
-        frames={1}
-        resolution={256}
-        position={[0, -1.03, -0.16]}
-        opacity={isLight ? 0.45 : 0.72}
-        scale={6.4}
-        blur={1.9}
-        far={2.2}
-        color="#09080a"
-      />
+      {/* Zero-overhead pre-baked soft shadow on the leather desk mat */}
+      <DeskContactShadow isLight={isLight} />
 
       <CameraRig />
     </Canvas>

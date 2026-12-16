@@ -34,7 +34,7 @@ export function LaptopCarousel({
   projects,
   theme,
 }: LaptopCarouselProps) {
-  const { gl } = useThree();
+  const { gl, invalidate } = useThree();
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   const target = useCarouselStore((s) => s.target);
@@ -158,6 +158,7 @@ export function LaptopCarousel({
       } else {
         input.drag = -dx / 80;
       }
+      invalidate();
     };
 
     const finishDrag = (e: PointerEvent) => {
@@ -186,6 +187,7 @@ export function LaptopCarousel({
       if (deltaSteps !== 0 && useCarouselStore.getState().selectedSlug === null) {
         step(deltaSteps);
       }
+      if (wasCarousel) invalidate();
     };
 
     container.addEventListener("wheel", handleWheel, { passive: false });
@@ -202,12 +204,19 @@ export function LaptopCarousel({
       container.removeEventListener("pointerup", finishDrag);
       container.removeEventListener("pointercancel", finishDrag);
     };
-  }, [gl, axis, isDesktop, step]);
+  }, [gl, axis, isDesktop, step, invalidate]);
 
-  useFrame((_, delta) => {
+  useFrame((state, rawDelta) => {
+    const delta = Math.min(rawDelta, 0.05);
     const dampTime = prefersReducedMotion ? 0.1 : 0.2;
     const goal = selectedSlug !== null ? target : target + input.drag;
-    easing.damp(offsetRef, "current", goal, dampTime, delta);
+    const diff = Math.abs(offsetRef.current - goal);
+    if (diff > 0.0005) {
+      easing.damp(offsetRef, "current", goal, dampTime, delta);
+      state.invalidate();
+    } else {
+      offsetRef.current = goal;
+    }
 
     const N = projects.length;
     const offset = offsetRef.current;

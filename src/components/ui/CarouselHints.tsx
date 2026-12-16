@@ -41,7 +41,7 @@ export function CarouselHints() {
           onClick={prev}
           onMouseEnter={enterButton}
           onMouseLeave={leaveButton}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/95 text-sm text-fg/85 backdrop-blur-md shadow-sm transition-all hover:border-fg hover:text-fg hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-fg"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/95 text-sm text-fg/85 shadow-sm transition-all hover:border-fg hover:text-fg hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-fg"
         >
           ↑
         </button>
@@ -49,7 +49,7 @@ export function CarouselHints() {
         <div
           role="tablist"
           aria-label="Project carousel"
-          className="flex flex-col items-center gap-1.5 rounded-full border border-line bg-surface/85 px-1.5 py-2 backdrop-blur-md shadow-sm"
+          className="flex flex-col items-center gap-1.5 rounded-full border border-line bg-surface/92 px-1.5 py-2 shadow-sm"
         >
           {projects.map((project, i) => {
             const isActive = i === safeIndex;
@@ -88,7 +88,7 @@ export function CarouselHints() {
           onClick={next}
           onMouseEnter={enterButton}
           onMouseLeave={leaveButton}
-          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/95 text-sm text-fg/85 backdrop-blur-md shadow-sm transition-all hover:border-fg hover:text-fg hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-fg"
+          className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/95 text-sm text-fg/85 shadow-sm transition-all hover:border-fg hover:text-fg hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-fg"
         >
           ↓
         </button>
@@ -107,7 +107,7 @@ export function CarouselHints() {
           type="button"
           aria-label="Previous project"
           onClick={prev}
-          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-sm text-fg backdrop-blur-md shadow-sm active:scale-95"
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-sm text-fg shadow-sm active:scale-95"
         >
           ←
         </button>
@@ -115,7 +115,7 @@ export function CarouselHints() {
           type="button"
           aria-label="Next project"
           onClick={next}
-          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-sm text-fg backdrop-blur-md shadow-sm active:scale-95"
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-sm text-fg shadow-sm active:scale-95"
         >
           →
         </button>
@@ -127,7 +127,7 @@ export function CarouselHints() {
         className="absolute bottom-2.5 sm:bottom-3 lg:bottom-4 left-1/2 -translate-x-1/2 z-20 max-w-[calc(100%-2rem)]"
       >
         {isDesktop ? (
-          <div className="flex items-center gap-2 rounded-full border border-line bg-surface/95 p-1 pl-3 pr-3.5 backdrop-blur-md shadow-md whitespace-nowrap">
+          <div className="flex items-center gap-2 rounded-full border border-line bg-surface/95 p-1 pl-3 pr-3.5 shadow-md whitespace-nowrap">
             <button
               type="button"
               onClick={() => activeProject && openProject(activeProject.slug)}
@@ -147,7 +147,7 @@ export function CarouselHints() {
             </span>
           </div>
         ) : (
-          <div className="flex items-center gap-2.5 rounded-full border border-line bg-surface/95 px-3 py-1.5 backdrop-blur-md shadow-sm whitespace-nowrap">
+          <div className="flex items-center gap-2.5 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-sm whitespace-nowrap">
             <div
               role="tablist"
               aria-label="Project carousel"
