@@ -18,12 +18,17 @@ export function CameraRig() {
   const selectedSlug = useCarouselStore((s) => s.selectedSlug);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const lookTargetRef = useRef(new THREE.Vector3(0, 0.04, -0.2));
+  const goalPosVecRef = useRef(new THREE.Vector3(0, 0.4, 5.95));
+  const goalLookVecRef = useRef(new THREE.Vector3(0, 0.04, -0.2));
   const viewShiftRef = useRef(isDesktop ? DESKTOP_IDLE_VIEW_SHIFT_X : 0);
+  const lastAppliedShiftRef = useRef(Number.NaN);
+  const lastVpRef = useRef({ w: 0, h: 0 });
 
   // Clear any lingering view offset on unmount or resize to mobile
   useEffect(() => {
     if (!isDesktop) {
       viewShiftRef.current = 0;
+      lastAppliedShiftRef.current = 0;
       (camera as THREE.PerspectiveCamera).clearViewOffset();
     }
     return () => {
@@ -46,21 +51,34 @@ export function CameraRig() {
     easing.damp(viewShiftRef, "current", goalViewShift, sel ? 0.22 : 0.28, delta);
 
     if (vp.width > 0 && vp.height > 0) {
-      if (Math.abs(viewShiftRef.current) > 0.0004) {
-        persp.setViewOffset(
-          vp.width,
-          vp.height,
-          viewShiftRef.current * vp.width,
-          0,
-          vp.width,
-          vp.height
-        );
-      } else if (persp.view?.enabled) {
-        persp.clearViewOffset();
+      const sizeChanged =
+        lastVpRef.current.w !== vp.width || lastVpRef.current.h !== vp.height;
+      const shiftDelta = Math.abs(
+        viewShiftRef.current - lastAppliedShiftRef.current
+      );
+
+      if (sizeChanged || Number.isNaN(lastAppliedShiftRef.current) || shiftDelta > 0.0002) {
+        lastVpRef.current.w = vp.width;
+        lastVpRef.current.h = vp.height;
+        if (Math.abs(viewShiftRef.current) > 0.0004) {
+          persp.setViewOffset(
+            vp.width,
+            vp.height,
+            viewShiftRef.current * vp.width,
+            0,
+            vp.width,
+            vp.height
+          );
+          lastAppliedShiftRef.current = viewShiftRef.current;
+        } else {
+          if (persp.view?.enabled) {
+            persp.clearViewOffset();
+          }
+          lastAppliedShiftRef.current = 0;
+        }
       }
     }
 
-    let targetPos: [number, number, number];
     let goalLookY = 0.04;
     let goalLookZ = -0.2;
 
@@ -72,7 +90,7 @@ export function CameraRig() {
       const distForW = padW / (2 * tanHalfV * aspect);
       const dist = Math.max(distForH, distForW);
 
-      targetPos = [0, SCREEN_CENTER_Y, SCREEN_CENTER_Z + dist];
+      goalPosVecRef.current.set(0, SCREEN_CENTER_Y, SCREEN_CENTER_Z + dist);
       goalLookY = SCREEN_CENTER_Y;
       goalLookZ = SCREEN_CENTER_Z;
     } else if (!isDesktop) {
@@ -83,24 +101,21 @@ export function CameraRig() {
         4.6,
         Math.min(6.4, Math.max(idleDistForW, idleDistForH) - 0.15)
       );
-      targetPos = [0, 0.24, mobileZ];
+      goalPosVecRef.current.set(0, 0.24, mobileZ);
       goalLookY = 0.02;
       goalLookZ = -0.25;
     } else {
       // Ensure the full 3D laptop fits comfortably inside the left 54% of the desktop hero
       const minLeftColZ = 3.65 / (2 * tanHalfV * aspect * 0.54);
       const idleDesktopZ = Math.max(5.95, Math.min(7.35, minLeftColZ));
-      targetPos = [parallaxX, 0.4 + parallaxY, idleDesktopZ];
+      goalPosVecRef.current.set(parallaxX, 0.4 + parallaxY, idleDesktopZ);
     }
 
+    goalLookVecRef.current.set(0, goalLookY, goalLookZ);
+
     const smoothTime = sel ? 0.24 : 0.3;
-    easing.damp3(activeCam.position, targetPos, smoothTime, delta);
-    easing.damp3(
-      lookTargetRef.current,
-      [0, goalLookY, goalLookZ],
-      smoothTime,
-      delta
-    );
+    easing.damp3(activeCam.position, goalPosVecRef.current, smoothTime, delta);
+    easing.damp3(lookTargetRef.current, goalLookVecRef.current, smoothTime, delta);
     activeCam.lookAt(lookTargetRef.current);
   });
 

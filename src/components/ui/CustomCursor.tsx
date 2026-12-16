@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
 import { useCarouselStore } from "@/store/useCarouselStore";
@@ -18,6 +18,7 @@ export function CustomCursor() {
   const accent = useCarouselStore((s) => s.activeAccent);
   const [visible, setVisible] = useState(false);
   const [pressed, setPressed] = useState(false);
+  const visibleRef = useRef(false);
 
   const enabled = isFinePointer && !isAdminRoute;
 
@@ -40,12 +41,16 @@ export function CustomCursor() {
     const handleMove = (e: MouseEvent) => {
       mouseX.set(e.clientX);
       mouseY.set(e.clientY);
-      setVisible(true);
+      if (!visibleRef.current) {
+        visibleRef.current = true;
+        setVisible(true);
+      }
     };
 
     const handleDown = () => setPressed(true);
     const handleUp = () => setPressed(false);
     const handleLeave = () => {
+      visibleRef.current = false;
       setVisible(false);
       setPressed(false);
     };
@@ -158,7 +163,7 @@ export function CustomCursor() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.85, y: 4 }}
               transition={{ duration: 0.14 }}
-              className="absolute left-5 top-5 flex items-center gap-1 rounded-full border border-line bg-surface/95 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-fg/90 shadow-lg backdrop-blur-md whitespace-nowrap"
+              className="absolute left-5 top-5 flex items-center gap-1 rounded-full border border-line bg-surface/95 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-fg/90 shadow-lg whitespace-nowrap"
             >
               <span>↕</span>
               <span>Scroll</span>

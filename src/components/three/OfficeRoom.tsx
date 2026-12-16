@@ -299,11 +299,11 @@ const SKY_FRAGMENT_SHADER = `
 
   float fbm(vec2 p) {
     float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 4; i++) {
+    float a = 0.55;
+    for (int i = 0; i < 2; i++) {
       v += a * noise(p);
-      p *= 2.05;
-      a *= 0.5;
+      p *= 2.1;
+      a *= 0.48;
     }
     return v;
   }
@@ -379,6 +379,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
   const isLight = theme === "light";
 
   const dayMixRef = useRef(isLight ? 1 : 0);
+  const lastSyncedDayRef = useRef(Number.NaN);
   const [frameArtTex, setFrameArtTex] = useState<THREE.Texture | null>(null);
   const slatsRef = useRef<THREE.InstancedMesh>(null);
   const moonGroupRef = useRef<THREE.Group>(null);
@@ -539,7 +540,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
     let active = true;
     let loadedTex: THREE.Texture | null = null;
     const loader = new THREE.TextureLoader();
-    const maxAniso = Math.min(16, gl.capabilities.getMaxAnisotropy());
+    const maxAniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
 
     loader.load("/studio/wall-frame-1975.jpg", (tex) => {
       if (!active) {
@@ -578,23 +579,39 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
   // Smooth real-time Night (Moon) <-> Morning (Sun) ambience interpolation
   useFrame((state, delta) => {
     const targetDay = isLight ? 1 : 0;
+    const mats = sharedMatsRef.current;
+
+    if (mats) {
+      mats.sky.uniforms.uTime.value = state.clock.elapsedTime;
+    }
+    if (moonMeshRef.current && dayMixRef.current < 0.98) {
+      moonMeshRef.current.rotation.y = 0.4 + state.clock.elapsedTime * 0.015;
+    }
+
+    // Skip all material/light interpolations once theme transition has fully settled
+    const needsSync =
+      Number.isNaN(lastSyncedDayRef.current) ||
+      Math.abs(dayMixRef.current - targetDay) > 0.0005 ||
+      Math.abs(dayMixRef.current - lastSyncedDayRef.current) > 0.0005;
+
+    if (!needsSync) return;
+
     easing.damp(dayMixRef, "current", targetDay, 0.55, delta);
+    if (Math.abs(dayMixRef.current - targetDay) <= 0.0005) {
+      dayMixRef.current = targetDay;
+    }
     const d = dayMixRef.current;
     const n = 1 - d;
+    lastSyncedDayRef.current = d;
 
-    const mats = sharedMatsRef.current;
     if (mats) {
       mats.sky.uniforms.uDay.value = d;
-      mats.sky.uniforms.uTime.value = state.clock.elapsedTime;
     }
 
     // Moon positioned cleanly in upper-left window pane above the laptop lid
     if (moonGroupRef.current) {
       moonGroupRef.current.position.set(-2.75, 3.18 - d * 2.3, -10.5);
       moonGroupRef.current.visible = n > 0.02;
-    }
-    if (moonMeshRef.current) {
-      moonMeshRef.current.rotation.y = 0.4 + state.clock.elapsedTime * 0.015;
     }
     if (moonMatRef.current) {
       moonMatRef.current.opacity = THREE.MathUtils.smoothstep(n, 0.08, 0.9);
@@ -666,7 +683,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       {/* Realistic Textured 3D Moon + Lunar Halo (Night Mode) */}
       <group ref={moonGroupRef} position={[-2.75, 3.18, -10.5]}>
         <mesh ref={moonMeshRef}>
-          <sphereGeometry args={[0.76, 36, 36]} />
+          <sphereGeometry args={[0.76, 24, 24]} />
           <meshStandardMaterial
             ref={moonMatRef}
             map={moonTex ?? undefined}
@@ -697,7 +714,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       {/* Radiant Morning Sun + Atmospheric Solar Corona (Light Mode) */}
       <group ref={sunGroupRef} position={[-2.55, 3.22, -10.5]}>
         <mesh>
-          <sphereGeometry args={[0.68, 32, 32]} />
+          <sphereGeometry args={[0.68, 20, 20]} />
           <meshBasicMaterial
             ref={sunMatRef}
             color="#fffaf0"
@@ -866,12 +883,10 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
         {/* Subtle Reflective Architectural Window Glass */}
         <mesh position={[-1.65, 0.92, 0.02]}>
           <planeGeometry args={[5.15, 4.6]} />
-          <meshPhysicalMaterial
+          <meshBasicMaterial
             color="#ffffff"
             transparent
-            opacity={0.04}
-            roughness={0.06}
-            metalness={0.15}
+            opacity={0.035}
             depthWrite={false}
           />
         </mesh>
@@ -911,7 +926,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
 
       {/* ==================== ARCHITECTURAL WALL SHELF & DECOR ==================== */}
       <group position={[2.6, 0.56, -3.72]}>
-        <RoundedBox args={[2.1, 0.085, 0.56]} radius={0.02} smoothness={3}>
+        <RoundedBox args={[2.1, 0.085, 0.56]} radius={0.02} smoothness={2}>
           <meshStandardMaterial
             map={walnutTex ?? undefined}
             color="#62422e"
@@ -985,12 +1000,10 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
         {/* Subtle Protective Frame Glass Glaze */}
         <mesh position={[0, 0, 0.0365]}>
           <planeGeometry args={[1.34, 1.34]} />
-          <meshPhysicalMaterial
+          <meshBasicMaterial
             color="#ffffff"
             transparent
-            opacity={0.04}
-            roughness={0.08}
-            metalness={0.1}
+            opacity={0.035}
             depthWrite={false}
           />
         </mesh>
@@ -999,7 +1012,7 @@ export function OfficeRoom({ theme }: OfficeRoomProps) {
       {/* ==================== EXECUTIVE WALNUT DESK FOREGROUND ==================== */}
       <group position={[0, -1.12, -0.25]}>
         {/* Main Machined Walnut Executive Desk Slab */}
-        <RoundedBox args={[9.2, 0.12, 3.2]} radius={0.03} smoothness={4}>
+        <RoundedBox args={[9.2, 0.12, 3.2]} radius={0.03} smoothness={2}>
           <meshStandardMaterial
             map={walnutTex ?? undefined}
             color="#5f402c"

@@ -36,6 +36,9 @@ export function HeroSplit() {
   const prefersReducedMotion = useReducedMotion();
   const isLaptopZoomed = selectedSlug !== null;
   const mobileSwipeRef = useRef<{ x: number; y: number } | null>(null);
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  const [isHeroVisible, setIsHeroVisible] = useState(true);
 
   const focusedProjectIndex = projects.findIndex((p) => p.slug === selectedSlug);
   const focusedProject =
@@ -60,10 +63,20 @@ export function HeroSplit() {
     );
   };
   const [cardHovered, setCardHovered] = useState(false);
-  const [cardSpotlight, setCardSpotlight] = useState<{ x: number; y: number }>({
-    x: 50,
-    y: 50,
-  });
+
+  // Pause the 3D WebGL loop completely when the user scrolls below the hero section
+  useEffect(() => {
+    const el = heroSectionRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsHeroVisible(entry.isIntersecting);
+      },
+      { rootMargin: "120px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const safeIndex = projects.length > 0 ? activeIndex % projects.length : 0;
   const activeAccent = projects[safeIndex]?.accent ?? "#E8173A";
@@ -151,6 +164,7 @@ export function HeroSplit() {
 
   return (
     <section
+      ref={heroSectionRef}
       id="work"
       className="relative flex flex-col pt-14 sm:pt-15 lg:pt-0 lg:block min-h-0 lg:h-[100svh] lg:min-h-[680px] lg:max-h-[960px] overflow-x-clip lg:overflow-hidden"
     >
@@ -204,7 +218,7 @@ export function HeroSplit() {
         }
       >
         <div className="relative z-10 h-full w-full">
-          <Scene projects={projects} />
+          <Scene projects={projects} paused={!isHeroVisible && !isLaptopZoomed} />
         </div>
 
         {/* Desktop Seamless Right-Side Backdrop Scrim (fades smoothly away as camera glides to center) */}
@@ -627,17 +641,20 @@ export function HeroSplit() {
       >
         {/* Premium Studio Developer Identity Card */}
         <a
+          ref={cardRef}
           href="#resume"
           onMouseEnter={() => {
             setCardHovered(true);
             setCursor("link");
           }}
           onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            setCardSpotlight({
-              x: ((e.clientX - rect.left) / rect.width) * 100,
-              y: ((e.clientY - rect.top) / rect.height) * 100,
-            });
+            const el = cardRef.current;
+            if (!el) return;
+            const rect = el.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+            el.style.setProperty("--spot-x", `${x.toFixed(1)}%`);
+            el.style.setProperty("--spot-y", `${y.toFixed(1)}%`);
           }}
           onMouseLeave={() => {
             setCardHovered(false);
@@ -661,12 +678,12 @@ export function HeroSplit() {
             style={{
               background: isLight
                 ? "linear-gradient(160deg, #ffffff 0%, #faf8f4 100%)"
-                : "linear-gradient(160deg, rgba(24,24,29,0.96) 0%, rgba(13,13,16,0.98) 100%)",
+                : "linear-gradient(160deg, rgba(24,24,29,0.97) 0%, rgba(13,13,16,0.99) 100%)",
               boxShadow: isLight
                 ? "inset 0 1px 0 rgba(255,255,255,1)"
                 : "inset 0 1px 0 rgba(255,255,255,0.09)",
             }}
-            className="relative overflow-hidden rounded-[21px] backdrop-blur-xl"
+            className="relative overflow-hidden rounded-[21px]"
           >
             {/* Subtle corner ambient tint + cursor-following spotlight */}
             <span
@@ -681,7 +698,7 @@ export function HeroSplit() {
               className="pointer-events-none absolute inset-0 transition-opacity duration-300"
               style={{
                 opacity: cardHovered ? 1 : 0,
-                background: `radial-gradient(280px circle at ${cardSpotlight.x}% ${cardSpotlight.y}%, ${activeAccent}${isLight ? "1c" : "24"}, transparent 68%)`,
+                background: `radial-gradient(280px circle at var(--spot-x, 50%) var(--spot-y, 50%), ${activeAccent}${isLight ? "1c" : "24"}, transparent 68%)`,
               }}
             />
 

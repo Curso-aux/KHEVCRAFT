@@ -491,15 +491,19 @@ async function readPortfolioFromSupabase(
 }
 
 const SITE_CACHE_TTL_MS = 60_000;
+const PUBLIC_PORTFOLIO_CACHE_TTL_MS = 30_000;
 let cachedSiteSettings: { value: SiteSettings; expiresAt: number } | null = null;
 let cachedOwnerIdentity: {
   value: { brand: string; name: string };
   expiresAt: number;
 } | null = null;
+let cachedPublicPortfolio: { value: PortfolioData; expiresAt: number } | null =
+  null;
 
 function clearSiteIdentityCache() {
   cachedSiteSettings = null;
   cachedOwnerIdentity = null;
+  cachedPublicPortfolio = null;
 }
 
 export async function readOwnerIdentity(): Promise<{
@@ -517,7 +521,7 @@ export async function readOwnerIdentity(): Promise<{
       const { data, error } = await supabase
         .from("profiles")
         .select("brand, full_name")
-        .eq("slug", "default")
+        .eq("slug", "owner")
         .maybeSingle();
 
       if (!error && data) {
@@ -589,9 +593,24 @@ export async function readPortfolioData(options?: {
   includeDrafts?: boolean;
 }): Promise<PortfolioData> {
   const includeDrafts = options?.includeDrafts === true;
+  const now = Date.now();
+
+  if (
+    !includeDrafts &&
+    cachedPublicPortfolio &&
+    cachedPublicPortfolio.expiresAt > now
+  ) {
+    return cachedPublicPortfolio.value;
+  }
 
   const fromSupabase = await readPortfolioFromSupabase(includeDrafts);
   if (fromSupabase) {
+    if (!includeDrafts) {
+      cachedPublicPortfolio = {
+        value: fromSupabase,
+        expiresAt: now + PUBLIC_PORTFOLIO_CACHE_TTL_MS,
+      };
+    }
     return fromSupabase;
   }
 

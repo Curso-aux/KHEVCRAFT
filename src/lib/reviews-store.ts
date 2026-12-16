@@ -156,7 +156,14 @@ function normalizeReview(
   };
 }
 
+const PUBLIC_REVIEWS_CACHE_TTL_MS = 15_000;
+let cachedPublicReviews: {
+  reviews: ClientReview[];
+  expiresAt: number;
+} | null = null;
+
 function revalidateReviewRoutes() {
+  cachedPublicReviews = null;
   try {
     revalidatePath("/");
     revalidatePath("/admin");
@@ -314,6 +321,20 @@ export async function readPublicReviews(options?: {
     ? new Set(options.editableReviewIds)
     : undefined;
 
+  const now = Date.now();
+  if (cachedPublicReviews && cachedPublicReviews.expiresAt > now) {
+    const reviews = editableSet
+      ? cachedPublicReviews.reviews.map((r) => ({
+          ...r,
+          canEdit: editableSet.has(r.id),
+        }))
+      : cachedPublicReviews.reviews;
+    return {
+      reviews,
+      summary: computeReviewsSummary(reviews),
+    };
+  }
+
   try {
     const { data, error } = await supabase
       .from("client_reviews")
@@ -327,9 +348,20 @@ export async function readPublicReviews(options?: {
 
     if (error) throw error;
 
-    const reviews = (data ?? []).map((row) =>
-      normalizeReview(row as unknown as Record<string, unknown>, editableSet)
+    const baseReviews = (data ?? []).map((row) =>
+      normalizeReview(row as unknown as Record<string, unknown>)
     );
+    cachedPublicReviews = {
+      reviews: baseReviews,
+      expiresAt: now + PUBLIC_REVIEWS_CACHE_TTL_MS,
+    };
+
+    const reviews = editableSet
+      ? baseReviews.map((r) => ({
+          ...r,
+          canEdit: editableSet.has(r.id),
+        }))
+      : baseReviews;
     return {
       reviews,
       summary: computeReviewsSummary(reviews),

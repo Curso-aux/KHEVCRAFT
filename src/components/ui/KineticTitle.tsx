@@ -27,18 +27,7 @@ export function KineticTitle() {
   let globalIndex = 0;
 
   return (
-    <motion.div
-      layout
-      transition={{
-        layout: {
-          type: "spring",
-          stiffness: 320,
-          damping: 32,
-          mass: 0.9,
-        },
-      }}
-      className="relative my-1.5 sm:my-2 lg:my-2.5 max-w-full"
-    >
+    <div className="relative my-1.5 sm:my-2 lg:my-2.5 max-w-full">
       <h1
         onClick={() => {
           if (shownProject) openProject(shownProject.slug);
@@ -104,15 +93,11 @@ export function KineticTitle() {
                                     ? "85%"
                                     : "-85%",
                                 opacity: 0,
-                                filter: prefersReducedMotion
-                                  ? "blur(0px)"
-                                  : "blur(5px)",
                                 color: accent,
                               }),
                               animate: {
                                 y: isCharHovered ? -6 : isNeighbor ? -2 : 0,
                                 opacity: 1,
-                                filter: "blur(0px)",
                                 color: isCharHovered
                                   ? accent
                                   : [accent, accent, settledInk],
@@ -129,11 +114,7 @@ export function KineticTitle() {
                                         delay: enterDelay,
                                       },
                                   opacity: {
-                                    duration: 0.26,
-                                    delay: enterDelay,
-                                  },
-                                  filter: {
-                                    duration: 0.32,
+                                    duration: 0.24,
                                     delay: enterDelay,
                                   },
                                   color: isCharHovered
@@ -152,9 +133,6 @@ export function KineticTitle() {
                                     ? "-75%"
                                     : "75%",
                                 opacity: 0,
-                                filter: prefersReducedMotion
-                                  ? "blur(0px)"
-                                  : "blur(4px)",
                                 transition: {
                                   duration: exitDuration,
                                   ease: [0.4, 0, 1, 1],
@@ -178,6 +156,6 @@ export function KineticTitle() {
           </motion.span>
         </AnimatePresence>
       </h1>
-    </motion.div>
+    </div>
   );
 }

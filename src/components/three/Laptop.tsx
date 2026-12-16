@@ -294,7 +294,7 @@ export function Laptop({
   const hingeColor = isLight ? "#202126" : "#101013";
 
   const rawTexture = useTexture(project.cover);
-  const maxAnisotropy = Math.min(16, gl.capabilities.getMaxAnisotropy());
+  const maxAnisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
 
   const { texture, texelSize, uvScale, uvOffset } = useMemo(() => {
     const tex = rawTexture.clone();
@@ -375,12 +375,17 @@ export function Laptop({
 
   useFrame((state, delta) => {
     const d = distRef.current[index] ?? 0;
+    // Skip per-frame animation work for laptops hidden outside the carousel arc
+    if (Math.abs(d) >= 1.6 && !isFocused) return;
+
     const isActive = Math.abs(d) < 0.5;
     const isSelected = selectedSlug !== null;
 
     if (hingeRef.current) {
       const targetAngle = isFocused ? 0 : isActive ? -0.08 : 0.96;
-      easing.damp(hingeRef.current.rotation, "x", targetAngle, 0.25, delta);
+      if (Math.abs(hingeRef.current.rotation.x - targetAngle) > 0.0005) {
+        easing.damp(hingeRef.current.rotation, "x", targetAngle, 0.25, delta);
+      }
     }
 
     if (screenMatRef.current) {
@@ -400,12 +405,18 @@ export function Laptop({
       }
       const uSharpen = screenMatRef.current.uniforms.uSharpen;
       if (uSharpen) {
-        easing.damp(uSharpen, "value", isActive ? 0.34 : 0.0, 0.25, delta);
+        const targetSharpen = isActive ? 0.34 : 0.0;
+        if (Math.abs(uSharpen.value - targetSharpen) > 0.001) {
+          easing.damp(uSharpen, "value", targetSharpen, 0.25, delta);
+        }
       }
     }
 
     if (camLedRef.current) {
-      camLedRef.current.opacity = isActive ? 0.9 : 0.15;
+      const nextOpacity = isActive ? 0.9 : 0.15;
+      if (camLedRef.current.opacity !== nextOpacity) {
+        camLedRef.current.opacity = nextOpacity;
+      }
     }
 
     if (innerRef.current) {
@@ -455,7 +466,7 @@ export function Laptop({
     >
       <group ref={innerRef} position={[0, -0.96, 0]} rotation={[0.1, 0, 0]}>
         {/* ==================== UNIBODY LOWER CHASSIS ==================== */}
-        <RoundedBox args={[3.12, 0.094, 2.12]} radius={0.042} smoothness={5}>
+        <RoundedBox args={[3.12, 0.094, 2.12]} radius={0.042} smoothness={2}>
           <meshStandardMaterial
             color={chassisColor}
             metalness={0.86}
@@ -487,7 +498,7 @@ export function Laptop({
           ] as [number, number, number][]
         ).map(([fx, fy, fz], idx) => (
           <mesh key={idx} position={[fx, fy, fz]}>
-            <cylinderGeometry args={[0.085, 0.085, 0.016, 20]} />
+            <cylinderGeometry args={[0.085, 0.085, 0.016, 12]} />
             <meshStandardMaterial
               color="#0b0b0d"
               roughness={0.92}
@@ -649,7 +660,7 @@ export function Laptop({
 
         {/* Cylindrical black clutch barrel linking base & display lid */}
         <mesh position={[0, 0.052, -1.025]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.036, 0.036, 2.16, 24]} />
+          <cylinderGeometry args={[0.036, 0.036, 2.16, 16]} />
           <meshStandardMaterial
             color={hingeColor}
             metalness={0.45}
@@ -658,7 +669,7 @@ export function Laptop({
         </mesh>
         {/* Left & Right machined aluminum hinge end caps */}
         <mesh position={[-1.13, 0.052, -1.025]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.038, 0.038, 0.1, 20]} />
+          <cylinderGeometry args={[0.038, 0.038, 0.1, 14]} />
           <meshStandardMaterial
             color={chassisRimColor}
             metalness={0.85}
@@ -666,7 +677,7 @@ export function Laptop({
           />
         </mesh>
         <mesh position={[1.13, 0.052, -1.025]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.038, 0.038, 0.1, 20]} />
+          <cylinderGeometry args={[0.038, 0.038, 0.1, 14]} />
           <meshStandardMaterial
             color={chassisRimColor}
             metalness={0.85}
@@ -684,7 +695,7 @@ export function Laptop({
           <RoundedBox
             args={[3.12, 1.94, 0.052]}
             radius={0.024}
-            smoothness={5}
+            smoothness={2}
             position={[0, 0.98, 0]}
           >
             <meshStandardMaterial

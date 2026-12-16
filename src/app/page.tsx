@@ -26,8 +26,11 @@ export default async function Home({
 }: {
   searchParams: Promise<{ auth_error?: string }>;
 }) {
-  const [data, verifiedReviewer, deviceToken, hdrs, params] = await Promise.all([
-    readPortfolioData(),
+  // Kick off public data fetches immediately so they run in parallel with cookie/cooldown checks
+  const portfolioPromise = readPortfolioData();
+  const baseReviewsPromise = readPublicReviews();
+
+  const [verifiedReviewer, deviceToken, hdrs, params] = await Promise.all([
     getVerifiedReviewer(),
     readVerifiedDeviceToken(),
     headers(),
@@ -40,15 +43,30 @@ export default async function Home({
     hdrs.get("x-real-ip")?.trim() ||
     "";
 
-  const cooldownState = await readReviewerCooldownState({
-    userId: verifiedReviewer?.userId ?? null,
-    deviceHash: hashDeviceToken(deviceToken),
-    ipHash: hashClientIp(rawIp),
-  });
+  const [data, baseReviewsData, cooldownState] = await Promise.all([
+    portfolioPromise,
+    baseReviewsPromise,
+    readReviewerCooldownState({
+      userId: verifiedReviewer?.userId ?? null,
+      deviceHash: hashDeviceToken(deviceToken),
+      ipHash: hashClientIp(rawIp),
+    }),
+  ]);
 
-  const reviewsData = await readPublicReviews({
-    editableReviewIds: cooldownState.editableReviewIds,
-  });
+  const editableSet =
+    cooldownState.editableReviewIds.length > 0
+      ? new Set(cooldownState.editableReviewIds)
+      : null;
+
+  const reviewsData = editableSet
+    ? {
+        ...baseReviewsData,
+        reviews: baseReviewsData.reviews.map((r) => ({
+          ...r,
+          canEdit: editableSet.has(r.id),
+        })),
+      }
+    : baseReviewsData;
 
   const initialReviewer = verifiedReviewer
     ? {

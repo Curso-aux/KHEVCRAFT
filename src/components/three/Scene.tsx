@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useRef } from "react";
+import { memo, Suspense, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import type * as THREE from "three";
@@ -14,6 +14,7 @@ import { OfficeRoom } from "./OfficeRoom";
 
 type SceneProps = {
   projects: Project[];
+  paused?: boolean;
 };
 
 function AmbientRig({ theme }: { theme: Theme }) {
@@ -23,14 +24,18 @@ function AmbientRig({ theme }: { theme: Theme }) {
   const rimRef = useRef<THREE.DirectionalLight>(null);
 
   useFrame((_, delta) => {
-    if (ambRef.current) {
-      easing.damp(ambRef.current, "intensity", isLight ? 0.95 : 0.34, 0.55, delta);
+    const tAmb = isLight ? 0.95 : 0.34;
+    const tKey = isLight ? 1.55 : 0.92;
+    const tRim = isLight ? 0.72 : 0.55;
+
+    if (ambRef.current && Math.abs(ambRef.current.intensity - tAmb) > 0.001) {
+      easing.damp(ambRef.current, "intensity", tAmb, 0.55, delta);
     }
-    if (keyRef.current) {
-      easing.damp(keyRef.current, "intensity", isLight ? 1.55 : 0.92, 0.55, delta);
+    if (keyRef.current && Math.abs(keyRef.current.intensity - tKey) > 0.001) {
+      easing.damp(keyRef.current, "intensity", tKey, 0.55, delta);
     }
-    if (rimRef.current) {
-      easing.damp(rimRef.current, "intensity", isLight ? 0.72 : 0.55, 0.55, delta);
+    if (rimRef.current && Math.abs(rimRef.current.intensity - tRim) > 0.001) {
+      easing.damp(rimRef.current, "intensity", tRim, 0.55, delta);
     }
   });
 
@@ -53,14 +58,15 @@ function AmbientRig({ theme }: { theme: Theme }) {
   );
 }
 
-export default function Scene({ projects }: SceneProps) {
+function SceneInner({ projects, paused = false }: SceneProps) {
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const { theme } = useTheme();
   const isLight = theme === "light";
 
   return (
     <Canvas
-      dpr={[1, isDesktop ? 2.5 : 2]}
+      frameloop={paused ? "demand" : "always"}
+      dpr={[1, 1.5]}
       camera={{ position: [0, 0.4, 5.95], fov: 35 }}
       gl={{
         antialias: true,
@@ -74,7 +80,7 @@ export default function Scene({ projects }: SceneProps) {
 
       <AmbientRig theme={theme} />
 
-      <Environment resolution={256}>
+      <Environment resolution={128}>
         {/* Overhead office ceiling light */}
         <Lightformer
           form="rect"
@@ -125,8 +131,10 @@ export default function Scene({ projects }: SceneProps) {
         />
       </Suspense>
 
-      {/* Soft grounded shadow directly onto the 3D leather desk mat */}
+      {/* Baked soft grounded shadow onto the 3D leather desk mat (1-frame bake avoids 60fps double-scene passes) */}
       <ContactShadows
+        frames={1}
+        resolution={256}
         position={[0, -1.03, -0.16]}
         opacity={isLight ? 0.45 : 0.72}
         scale={6.4}
@@ -139,3 +147,6 @@ export default function Scene({ projects }: SceneProps) {
     </Canvas>
   );
 }
+
+const Scene = memo(SceneInner);
+export default Scene;

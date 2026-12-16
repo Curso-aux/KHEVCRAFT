@@ -43,17 +43,9 @@ export function ProjectInfo() {
   );
 
   return (
-    <motion.div
-      layout
-      transition={{ layout: LAYOUT_SPRING }}
-      className="flex flex-col"
-    >
-      {/* Smooth Directional Blur-Slide Stage (Metadata + Tagline + Staggered Tech Stack) */}
-      <motion.div
-        layout
-        transition={{ layout: LAYOUT_SPRING }}
-        className="relative min-h-[126px] sm:min-h-[132px]"
-      >
+    <div className="flex flex-col">
+      {/* Smooth GPU-Composited Directional Slide Stage (Metadata + Tagline + Staggered Tech Stack) */}
+      <div className="relative min-h-[126px] sm:min-h-[132px]">
         <AnimatePresence mode="popLayout" initial={false} custom={direction}>
           <motion.div
             key={project.slug}
@@ -65,12 +57,10 @@ export function ProjectInfo() {
               initial: (dir: 1 | -1) => ({
                 opacity: 0,
                 x: prefersReducedMotion ? 0 : dir * 24,
-                filter: prefersReducedMotion ? "blur(0px)" : "blur(6px)",
               }),
               animate: {
                 opacity: 1,
                 x: 0,
-                filter: "blur(0px)",
                 transition: {
                   duration: baseDur,
                   ease: [0.22, 1, 0.36, 1],
@@ -79,9 +69,8 @@ export function ProjectInfo() {
               exit: (dir: 1 | -1) => ({
                 opacity: 0,
                 x: prefersReducedMotion ? 0 : dir * -20,
-                filter: prefersReducedMotion ? "blur(0px)" : "blur(5px)",
                 transition: {
-                  duration: prefersReducedMotion ? 0.01 : 0.22,
+                  duration: prefersReducedMotion ? 0.01 : 0.2,
                   ease: [0.4, 0, 1, 1],
                 },
               }),
@@ -144,7 +133,7 @@ export function ProjectInfo() {
             </div>
           </motion.div>
         </AnimatePresence>
-      </motion.div>
+      </div>
 
       {/* Persistent Action Controls (never flicker or unmount on project change; glide smoothly via spring layout) */}
       <motion.div
@@ -311,6 +300,6 @@ export function ProjectInfo() {
           })}
         </motion.div>
       )}
-    </motion.div>
+    </div>
   );
 }
